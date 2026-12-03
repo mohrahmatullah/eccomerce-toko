@@ -41,3 +41,15 @@ No blocking question remains. `[VERIFY]` items must be closed before `apply` of 
 | A27 | §7.5 uptime 99,5% | Not provable in CI | NEEDS-HUMAN (NFR-02) | A |
 Other `[DERIVED]` settings/codes/tables are listed per change in `frd-traceability.md` › Derived.
 | A28 | Design | Logo, token tiga lapis, mockup layar dan komponen tabel admin (`design-system/daridanke/`) | Disetujui pemilik 2026-12-02; menjadi design reference semua change UI | R |
+
+## Added during `platform-foundation` apply (2026-12-03)
+| # | FRD id | Item | Decision | Status |
+|---|---|---|---|---|
+| A29 | §6.1 | FRD tidak punya kode untuk 500 dan untuk 503 selain pemeliharaan | `INTERNAL_ERROR` (500) dan `SERVICE_UNAVAILABLE` (503: statistik gagal, `/readyz` gagal, timeout, klaim idempotensi menggantung) `[DERIVED]` | A |
+| A30 | §6.4 | `/public/config` memuat "URL ToS" tanpa sumber | Env `TOS_URL` (bawaan `https://daridanke.id/syarat-ketentuan`) `[DERIVED]`; pemilik mengganti URL sebenarnya | V |
+| A31 | G15 / SEC-35 | Idempotensi "Redis SET NX sebagai jalur cepat" | Hanya tabel `idempotency_keys` (klaim atomik `ON CONFLICT`) sebagai pemutus; jalur cepat Redis belum dipasang karena tidak mengubah hasil dan menambah mode gagal. Tambahkan bila profil beban meminta `[DERIVED]` | A |
+| A32 | §6.2 vs advisori RUSTSEC-2026-0543 | FRD menetapkan `DateTime<Utc>` (chrono); chrono ditandai *unmaintained* (informasional, tanpa celah) | Tetap chrono; diabaikan di `deny.toml` dengan alasan. Alternatif: pindah ke crate `time`. Keputusan pemilik (R3) | V |
+| A33 | §7.7 | Operator butuh mengubah setting sebelum Admin Console ada | CLI `api settings:set --key --value --by` `[DERIVED]`, memakai validasi + riwayat + invalidasi cache yang sama | A |
+| A34 | SYS-05 | "arsip log > 12 bulan" tanpa tujuan arsip | `ARCHIVE_LOGS` menghapus `gps_integrity_events` > 12 bulan (belum ada penyimpanan arsip v1); retensi bukti sengketa 24 bulan tidak disentuh | V |
+| A35 | §8 | Image MinIO tidak dapat ditarik (2026-12-03) | Dev memakai RustFS (S3 API); produksi bebas (R2/S3). CLAUDE.md masih menyebut MinIO | A |
+| A36 | §7.5 | Discovery sebenarnya milik `discovery-radius` | Anggaran k6 diukur lewat rute uji `/api/v1/_test/discover` yang memanggil query produksi; ulangi pada rute asli di change itu | A |

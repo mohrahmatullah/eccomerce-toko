@@ -74,10 +74,11 @@ async fn admin_create(email: &str, name: &str) -> Result<(), String> {
 }
 
 async fn settings_set(key: &str, value: &str, by: &str) -> Result<(), String> {
-    let config = api::config::Config::from_env()?;
+    let database_url = require_env("DATABASE_URL")?;
+    let redis_url = std::env::var("REDIS_URL").ok().filter(|v| !v.is_empty());
     let value: serde_json::Value = serde_json::from_str(value)
         .map_err(|e| format!("VALIDATION_ERROR: nilai bukan JSON: {e}"))?;
-    let pool = sqlx::PgPool::connect(&config.database_url)
+    let pool = sqlx::PgPool::connect(&database_url)
         .await
         .map_err(|e| format!("INTERNAL_ERROR: koneksi database gagal: {e}"))?;
     let admin: Option<uuid::Uuid> =
@@ -87,7 +88,7 @@ async fn settings_set(key: &str, value: &str, by: &str) -> Result<(), String> {
             .await
             .map_err(|e| format!("INTERNAL_ERROR: {e}"))?;
     let admin = admin.ok_or_else(|| format!("NOT_FOUND: admin {by} tidak ada"))?;
-    let redis = match &config.redis_url {
+    let redis = match &redis_url {
         Some(url) => cache::redis::RedisCache::connect(url).await.ok(),
         None => None,
     };
