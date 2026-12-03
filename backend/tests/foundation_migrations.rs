@@ -592,3 +592,443 @@ async fn buyer_addresses_constraints(pool: PgPool) {
         .unwrap();
     assert!(!default);
 }
+
+// ---------------------------------------------------------------------------
+// Tugas 1.3: toko, katalog, media, keranjang (0004_stores_catalog).
+// ---------------------------------------------------------------------------
+
+const STORE_CATALOG_TABLES: [&str; 10] = [
+    "stores",
+    "store_hours",
+    "media_files",
+    "store_documents",
+    "service_areas",
+    "categories",
+    "products",
+    "product_images",
+    "carts",
+    "cart_items",
+];
+
+/// (indeks, metode akses yang diharapkan di definisinya)
+const STORE_CATALOG_INDEXES: [(&str, &str); 7] = [
+    ("stores_loc_gix", "USING gist"),
+    ("stores_active_idx", "WHERE (status = 'ACTIVE'"),
+    ("stores_name_trgm", "USING gin"),
+    ("service_areas_gix", "USING gist"),
+    ("products_store_idx", "WHERE (deleted_at IS NULL)"),
+    ("products_cat_idx", "deleted_at IS NULL"),
+    ("products_name_trgm", "USING gin"),
+];
+
+const S1: &str = "00000000-0000-0000-0000-00000000005a";
+const C1: &str = "00000000-0000-0000-0000-00000000000c";
+const P1: &str = "00000000-0000-0000-0000-00000000000f";
+const M1: &str = "00000000-0000-0000-0000-00000000000e";
+
+fn seller(id: &str, phone: &str) -> String {
+    buyer(id, phone).replace("'BUYER'", "'SELLER'")
+}
+
+fn store(id: &str, owner: &str, name: &str, slug: &str, radius: i32) -> String {
+    format!(
+        "INSERT INTO stores (id, owner_id, name, slug, address_text, location, delivery_radius_m) \
+         VALUES ('{id}', '{owner}', '{name}', '{slug}', 'Jl. Pasar 1', \
+                 ST_SetSRID(ST_MakePoint(106.8, -6.2), 4326)::geography, {radius})"
+    )
+}
+
+fn category(id: &str, slug: &str) -> String {
+    format!("INSERT INTO categories (id, name, slug) VALUES ('{id}', 'Sayur', '{slug}')")
+}
+
+fn product(id: &str, store: &str, cat: &str, name: &str, price: i64) -> String {
+    format!(
+        "INSERT INTO products (id, store_id, category_id, name, price, unit) \
+         VALUES ('{id}', '{store}', '{cat}', '{name}', {price}, 'kg')"
+    )
+}
+
+fn media(id: &str, owner: &str, purpose: &str, key: &str, size: i64) -> String {
+    format!(
+        "INSERT INTO media_files (id, owner_id, purpose, object_key, mime_type, size_bytes) \
+         VALUES ('{id}', '{owner}', '{purpose}', '{key}', 'image/jpeg', {size})"
+    )
+}
+
+#[sqlx::test(migrations = false)]
+async fn c01_store_catalog_tables_indexes_and_money_types(pool: PgPool) {
+    migrated(&pool).await;
+    for t in STORE_CATALOG_TABLES {
+        let n: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = $1",
+        )
+        .bind(t)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(n, 1, "tabel {t} harus ada");
+    }
+    for (idx, needle) in STORE_CATALOG_INDEXES {
+        let def: String = sqlx::query_scalar(
+            "SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND indexname = $1",
+        )
+        .bind(idx)
+        .fetch_one(&pool)
+        .await
+        .unwrap_or_else(|_| panic!("indeks {idx} harus ada"));
+        assert!(
+            def.contains(needle),
+            "indeks {idx}: definisi {def:?} harus memuat {needle:?}"
+        );
+    }
+    // Uang selalu BIGINT Rupiah (CLAUDE.md), tidak pernah float/numeric.
+    for (table, col) in [
+        ("products", "price"),
+        ("stores", "fee_flat"),
+        ("stores", "min_order_amount"),
+    ] {
+        let ty: String = sqlx::query_scalar(
+            "SELECT data_type FROM information_schema.columns WHERE table_name = $1 AND column_name = $2",
+        )
+        .bind(table)
+        .bind(col)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(ty, "bigint", "{table}.{col} harus BIGINT");
+    }
+}
+
+#[sqlx::test(migrations = false)]
+async fn stores_constraints_and_defaults(pool: PgPool) {
+    migrated(&pool).await;
+    exec(&pool, &seller(U1, "+6281234567890")).await.unwrap();
+    exec(&pool, &seller(U2, "+6281234567891")).await.unwrap();
+
+    assert_eq!(
+        code(exec(&pool, &store(S1, U1, "Toko Sayur", "toko-sayur", 3000)).await),
+        "OK"
+    );
+    let (status, mode, tz, prep, rcount, open): (String, String, String, i32, i32, bool) = sqlx::query_as(
+        "SELECT status::text, fee_mode::text, timezone, est_prep_minutes, rating_count, is_open_manual \
+         FROM stores WHERE id = $1::uuid",
+    )
+    .bind(S1)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        (
+            status.as_str(),
+            mode.as_str(),
+            tz.as_str(),
+            prep,
+            rcount,
+            open
+        ),
+        ("DRAFT", "FREE", "Asia/Jakarta", 15, 0, false)
+    );
+
+    let other = "00000000-0000-0000-0000-0000000000b2";
+    // satu pemilik, satu toko
+    assert_eq!(
+        code(exec(&pool, &store(other, U1, "Toko Kedua", "toko-kedua", 3000)).await),
+        UNIQUE_VIOLATION
+    );
+    // slug unik
+    assert_eq!(
+        code(exec(&pool, &store(other, U2, "Toko Kedua", "toko-sayur", 3000)).await),
+        UNIQUE_VIOLATION
+    );
+    // panjang nama 3-60
+    assert_eq!(
+        code(exec(&pool, &store(other, U2, "Ab", "ab", 3000)).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(exec(&pool, &store(other, U2, &"x".repeat(61), "panjang", 3000)).await),
+        CHECK_VIOLATION
+    );
+    // radius 100..50000
+    assert_eq!(
+        code(exec(&pool, &store(other, U2, "Toko Dua", "toko-dua", 99)).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(exec(&pool, &store(other, U2, "Toko Dua", "toko-dua", 50001)).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(exec(&pool, &store(other, U2, "Toko Dua", "toko-dua", 50000)).await),
+        "OK"
+    );
+
+    // uang tidak negatif
+    let neg_fee = format!("UPDATE stores SET fee_flat = -1 WHERE id = '{S1}'");
+    assert_eq!(code(exec(&pool, &neg_fee).await), CHECK_VIOLATION);
+    let neg_min = format!("UPDATE stores SET min_order_amount = -1 WHERE id = '{S1}'");
+    assert_eq!(code(exec(&pool, &neg_min).await), CHECK_VIOLATION);
+    // mode TIERED wajib punya fee_tiers
+    let tiered = format!("UPDATE stores SET fee_mode = 'TIERED' WHERE id = '{S1}'");
+    assert_eq!(code(exec(&pool, &tiered).await), CHECK_VIOLATION);
+    let tiered_ok = format!("UPDATE stores SET fee_mode = 'TIERED', fee_tiers = '[{{\"up_to_m\":1000,\"fee\":0}}]' WHERE id = '{S1}'");
+    assert_eq!(code(exec(&pool, &tiered_ok).await), "OK");
+    // hash KTP unik
+    exec(
+        &pool,
+        &format!("UPDATE stores SET ktp_hash = '\\x01' WHERE id = '{S1}'"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        code(
+            exec(
+                &pool,
+                &format!("UPDATE stores SET ktp_hash = '\\x01' WHERE id = '{other}'")
+            )
+            .await
+        ),
+        UNIQUE_VIOLATION
+    );
+
+    // trigger updated_at
+    exec(
+        &pool,
+        &format!("UPDATE stores SET updated_at = now() - interval '1 day' WHERE id = '{S1}'"),
+    )
+    .await
+    .unwrap();
+    exec(
+        &pool,
+        &format!("UPDATE stores SET name = 'Toko Baru' WHERE id = '{S1}'"),
+    )
+    .await
+    .unwrap();
+    let fresh: bool = sqlx::query_scalar(
+        "SELECT updated_at > now() - interval '1 minute' FROM stores WHERE id = $1::uuid",
+    )
+    .bind(S1)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(fresh);
+}
+
+#[sqlx::test(migrations = false)]
+async fn store_hours_media_documents_and_service_areas(pool: PgPool) {
+    migrated(&pool).await;
+    exec(&pool, &seller(U1, "+6281234567890")).await.unwrap();
+    exec(&pool, &store(S1, U1, "Toko Sayur", "toko-sayur", 3000))
+        .await
+        .unwrap();
+
+    let hours = |day: i32| {
+        format!("INSERT INTO store_hours (store_id, weekday, open_time, close_time) VALUES ('{S1}', {day}, '08:00', '17:00')")
+    };
+    assert_eq!(code(exec(&pool, &hours(0)).await), "OK");
+    assert_eq!(code(exec(&pool, &hours(6)).await), "OK");
+    assert_eq!(code(exec(&pool, &hours(7)).await), CHECK_VIOLATION);
+    assert_eq!(code(exec(&pool, &hours(-1)).await), CHECK_VIOLATION);
+    assert_eq!(code(exec(&pool, &hours(0)).await), UNIQUE_VIOLATION); // PK (store, weekday, open_time)
+
+    // media_files: tujuan terbatas, ukuran > 0, kunci objek unik, default privat
+    assert_eq!(
+        code(exec(&pool, &media(M1, U1, "KTP", "ktp/1.jpg", 1000)).await),
+        "OK"
+    );
+    let is_private: bool =
+        sqlx::query_scalar("SELECT is_private FROM media_files WHERE id = $1::uuid")
+            .bind(M1)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert!(is_private, "media privat secara default");
+    let m2 = "00000000-0000-0000-0000-0000000000f2";
+    assert_eq!(
+        code(exec(&pool, &media(m2, U1, "MALWARE", "x/2.jpg", 1000)).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(exec(&pool, &media(m2, U1, "STORE", "x/2.jpg", 0)).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(exec(&pool, &media(m2, U1, "STORE", "ktp/1.jpg", 10)).await),
+        UNIQUE_VIOLATION
+    );
+    for (n, purpose) in [
+        "KTP",
+        "SELFIE",
+        "STORE",
+        "PRODUCT",
+        "DISPUTE_PHOTO",
+        "DISPUTE_VIDEO",
+        "HANDOVER",
+        "DELIVERY_FAIL",
+        "AVATAR",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let id = format!("00000000-0000-0000-0000-0000000f{n:04x}");
+        let key = format!("p/{purpose}.jpg");
+        assert_eq!(
+            code(exec(&pool, &media(&id, U1, purpose, &key, 5)).await),
+            "OK",
+            "purpose {purpose}"
+        );
+    }
+
+    // store_documents
+    let doc = |t: &str| {
+        format!("INSERT INTO store_documents (id, store_id, doc_type, media_id) VALUES (gen_random_uuid(), '{S1}', '{t}', '{M1}')")
+    };
+    assert_eq!(code(exec(&pool, &doc("KTP")).await), "OK");
+    assert_eq!(code(exec(&pool, &doc("PASSPORT")).await), CHECK_VIOLATION);
+
+    // service_areas: MultiPolygon geography
+    let area = "INSERT INTO service_areas (id, name, area) VALUES (gen_random_uuid(), 'Jakarta Selatan', \
+                ST_GeogFromText('MULTIPOLYGON(((106.7 -6.3,106.9 -6.3,106.9 -6.1,106.7 -6.1,106.7 -6.3)))'))";
+    assert_eq!(code(exec(&pool, area).await), "OK");
+    let active: bool = sqlx::query_scalar("SELECT is_active FROM service_areas LIMIT 1")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert!(active);
+
+    // hapus toko menghapus jam buka dan dokumennya
+    exec(&pool, &format!("DELETE FROM stores WHERE id = '{S1}'"))
+        .await
+        .unwrap();
+    let left: i64 = sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM store_hours) + (SELECT count(*) FROM store_documents)",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(left, 0);
+}
+
+#[sqlx::test(migrations = false)]
+async fn categories_products_images_and_carts(pool: PgPool) {
+    migrated(&pool).await;
+    exec(&pool, &seller(U1, "+6281234567890")).await.unwrap();
+    exec(&pool, &buyer(U2, "+6281234567891")).await.unwrap();
+    exec(&pool, &store(S1, U1, "Toko Sayur", "toko-sayur", 3000))
+        .await
+        .unwrap();
+
+    // kategori: slug unik, induk opsional, default aktif/tidak terlarang
+    assert_eq!(code(exec(&pool, &category(C1, "sayur")).await), "OK");
+    assert_eq!(
+        code(
+            exec(
+                &pool,
+                &category("00000000-0000-0000-0000-0000000000c2", "sayur")
+            )
+            .await
+        ),
+        UNIQUE_VIOLATION
+    );
+    let (active, prohibited): (bool, bool) =
+        sqlx::query_as("SELECT is_active, is_prohibited FROM categories WHERE id = $1::uuid")
+            .bind(C1)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!((active, prohibited), (true, false));
+
+    // produk: harga 100..50.000.000, nama 3..100, stok >= 0, qty_step > 0
+    assert_eq!(
+        code(exec(&pool, &product(P1, S1, C1, "Bayam", 5000)).await),
+        "OK"
+    );
+    let p = "00000000-0000-0000-0000-0000000000f9";
+    assert_eq!(
+        code(exec(&pool, &product(p, S1, C1, "Bayam Hijau", 99)).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(exec(&pool, &product(p, S1, C1, "Bayam Hijau", 100)).await),
+        "OK"
+    );
+    let p2 = "00000000-0000-0000-0000-0000000000fa";
+    assert_eq!(
+        code(exec(&pool, &product(p2, S1, C1, "Emas Batangan", 50_000_001)).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(exec(&pool, &product(p2, S1, C1, "Emas Batangan", 50_000_000)).await),
+        "OK"
+    );
+    assert_eq!(
+        code(
+            exec(
+                &pool,
+                &product(p2.replace("fa", "fb").as_str(), S1, C1, "Ab", 1000)
+            )
+            .await
+        ),
+        CHECK_VIOLATION
+    );
+    let neg_stock = format!("UPDATE products SET stock = -1 WHERE id = '{P1}'");
+    assert_eq!(code(exec(&pool, &neg_stock).await), CHECK_VIOLATION);
+    let bad_step = format!("UPDATE products SET qty_step = 0 WHERE id = '{P1}'");
+    assert_eq!(code(exec(&pool, &bad_step).await), CHECK_VIOLATION);
+    let (status, track, stock): (String, bool, String) = sqlx::query_as(
+        "SELECT status::text, track_stock, stock::text FROM products WHERE id = $1::uuid",
+    )
+    .bind(P1)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        (status.as_str(), track, stock.as_str()),
+        ("ACTIVE", true, "0.000")
+    );
+
+    // gambar produk: sort_order 0..4
+    exec(&pool, &media(M1, U1, "PRODUCT", "p/1.jpg", 10))
+        .await
+        .unwrap();
+    let img = |n: i32| {
+        format!("INSERT INTO product_images (id, product_id, media_id, sort_order) VALUES (gen_random_uuid(), '{P1}', '{M1}', {n})")
+    };
+    assert_eq!(code(exec(&pool, &img(4)).await), "OK");
+    assert_eq!(code(exec(&pool, &img(5)).await), CHECK_VIOLATION);
+
+    // keranjang: satu per pembeli; qty > 0; catatan <= 100 karakter
+    let cart = format!("INSERT INTO carts (id, buyer_id, store_id) VALUES ('00000000-0000-0000-0000-0000000000ca', '{U2}', '{S1}')");
+    assert_eq!(code(exec(&pool, &cart).await), "OK");
+    let cart2 = format!(
+        "INSERT INTO carts (id, buyer_id) VALUES ('00000000-0000-0000-0000-0000000000cb', '{U2}')"
+    );
+    assert_eq!(code(exec(&pool, &cart2).await), UNIQUE_VIOLATION);
+    let item = |qty: &str, note: &str| {
+        format!("INSERT INTO cart_items (cart_id, product_id, qty, note) VALUES ('00000000-0000-0000-0000-0000000000ca', '{P1}', {qty}, '{note}')")
+    };
+    assert_eq!(code(exec(&pool, &item("0", "")).await), CHECK_VIOLATION);
+    assert_eq!(
+        code(exec(&pool, &item("1.5", &"n".repeat(101))).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(exec(&pool, &item("1.5", &"n".repeat(100))).await),
+        "OK"
+    );
+    assert_eq!(code(exec(&pool, &item("2", "")).await), UNIQUE_VIOLATION); // PK (cart, product)
+
+    // hapus toko menghapus produknya; hapus pembeli menghapus keranjang
+    exec(&pool, &format!("DELETE FROM carts WHERE buyer_id = '{U2}'"))
+        .await
+        .unwrap();
+    exec(&pool, &format!("DELETE FROM stores WHERE id = '{S1}'"))
+        .await
+        .unwrap();
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM products")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0, "produk ikut terhapus bersama toko");
+}
