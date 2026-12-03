@@ -244,8 +244,7 @@ fn keys_parse_from_env_style_values_without_leaking() {
         (&format!("k1:{seed}"), "k2"),
     ] {
         let err = TokenService::from_spec(spec, cur, "daridanke")
-            .err()
-            .expect("harus gagal")
+            .expect_err("harus gagal")
             .to_string();
         assert!(
             err.contains("JWT_SIGNING_KEYS") || err.contains("JWT_CURRENT_KID"),

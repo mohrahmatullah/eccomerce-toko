@@ -105,7 +105,7 @@ impl Keyring {
         rand::fill(&mut nonce);
         let body = cipher
             .encrypt(
-                Nonce::from_slice(&nonce),
+                &Nonce::try_from(&nonce[..]).map_err(|_| CryptoError::Encrypt)?,
                 Payload {
                     msg: plaintext,
                     aad,
@@ -129,7 +129,7 @@ impl Keyring {
         let nonce = &ciphertext[VERSION_LEN..VERSION_LEN + NONCE_LEN];
         cipher
             .decrypt(
-                Nonce::from_slice(nonce),
+                &Nonce::try_from(nonce).map_err(|_| CryptoError::Malformed)?,
                 Payload {
                     msg: &ciphertext[VERSION_LEN + NONCE_LEN..],
                     aad,

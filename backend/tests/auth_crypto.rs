@@ -99,8 +99,7 @@ fn keyring_parses_from_env_style_values() {
         (spec.as_str(), "9"),
     ] {
         let err = Keyring::from_spec(spec, cur)
-            .err()
-            .expect("harus gagal")
+            .expect_err("harus gagal")
             .to_string();
         assert!(
             err.contains("KEK_KEYS") || err.contains("KEK_CURRENT"),
