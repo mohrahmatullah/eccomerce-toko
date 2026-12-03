@@ -67,18 +67,22 @@
   - Verified 2026-12-03 on 8ea702c: merah dulu (rute discovery uji belum ada: `checks` gagal, 84% galat), lalu hijau pada seed 5.000 toko ACTIVE via `bash infra/k6/run.sh` (k6 lewat Docker): p95 discovery 38,3 ms (anggaran 300), config 32,7 ms, categories 19,5 ms (anggaran 200), checks 100%. Catatan: rute `/_test/discover` memakai query produksi `discover_stores`; rute discovery sebenarnya milik change `discovery-radius`.
 
 ## 6. After code
-- [ ] 6.1 Dokumen runbook `docs/runbook.md` (WA down, DB failover, rollback setting, cabut sesi), `docs/settings.md`, regenerasi `openapi/openapi.json`
+- [x] 6.1 Dokumen runbook `docs/runbook.md` (WA down, DB failover, rollback setting, cabut sesi), `docs/settings.md`, regenerasi `openapi/openapi.json`
+  - Verified 2026-12-03 on 2265c15: `docs/runbook.md` (konfigurasi, role `daridanke_app` + aktivasi LOGIN, admin pertama, WA down, failover DB, rollback setting, cabut sesi massal, housekeeping, anggaran), `docs/settings.md` (34 key dibangkitkan dari seed + skema), `openapi/openapi.json` diregenerasi dan `git diff --exit-code` bersih. Bagian WA dan cabut sesi bertanda bergantung change pemilik (`notifications-worker`, `auth-rbac-isolation`).
 
 ## 7. Test data
-- [ ] 7.1 Fixture per skenario: `infra/k6/seed_stores.sql`, helper `e2e/support/api.ts` (request fixture, header klien)
+- [x] 7.1 Fixture per skenario: `infra/k6/seed_stores.sql`, helper `e2e/support/api.ts` (request fixture, header klien)
+  - Verified 2026-12-03 on 2265c15: fixture: `infra/k6/seed_stores.sql` (5.000 toko, idempoten), `e2e/support/api.ts` (header klien, `expectError`, `setSetting`/`ensureAdmin` via CLI, `effectCount`), `e2e/support/start-api.sh` (DB e2e baru + migrasi + Redis bersih).
 
 ## 8. E2E (Playwright)
-- [ ] 8.1 `e2e/tests/platform-foundation/*.spec.ts`: skenario Playwright dari spec (project `api`, `request` fixture)
-- [ ] 8.2 Run twice: `npx playwright test e2e/tests/platform-foundation` green
-  - Verified (pending): <n>/<n> PASS, twice
+- [x] 8.1 `e2e/tests/platform-foundation/*.spec.ts`: skenario Playwright dari spec (project `api`, `request` fixture)
+  - Verified 2026-12-03 on 2265c15: 20 berkas spec (C05 C06 C07 C08 C10 C11 C15 E04 E05 E06 E08 M03 M05 M07 M08 M10 N04 N05 N07 N08); semua 45 id skenario di design.md punya rujukan tes (Playwright, cargo test, atau k6); C09/E07/N06 pada tingkat layanan di `backend/tests/` (tugas 2.3/2.4).
+- [x] 8.2 Run twice: `npx playwright test e2e/tests/platform-foundation` green
+  - Verified 2026-12-03 on 2265c15: 46/46 PASS, dua kali berturut-turut (DB e2e baru tiap run; project `api` paralel + `api-global` serial untuk E05).
 
 ## 9. Local gate
-- [ ] 9.1 Full backend suite, lint, `sqlx prepare --check`, kontrak OpenAPI, `cargo audit`
+- [x] 9.1 Full backend suite, lint, `sqlx prepare --check`, kontrak OpenAPI, `cargo audit`
+  - Verified 2026-12-03 on 2265c15: `backend/scripts/check.sh` PASS (fmt, clippy -D warnings, sql-concat-lint, `cargo test --workspace` dua kali); `cargo sqlx prepare --check --workspace` exit 0 (belum ada makro `query!`, jadi tidak ada metadata); `cargo deny check`: advisories/bans/licenses/sources ok; `cargo audit`: 0 kerentanan, 1 peringatan (chrono unmaintained RUSTSEC-2026-0543, diabaikan terdokumentasi di `deny.toml` + frd-review A32); kontrak OpenAPI mutakhir; `openspec validate platform-foundation --strict` valid.
 
 ## 10. Deploy
 - [ ] 10.1 At the owner's go: staging up, migrasi terkontrol, `admin:create` SUPER_ADMIN pertama
