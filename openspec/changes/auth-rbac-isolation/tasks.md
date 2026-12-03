@@ -1,5 +1,6 @@
 ## 0. Gate 0
-- [ ] 0.1 Gate 0 decisions complete in design.md (kode galat DERIVED, path `/me/phone`, `/me/password`, matriks izin admin)
+- [x] 0.1 Gate 0 decisions complete in design.md (kode galat DERIVED, path `/me/phone`, `/me/password`, matriks izin admin)
+  - Verified 2026-12-03 on main@d1822dc: design.md memuat matriks peran, model data (`0010_auth_extras` [DERIVED]), tabel API, katalog galat, data uji, Pages, Screens, Journey; "Open questions: None"; `PLAY_INTEGRITY_CERT_SHA256_*` [VERIFY] milik `gps-integrity`, bukan blocker change ini.
 
 ## 1. Primitif keamanan
 - [ ] 1.1 TEST argon2id m=65536 t=3 p=1 + pepper di `backend/tests/auth_password.rs` (C10): see it fail. Then implement `crates/services/src/password.rs`
