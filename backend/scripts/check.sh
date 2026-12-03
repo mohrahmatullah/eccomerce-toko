@@ -8,6 +8,7 @@ export REDIS_URL="${REDIS_URL:-redis://localhost:6379}"
 
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
+python3 scripts/sql_concat_lint.py .
 for run in 1 2; do
   echo "== cargo test --workspace (run $run/2)"
   cargo test --workspace

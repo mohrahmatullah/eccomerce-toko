@@ -131,3 +131,36 @@ pub async fn set_faults(
     state.fault_stats.store(f.stats_fail, Ordering::Relaxed);
     ok(json!({ "stats_fail": f.stats_fail }))
 }
+
+/// Discovery uji untuk anggaran k6 (C14): memanggil query spasial produksi `db::geo_queries::discover_stores`.
+/// Rute discovery sebenarnya (auth, rate limit, filter) dimiliki change `discovery-radius`.
+pub async fn discover(
+    State(state): State<AppState>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Result<impl IntoResponse, AppError> {
+    let num = |k: &str| -> Result<f64, AppError> {
+        q.get(k)
+            .and_then(|v| v.parse::<f64>().ok())
+            .filter(|v| v.is_finite())
+            .ok_or_else(|| AppError::validation(k, "INVALID_NUMBER"))
+    };
+    let (lng, lat) = (num("lng")?, num("lat")?);
+    if !(-180.0..=180.0).contains(&lng) || !(-90.0..=90.0).contains(&lat) {
+        return Err(AppError::validation("lat", "OUT_OF_RANGE"));
+    }
+    let radius = num("radius_m")? as i32;
+    let global_max = state
+        .settings
+        .get("radius_global_max_m")
+        .await
+        .map_err(AppError::internal)?
+        .as_i64()
+        .unwrap_or(10_000) as i32;
+    let hits =
+        db::geo_queries::discover_stores(&state.pool, lng, lat, radius, global_max, None, 20)
+            .await?;
+    Ok(ok(hits
+        .into_iter()
+        .map(|h| json!({ "id": h.id, "name": h.name, "distance_m": h.distance_m }))
+        .collect::<Vec<_>>()))
+}

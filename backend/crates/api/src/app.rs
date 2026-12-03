@@ -63,7 +63,8 @@ pub fn router(state: AppState) -> Router {
                 "/_test/effects",
                 post(testing::create_effect).get(testing::count_effects),
             )
-            .route("/_test/faults", post(testing::set_faults));
+            .route("/_test/faults", post(testing::set_faults))
+            .route("/_test/discover", get(testing::discover));
     }
 
     Router::new()
