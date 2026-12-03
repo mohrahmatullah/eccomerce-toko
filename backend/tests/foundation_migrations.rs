@@ -2,6 +2,9 @@
 //! Butuh Postgres 16 + PostGIS (`docker compose -f infra/docker-compose.yml up -d`) dan
 //! `DATABASE_URL=postgres://daridanke:daridanke@localhost:5433/daridanke`.
 
+mod common;
+
+use common::{order_id, order_sql, seed_parties};
 use sqlx::migrate::Migrator;
 use sqlx::{PgPool, Row};
 
@@ -1031,4 +1034,341 @@ async fn categories_products_images_and_carts(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(n, 0, "produk ikut terhapus bersama toko");
+}
+
+// ---------------------------------------------------------------------------
+// Tugas 1.5: sengketa/refund (0006) dan anti-fraud (0007).
+// ---------------------------------------------------------------------------
+
+const FOREIGN_KEY_VIOLATION: &str = "23503";
+
+const DISPUTE_TABLES: [&str; 5] = [
+    "disputes",
+    "dispute_evidence",
+    "dispute_messages",
+    "refund_ledger",
+    "reviews",
+];
+const ANTIFRAUD_TABLES: [&str; 4] = [
+    "strikes",
+    "blacklists",
+    "gps_integrity_events",
+    "idempotency_keys",
+];
+const DISPUTE_AFRAUD_INDEXES: [&str; 5] = [
+    "disputes_one_open_uq",
+    "disputes_queue_idx",
+    "refund_open_idx",
+    "strikes_user_idx",
+    "gie_user_idx",
+];
+
+fn dispute(id: &str, order: i32, description: &str, extra_cols: &str, extra_vals: &str) -> String {
+    format!(
+        "INSERT INTO disputes (id, order_id, opened_by, reason, description, requested_amount, seller_deadline_at{extra_cols}) \
+         VALUES ('{id}', '{}', '{}', 'DAMAGED', '{description}', 5000, now() + interval '24 hours'{extra_vals})",
+        order_id(order as u32),
+        common::BUYER
+    )
+}
+
+const DS1: &str = "00000000-0000-0000-0000-0000000000d5";
+const DS2: &str = "00000000-0000-0000-0000-0000000000d6";
+
+#[sqlx::test(migrations = false)]
+async fn c01_dispute_and_antifraud_tables_and_indexes_exist(pool: PgPool) {
+    migrated(&pool).await;
+    for t in DISPUTE_TABLES.iter().chain(ANTIFRAUD_TABLES.iter()) {
+        let n: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = $1",
+        )
+        .bind(t)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(n, 1, "tabel {t} harus ada");
+    }
+    for i in DISPUTE_AFRAUD_INDEXES {
+        let n: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM pg_indexes WHERE schemaname = 'public' AND indexname = $1",
+        )
+        .bind(i)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(n, 1, "indeks {i} harus ada");
+    }
+    for (table, col) in [
+        ("disputes", "requested_amount"),
+        ("disputes", "decision_amount"),
+        ("refund_ledger", "amount"),
+    ] {
+        let ty: String = sqlx::query_scalar("SELECT data_type FROM information_schema.columns WHERE table_name = $1 AND column_name = $2")
+            .bind(table)
+            .bind(col)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(ty, "bigint", "{table}.{col} harus BIGINT");
+    }
+}
+
+#[sqlx::test(migrations = false)]
+async fn disputes_constraints_and_one_open_per_order(pool: PgPool) {
+    migrated(&pool).await;
+    seed_parties(&pool).await;
+    exec(&pool, &order_sql(1, "DELIVERED_PAID")).await.unwrap();
+
+    // deskripsi 10..1000 karakter
+    assert_eq!(
+        code(exec(&pool, &dispute(DS1, 1, "pendek123", "", "")).await),
+        CHECK_VIOLATION
+    ); // 9
+    assert_eq!(
+        code(exec(&pool, &dispute(DS1, 1, &"d".repeat(1001), "", "")).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(exec(&pool, &dispute(DS1, 1, "barang rusak", "", "")).await),
+        "OK"
+    );
+
+    let (status, ret): (String, bool) =
+        sqlx::query_as("SELECT status::text, return_required FROM disputes WHERE id = $1::uuid")
+            .bind(DS1)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!((status.as_str(), ret), ("OPEN", false));
+
+    // hanya satu sengketa terbuka per order
+    assert_eq!(
+        code(exec(&pool, &dispute(DS2, 1, "barang rusak lagi", "", "")).await),
+        UNIQUE_VIOLATION
+    );
+    exec(
+        &pool,
+        &format!("UPDATE disputes SET status = 'RESOLVED_REFUND' WHERE id = '{DS1}'"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        code(exec(&pool, &dispute(DS2, 1, "barang rusak lagi", "", "")).await),
+        "OK"
+    );
+
+    // keputusan terbatas pada nilai yang diizinkan; REFUND_PARTIAL wajib punya nominal
+    let set = |sql: &str| format!("UPDATE disputes SET {sql} WHERE id = '{DS2}'");
+    assert_eq!(
+        code(exec(&pool, &set("decision = 'MAYBE'")).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(exec(&pool, &set("decision = 'REFUND_PARTIAL'")).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(
+            exec(
+                &pool,
+                &set("decision = 'REFUND_PARTIAL', decision_amount = 2500")
+            )
+            .await
+        ),
+        "OK"
+    );
+    assert_eq!(
+        code(exec(&pool, &set("decision_amount = -1")).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(exec(&pool, &set("requested_amount = -1")).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(
+        code(
+            exec(
+                &pool,
+                &set("decision = 'REFUND_FULL', decision_amount = NULL")
+            )
+            .await
+        ),
+        "OK"
+    );
+
+    // order tidak dapat dihapus selama ada sengketa (FK tanpa cascade)
+    assert_eq!(
+        code(
+            exec(
+                &pool,
+                &format!("DELETE FROM orders WHERE id = '{}'", order_id(1))
+            )
+            .await
+        ),
+        FOREIGN_KEY_VIOLATION
+    );
+}
+
+#[sqlx::test(migrations = false)]
+async fn dispute_children_refund_and_reviews(pool: PgPool) {
+    migrated(&pool).await;
+    seed_parties(&pool).await;
+    exec(&pool, &order_sql(1, "DELIVERED_PAID")).await.unwrap();
+    exec(&pool, &order_sql(2, "COMPLETED")).await.unwrap();
+    exec(&pool, &dispute(DS1, 1, "barang rusak", "", ""))
+        .await
+        .unwrap();
+    exec(
+        &pool,
+        &media(
+            "00000000-0000-0000-0000-0000000000e1",
+            common::BUYER,
+            "DISPUTE_PHOTO",
+            "d/1.jpg",
+            10,
+        ),
+    )
+    .await
+    .unwrap();
+
+    // bukti dan pesan ikut terhapus bersama sengketa; pesan 1..1000 karakter
+    let evidence = format!(
+        "INSERT INTO dispute_evidence (id, dispute_id, submitted_by, media_id, side) \
+         VALUES (gen_random_uuid(), '{DS1}', '{}', '00000000-0000-0000-0000-0000000000e1', 'BUYER')",
+        common::BUYER
+    );
+    assert_eq!(code(exec(&pool, &evidence).await), "OK");
+    let msg = |len: usize| {
+        format!(
+            "INSERT INTO dispute_messages (dispute_id, sender_id, sender_role, body) VALUES ('{DS1}', '{}', 'BUYER', '{}')",
+            common::BUYER,
+            "m".repeat(len)
+        )
+    };
+    assert_eq!(code(exec(&pool, &msg(0)).await), CHECK_VIOLATION);
+    assert_eq!(code(exec(&pool, &msg(1001)).await), CHECK_VIOLATION);
+    assert_eq!(code(exec(&pool, &msg(1000)).await), "OK");
+
+    // refund_ledger: nominal > 0, satu per sengketa, status awal PENDING
+    let refund = |amount: i64| {
+        format!(
+            "INSERT INTO refund_ledger (id, dispute_id, order_id, buyer_id, store_id, amount, due_at) \
+             VALUES (gen_random_uuid(), '{DS1}', '{}', '{}', '{}', {amount}, now() + interval '48 hours')",
+            order_id(1),
+            common::BUYER,
+            common::STORE
+        )
+    };
+    assert_eq!(code(exec(&pool, &refund(0)).await), CHECK_VIOLATION);
+    assert_eq!(code(exec(&pool, &refund(5000)).await), "OK");
+    assert_eq!(code(exec(&pool, &refund(5000)).await), UNIQUE_VIOLATION);
+    let st: String = sqlx::query_scalar("SELECT status::text FROM refund_ledger")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(st, "PENDING");
+
+    // reviews: rating 1..5, komentar <= 500, satu per order
+    let review = |order: i32, rating: i32, comment: &str| {
+        format!(
+            "INSERT INTO reviews (id, order_id, buyer_id, store_id, rating, comment) \
+             VALUES (gen_random_uuid(), '{}', '{}', '{}', {rating}, '{comment}')",
+            order_id(order as u32),
+            common::BUYER,
+            common::STORE
+        )
+    };
+    assert_eq!(code(exec(&pool, &review(2, 0, "x")).await), CHECK_VIOLATION);
+    assert_eq!(code(exec(&pool, &review(2, 6, "x")).await), CHECK_VIOLATION);
+    assert_eq!(
+        code(exec(&pool, &review(2, 5, &"k".repeat(501))).await),
+        CHECK_VIOLATION
+    );
+    assert_eq!(code(exec(&pool, &review(2, 5, "mantap")).await), "OK");
+    assert_eq!(
+        code(exec(&pool, &review(2, 4, "dua kali")).await),
+        UNIQUE_VIOLATION
+    );
+    let hidden: bool = sqlx::query_scalar("SELECT is_hidden FROM reviews")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert!(!hidden);
+
+    // hapus sengketa (setelah refund) menghapus bukti dan pesan
+    exec(&pool, "DELETE FROM refund_ledger").await.unwrap();
+    exec(&pool, &format!("DELETE FROM disputes WHERE id = '{DS1}'"))
+        .await
+        .unwrap();
+    let left: i64 = sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM dispute_evidence) + (SELECT count(*) FROM dispute_messages)",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(left, 0);
+}
+
+#[sqlx::test(migrations = false)]
+async fn antifraud_tables(pool: PgPool) {
+    migrated(&pool).await;
+    seed_parties(&pool).await;
+
+    // strikes: poin default 1, target enum, kedaluwarsa wajib
+    let strike = |target: &str| {
+        format!(
+            "INSERT INTO strikes (id, target, user_id, code, expires_at, created_by) \
+             VALUES (gen_random_uuid(), '{target}', '{}', 'BUYER_NO_SHOW', now() + interval '90 days', 'SYSTEM')",
+            common::BUYER
+        )
+    };
+    assert_eq!(code(exec(&pool, &strike("BUYER")).await), "OK");
+    assert_eq!(code(exec(&pool, &strike("ADMIN")).await), INVALID_ENUM);
+    let points: i16 = sqlx::query_scalar("SELECT points FROM strikes")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(points, 1);
+
+    // blacklists: jenis terbatas, (kind, value_hash) unik
+    let bl = |kind: &str, hash: &str| {
+        format!("INSERT INTO blacklists (id, kind, value_hash, reason) VALUES (gen_random_uuid(), '{kind}', '\\x{hash}', 'penipuan')")
+    };
+    assert_eq!(code(exec(&pool, &bl("PHONE", "aa")).await), "OK");
+    assert_eq!(
+        code(exec(&pool, &bl("PHONE", "aa")).await),
+        UNIQUE_VIOLATION
+    );
+    assert_eq!(code(exec(&pool, &bl("IP", "aa")).await), "OK"); // jenis lain, hash sama: boleh
+    assert_eq!(code(exec(&pool, &bl("EMAIL", "bb")).await), CHECK_VIOLATION);
+
+    // gps_integrity_events: id berurutan, titik geography, user/device opsional
+    let ev = "INSERT INTO gps_integrity_events (user_id, event, point, accuracy_m, detail) \
+              VALUES (NULL, 'MOCK_FLAG', ST_SetSRID(ST_MakePoint(106.8, -6.2), 4326)::geography, 5.5, '{\"src\":\"test\"}')";
+    assert_eq!(code(exec(&pool, ev).await), "OK");
+    assert_eq!(code(exec(&pool, ev).await), "OK");
+    let ids: Vec<i64> = sqlx::query_scalar("SELECT id FROM gps_integrity_events ORDER BY id")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(ids.len(), 2);
+    assert!(ids[0] < ids[1]);
+
+    // idempotency_keys: PK (user_id, endpoint, key)
+    let idem = |endpoint: &str| {
+        format!(
+            "INSERT INTO idempotency_keys (key, user_id, endpoint, request_hash) \
+             VALUES ('11111111-1111-1111-1111-111111111111', '{}', '{endpoint}', '\\xcc')",
+            common::BUYER
+        )
+    };
+    assert_eq!(code(exec(&pool, &idem("POST /buyer/orders")).await), "OK");
+    assert_eq!(
+        code(exec(&pool, &idem("POST /buyer/orders")).await),
+        UNIQUE_VIOLATION
+    );
+    assert_eq!(
+        code(exec(&pool, &idem("POST /buyer/orders/x/disputes")).await),
+        "OK"
+    );
 }
