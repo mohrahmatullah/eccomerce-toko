@@ -9,3 +9,16 @@ workspace = true
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
+cli = { version = "0.1.0", path = "../cli" }
+rpassword = "7.5.5"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+
+[dev-dependencies]
+argon2 = "0.6.0"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid"] }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+
+[[test]]
+name = "foundation_cli"
+path = "../../tests/foundation_cli.rs"

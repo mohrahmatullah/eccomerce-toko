@@ -17,7 +17,8 @@
   - Verified 2026-12-03 on c59f769 (+uncommitted 1.6): tes ditulis dulu dan gagal (6/6 merah); setelah 0008/0009: 6/6 PASS, workspace 29/29 PASS dua kali. M01: role `daridanke_app` ditolak 42501 untuk UPDATE/DELETE/TRUNCATE pada 3 tabel audit, INSERT tetap boleh; M02: DROP/CREATE/ALTER/TRUNCATE/DISABLE TRIGGER ditolak 42501. Uji mutasi: tanpa baris REVOKE, M01 gagal (OK != 42501). Pembuatan role aman terhadap migrasi paralel; fmt + clippy -D warnings bersih
 - [x] 1.7 TEST seed lengkap + 7 kategori di `backend/tests/foundation_seed.rs` (C03): see it fail. Then implement `9000_seed.sql`
   - Verified 2026-12-03 on d1f7671 (+uncommitted 1.7): tes ditulis dulu dan gagal (0 key vs 34); setelah `9000_seed.sql`: C03 PASS, workspace 30/30 PASS dua kali. 34 key (27 FRD §4.0 + 7 DERIVED; koreksi dari klaim awal "35") bernilai default FRD, tiap key berdeskripsi, 7 kategori, 0 user, 0 riwayat. Tes 1.6 disesuaikan: key uji `test_only_key` menggantikan `radius_global_max_m` yang kini disemai
-- [ ] 1.8 TEST CLI `admin:create` di `backend/tests/foundation_cli.rs` (N02): see it fail. Then implement `crates/cli/src/admin_create.rs`
+- [x] 1.8 TEST CLI `admin:create` di `backend/tests/foundation_cli.rs` (N02): see it fail. Then implement `crates/cli/src/admin_create.rs`
+  - Verified 2026-12-03 on fca7a51 (+uncommitted 1.8): tes ditulis dulu dan gagal (API `cli::admin_create` belum ada); setelah implementasi 4/4 PASS, workspace 34/34 PASS dua kali. N02: pembuatan kedua (juga beda huruf besar/kecil) -> ALREADY_EXISTS, tetap 1 admin; hash argon2id m=65536,t=3,p=1 dengan pepper, password polos tidak tersimpan/tercetak; binary `api admin:create` end-to-end, tanpa PASSWORD_PEPPER berhenti menyebut nama variabel; fmt + clippy -D warnings bersih
 - [ ] 1.9 TEST `discover_stores` + EXPLAIN GiST di `backend/tests/foundation_geo.rs` (E02, E03): see it fail. Then implement `crates/db/src/geo_queries.rs`
 
 ## 2. Pengaturan, cache, dan Redis

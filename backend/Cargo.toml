@@ -19,3 +19,9 @@ publish = false
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+# Argon2 (64 MB, t=3) terlalu lambat tanpa optimasi; tes memanggilnya berkali-kali.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
