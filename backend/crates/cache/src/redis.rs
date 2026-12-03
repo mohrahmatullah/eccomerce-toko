@@ -30,7 +30,7 @@ impl From<redis::RedisError> for CacheError {
 
 #[derive(Clone)]
 pub struct RedisCache {
-    conn: ConnectionManager,
+    conn: Option<ConnectionManager>,
     client: redis::Client,
 }
 
@@ -42,7 +42,22 @@ impl RedisCache {
             .set_connection_timeout(Some(Duration::from_secs(2)))
             .set_response_timeout(Some(Duration::from_secs(2)));
         let conn = ConnectionManager::new_with_config(client.clone(), config).await?;
-        Ok(Self { conn, client })
+        Ok(Self {
+            conn: Some(conn),
+            client,
+        })
+    }
+
+    /// Klien tanpa koneksi: setiap perintah gagal `Unavailable`. Untuk mode degradasi dan tes.
+    pub fn disconnected() -> Self {
+        let client = redis::Client::open("redis://127.0.0.1:1/0").expect("URL statis valid");
+        Self { conn: None, client }
+    }
+
+    fn conn(&self) -> Result<ConnectionManager, CacheError> {
+        self.conn
+            .clone()
+            .ok_or_else(|| CacheError::Unavailable("tidak ada koneksi Redis".into()))
     }
 
     pub fn client(&self) -> &redis::Client {
@@ -50,16 +65,14 @@ impl RedisCache {
     }
 
     pub async fn ping(&self) -> Result<(), CacheError> {
-        let _: String = redis::cmd("PING")
-            .query_async(&mut self.conn.clone())
-            .await?;
+        let _: String = redis::cmd("PING").query_async(&mut self.conn()?).await?;
         Ok(())
     }
 
     /// `SET key value EX ttl` (TTL dari registry, dengan jitter bila berlaku).
     pub async fn set(&self, key: &Key, value: &str) -> Result<(), CacheError> {
         let ttl = key.ttl_with_jitter().as_secs().max(1);
-        let _: () = self.conn.clone().set_ex(key.name(), value, ttl).await?;
+        let _: () = self.conn()?.set_ex(key.name(), value, ttl).await?;
         Ok(())
     }
 
@@ -72,40 +85,38 @@ impl RedisCache {
             .arg("NX")
             .arg("EX")
             .arg(ttl)
-            .query_async(&mut self.conn.clone())
+            .query_async(&mut self.conn()?)
             .await?;
         Ok(res.is_some())
     }
 
     pub async fn get(&self, key: &Key) -> Result<Option<String>, CacheError> {
-        Ok(self.conn.clone().get(key.name()).await?)
+        Ok(self.conn()?.get(key.name()).await?)
     }
 
     pub async fn getdel(&self, key: &Key) -> Result<Option<String>, CacheError> {
-        Ok(self.conn.clone().get_del(key.name()).await?)
+        Ok(self.conn()?.get_del(key.name()).await?)
     }
 
     pub async fn del(&self, key: &Key) -> Result<(), CacheError> {
-        let _: i64 = self.conn.clone().del(key.name()).await?;
+        let _: i64 = self.conn()?.del(key.name()).await?;
         Ok(())
     }
 
     pub async fn publish(&self, channel: &str, message: &str) -> Result<(), CacheError> {
-        let _: i64 = self.conn.clone().publish(channel, message).await?;
+        let _: i64 = self.conn()?.publish(channel, message).await?;
         Ok(())
     }
 
     /// Utilitas tes/operasi: hapus seluruh database Redis saat ini. Jangan dipakai di jalur bisnis.
     pub async fn flush_db(&self) -> Result<(), CacheError> {
-        let _: () = redis::cmd("FLUSHDB")
-            .query_async(&mut self.conn.clone())
-            .await?;
+        let _: () = redis::cmd("FLUSHDB").query_async(&mut self.conn()?).await?;
         Ok(())
     }
 
     /// Utilitas tes/audit: seluruh kunci beserta `PTTL` (ms) dan nilainya.
     pub async fn scan_all(&self) -> Result<Vec<(String, i64, String)>, CacheError> {
-        let mut conn = self.conn.clone();
+        let mut conn = self.conn()?;
         let names: Vec<String> = {
             let mut iter: redis::AsyncIter<String> = conn.scan().await?;
             let mut out = vec![];
