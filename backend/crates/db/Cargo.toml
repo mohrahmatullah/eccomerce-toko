@@ -6,3 +6,12 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros"] }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+
+# Tes integrasi lintas-crate tinggal di backend/tests/ (FRD §8.1); dimiliki crate `db`.
+[[test]]
+name = "foundation_migrations"
+path = "../../tests/foundation_migrations.rs"

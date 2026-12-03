@@ -3,7 +3,8 @@
   - Verified 2026-12-03 on 1eabde2 (+uncommitted design.md): 22 pasangan = FRD §5.2 trigger (dihitung), 35 key settings, katalog §6.1 + `INTERNAL_ERROR`; `openspec validate platform-foundation --strict` valid
 
 ## 1. Skema dan migrasi
-- [ ] 1.1 TEST migrasi bersih dari DB kosong dan idempoten di `backend/tests/foundation_migrations.rs` (C01, E01): see it fail. Then implement `migrations/0001_extensions.sql`, `0002_enums.sql`
+- [x] 1.1 TEST migrasi bersih dari DB kosong dan idempoten di `backend/tests/foundation_migrations.rs` (C01, E01): see it fail. Then implement `migrations/0001_extensions.sql`, `0002_enums.sql`
+  - Verified 2026-12-03 on 3433d04 (+uncommitted 1.1): tes ditulis dulu dan gagal (C01 ekstensi postgis=0, E01 0 migrasi); setelah 0001/0002: 3/3 PASS dua kali (C01, E01, forward-only); fmt + clippy -D warnings bersih
 - [ ] 1.2 TEST tabel pengguna/auth di `backend/tests/foundation_migrations.rs`: see it fail. Then implement `0003_users_auth.sql`
 - [ ] 1.3 TEST tabel toko/katalog/media di `backend/tests/foundation_migrations.rs`: see it fail. Then implement `0004_stores_catalog.sql`
 - [ ] 1.4 TEST tabel order + trigger 22 pasangan di `backend/tests/foundation_order_trigger.rs` (C02, N01): see it fail. Then implement `0005_orders.sql`
