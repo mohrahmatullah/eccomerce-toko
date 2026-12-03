@@ -3,9 +3,12 @@
   - Verified 2026-12-03 on main@d1822dc: design.md memuat matriks peran, model data (`0010_auth_extras` [DERIVED]), tabel API, katalog galat, data uji, Pages, Screens, Journey; "Open questions: None"; `PLAY_INTEGRITY_CERT_SHA256_*` [VERIFY] milik `gps-integrity`, bukan blocker change ini.
 
 ## 1. Primitif keamanan
-- [ ] 1.1 TEST argon2id m=65536 t=3 p=1 + pepper di `backend/tests/auth_password.rs` (C10): see it fail. Then implement `crates/services/src/password.rs`
-- [ ] 1.2 TEST AES-256-GCM + rotasi kunci di `backend/tests/auth_crypto.rs` (E10): see it fail. Then implement `crates/services/src/crypto.rs`
-- [ ] 1.3 TEST JWT EdDSA klaim + `kid` + token palsu di `e2e/tests/auth-rbac-isolation/C11.spec.ts`, `M09.spec.ts`: see it fail. Then implement `crates/services/src/tokens.rs`
+- [x] 1.1 TEST argon2id m=65536 t=3 p=1 + pepper di `backend/tests/auth_password.rs` (C10): see it fail. Then implement `crates/services/src/password.rs`
+  - Verified 2026-12-03 on 2df1eea: tes ditulis dulu (merah: modul `services::password` belum ada), lalu 6/6 PASS di `backend/tests/auth_password.rs` (C10: PHC `m=65536,t=3,p=1`, gagal tanpa/dengan pepper lain, salt acak, hash rusak tidak panik; kebijakan min 8 karakter per karakter, password umum, maks 128 [DERIVED]). `cli` kini memakai implementasi yang sama (foundation_cli 4/4 PASS). Juga memperbaiki `db` yang hanya compile dalam workspace (fitur uuid `v4` hilang).
+- [x] 1.2 TEST AES-256-GCM + rotasi kunci di `backend/tests/auth_crypto.rs` (E10): see it fail. Then implement `crates/services/src/crypto.rs`
+  - Verified 2026-12-03 on 2df1eea: merah dulu (modul `services::crypto` belum ada), lalu 6/6 PASS di `backend/tests/auth_crypto.rs` (E10: v1 -> v2, data lama terbaca, enkripsi baru v2, `rotate`, kunci v1 dicabut -> `UnknownKeyVersion`; setiap byte yang dirusak ditolak; AAD mengikat konteks; nonce acak; konfigurasi `KEK_KEYS`/`KEK_CURRENT` tidak membocorkan kunci).
+- [x] 1.3 TEST JWT EdDSA klaim + `kid` + token palsu di `e2e/tests/auth-rbac-isolation/C11.spec.ts`, `M09.spec.ts`: see it fail. Then implement `crates/services/src/tokens.rs`
+  - Verified 2026-12-03 on 2df1eea: merah dulu (modul `services::tokens` belum ada), lalu 12/12 PASS di `backend/tests/auth_tokens.rs` (C11 klaim lengkap + `exp-iat=900`; M09 13 varian palsu: alg none/HS256/kid asing/tanpa kid/payload diubah/tanda tangan salah/bentuk salah; kedaluwarsa; penerbit salah; rotasi `kid`; refresh opak 256-bit + SHA-256). CATATAN: tes diletakkan di cargo test karena login belum ada; pemeriksaan HTTP C11/M09 di Playwright dikerjakan bersama 2.2 dan 4.1. JWT dirakit manual dengan `ed25519-dalek` (`verify_strict`, hanya EdDSA).
 - [ ] 1.4 TEST OTP (CSPRNG, HMAC, TTL, 5 percobaan, cooldown) di `backend/tests/auth_otp.rs` (N01, N02, E01, E02): see it fail. Then implement `crates/services/src/otp.rs`
 
 ## 2. Auth buyer dan seller
