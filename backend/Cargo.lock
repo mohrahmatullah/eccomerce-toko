@@ -309,8 +309,10 @@ dependencies = [
 name = "db"
 version = "0.1.0"
 dependencies = [
+ "domain",
  "serde_json",
  "sqlx",
+ "thiserror",
  "tokio",
  "uuid",
 ]
@@ -340,6 +342,10 @@ dependencies = [
 [[package]]
 name = "domain"
 version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "thiserror",
+]
 
 [[package]]
 name = "dotenvy"

@@ -1,0 +1,141 @@
+//! Registri skema `system_settings`: tipe dan rentang tiap key (design.md Gate 0 = FRD §4.0 + `[DERIVED]`).
+//! Satu-satunya tempat aturan rentang; tidak ada angka batas di tempat lain.
+
+use serde_json::Value;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Rule {
+    /// Bilangan bulat JSON dalam `[min, max]` (`max = None` = tanpa batas atas).
+    Int {
+        min: i64,
+        max: Option<i64>,
+    },
+    Bool,
+    Enum(&'static [&'static str]),
+    SemVer,
+    /// Daftar tidak kosong berisi bilangan bulat >= 1.
+    IntList,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum SettingError {
+    #[error("Nilai di luar rentang yang diizinkan.")]
+    OutOfRange,
+    #[error("Tipe nilai tidak sesuai.")]
+    WrongType,
+    #[error("Pengaturan tidak ditemukan.")]
+    UnknownKey,
+}
+
+const fn int(min: i64, max: i64) -> Rule {
+    Rule::Int {
+        min,
+        max: Some(max),
+    }
+}
+const fn at_least(min: i64) -> Rule {
+    Rule::Int { min, max: None }
+}
+
+/// Semua key yang disemai `9000_seed.sql` (34) beserta aturannya.
+const RULES: [(&str, Rule); 34] = [
+    ("radius_global_min_m", int(200, 2000)),
+    ("radius_global_max_m", int(2000, 25000)),
+    ("buyer_radius_options_m", Rule::IntList),
+    ("seller_response_timeout_sec", int(120, 1800)),
+    ("dispatch_deadline_min", int(30, 240)),
+    ("out_for_delivery_max_min", int(60, 360)),
+    ("buyer_free_cancel_window_sec", int(0, 900)),
+    ("complaint_window_hours", int(6, 72)),
+    ("dispute_seller_response_hours", int(6, 72)),
+    ("dispute_admin_sla_hours", int(24, 168)),
+    ("refund_settlement_hours", int(12, 120)),
+    ("handover_max_distance_m", int(50, 500)),
+    ("address_gps_mismatch_m", int(100, 2000)),
+    ("cod_max_amount_new_buyer", at_least(0)),
+    ("cod_max_amount_trusted", at_least(0)),
+    ("max_active_orders_per_buyer", int(1, 10)),
+    ("max_orders_per_buyer_per_day", at_least(1)),
+    ("strike_threshold_cod_ban", at_least(1)),
+    ("strike_threshold_suspend", at_least(1)),
+    ("otp_ttl_sec", at_least(1)),
+    ("otp_max_attempts", at_least(1)),
+    ("otp_resend_cooldown_sec", at_least(0)),
+    ("maintenance_mode", Rule::Bool),
+    ("min_app_version.buyer", Rule::SemVer),
+    ("min_app_version.seller", Rule::SemVer),
+    ("mock_gps_policy", Rule::Enum(&["BLOCK", "WARN"])),
+    ("platform_fee_percent", int(0, 30)),
+    ("integrity_mode", Rule::Enum(&["STUB", "REAL"])),
+    ("delivery_failed_contest_hours", int(1, 72)),
+    (
+        "cancel_during_delivery_min_seller_distance_m",
+        int(100, 1000),
+    ),
+    ("seller_address_visible_days", int(1, 30)),
+    ("seller_offline_after_min", int(30, 1440)),
+    ("auto_close_after_missed_orders", int(1, 10)),
+    ("delivery_failed_min_wait_min", int(5, 60)),
+];
+
+/// Daftar key (untuk tes kesesuaian dengan seed).
+pub const KEYS: [&str; 34] = {
+    let mut out = [""; 34];
+    let mut i = 0;
+    while i < 34 {
+        out[i] = RULES[i].0;
+        i += 1;
+    }
+    out
+};
+
+pub fn rule(key: &str) -> Option<Rule> {
+    RULES.iter().find(|(k, _)| *k == key).map(|(_, r)| *r)
+}
+
+fn is_semver(s: &str) -> bool {
+    let parts: Vec<&str> = s.split('.').collect();
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.len() <= 9 && p.bytes().all(|b| b.is_ascii_digit()))
+}
+
+pub fn validate(key: &str, value: &Value) -> Result<(), SettingError> {
+    let rule = rule(key).ok_or(SettingError::UnknownKey)?;
+    match rule {
+        Rule::Int { min, max } => {
+            let n = value.as_i64().ok_or(SettingError::WrongType)?;
+            if n < min || max.is_some_and(|m| n > m) {
+                return Err(SettingError::OutOfRange);
+            }
+        }
+        Rule::Bool => {
+            value.as_bool().ok_or(SettingError::WrongType)?;
+        }
+        Rule::Enum(allowed) => {
+            let s = value.as_str().ok_or(SettingError::WrongType)?;
+            if !allowed.contains(&s) {
+                return Err(SettingError::OutOfRange);
+            }
+        }
+        Rule::SemVer => {
+            let s = value.as_str().ok_or(SettingError::WrongType)?;
+            if !is_semver(s) {
+                return Err(SettingError::OutOfRange);
+            }
+        }
+        Rule::IntList => {
+            let items = value.as_array().ok_or(SettingError::WrongType)?;
+            if items.is_empty() || items.len() > 8 {
+                return Err(SettingError::OutOfRange);
+            }
+            for item in items {
+                if item.as_i64().ok_or(SettingError::WrongType)? < 1 {
+                    return Err(SettingError::OutOfRange);
+                }
+            }
+        }
+    }
+    Ok(())
+}
