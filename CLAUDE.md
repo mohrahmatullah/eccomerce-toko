@@ -7,7 +7,7 @@ Guidance for Claude Code in this repository. Scope source of truth: `FRD.md` (v1
 - Backend: Rust / Axum + SQLx + Tokio (cargo workspace in `backend/`); tests: `cargo test` + `sqlx::test`
 - Frontend: SvelteKit / TypeScript (`web/`: `/seller` PWA, `/admin`); unit tests: vitest
 - Styling: Tailwind CSS; design tokens in `web/tailwind.config.ts` (PROPOSED), derived from `design-system/daridanke/tokens.json` (three-layer; regenerate `tokens.css`, never hand-edit). Logo files: `design-system/daridanke/logo/`. Flutter apps: `ThemeData` in `lib/core/theme/`
-- Database: PostgreSQL 16 + PostGIS 3 via SQLx; migrations: `sqlx migrate` (`backend/migrations/`). Redis 7 (cache, rate limit, pub/sub only), S3-compatible storage (MinIO in dev)
+- Database: PostgreSQL 16 + PostGIS 3 via SQLx; migrations: `sqlx migrate` (`backend/migrations/`). Redis 7 (cache, rate limit, pub/sub only), S3-compatible storage (RustFS in dev; MinIO image can no longer be pulled, checked 2026-12-03; prod is free: R2/S3)
 - Package manager / runner: cargo, npm (`web/`), flutter pub
 - Platform(s): web + android (iOS is out of scope v1, FRD §7.8)
 - Mobile app: Flutter ×2, app ids `com.daridanke.buyer` (`mobile-buyer/`) and `com.daridanke.seller` (`mobile-seller/`), minSdk 26, separate keystores
@@ -15,24 +15,24 @@ Guidance for Claude Code in this repository. Scope source of truth: `FRD.md` (v1
 - Spec language: Indonesian prose; keywords SHALL/WHEN/THEN, error codes and ids stay English [ASSUMPTION]
 
 ## Commands
-All commands are `TODO(verify)` until the project is scaffolded (no manifest exists yet); verify each against `Cargo.toml` / `package.json` / `pubspec.yaml` when created.
+Backend commands were verified 2026-12-03 (`backend/Cargo.toml` exists; `backend/scripts/check.sh` runs lint + tests twice). Web and mobile commands stay `TODO(verify)` until `web/` and the Flutter apps are scaffolded.
 ```bash
-docker compose -f infra/docker-compose.yml up -d        # TODO(verify) postgres+postgis, redis, minio
-cargo fetch --manifest-path backend/Cargo.toml          # TODO(verify)
+docker compose -f infra/docker-compose.yml up -d        # postgres+postgis (host port 5433), redis, rustfs S3 (9000/9001)
+cargo fetch --manifest-path backend/Cargo.toml
 (cd web && npm ci)                                      # TODO(verify)
-cargo run -p api -- --mode all                          # TODO(verify) dev API+worker
+cargo run -p api -- --mode all                          # dev API+worker
 (cd web && npm run dev)                                 # TODO(verify)
-cargo fmt --check && cargo clippy --all-targets -- -D warnings   # TODO(verify) backend lint
+cargo fmt --check && cargo clippy --all-targets -- -D warnings   # backend lint
 (cd web && npm run lint && npm run check)               # TODO(verify) web lint + svelte-check
-cargo test --workspace                                  # TODO(verify) backend, everything
-cargo test -p <crate> <test_name>                       # TODO(verify) backend, one test
+cargo test --workspace                                  # backend, everything
+cargo test -p <crate> <test_name>                       # backend, one test
 (cd web && npm run test)                                # TODO(verify) vitest
-sqlx migrate run --source backend/migrations            # TODO(verify) apply migrations
-sqlx migrate add -r <name> --source backend/migrations  # TODO(verify) new migration
-cargo sqlx prepare --check --workspace                  # TODO(verify) query metadata matches migrations
-cargo run -p api -- openapi > openapi/openapi.json      # TODO(verify) regenerate contract
+sqlx migrate run --source backend/migrations            # apply migrations
+sqlx migrate add <name> --source backend/migrations     # new migration; forward-only, so no `-r` (no down files)
+cargo sqlx prepare --check --workspace                  # query metadata matches migrations
+cargo run -p api -- openapi > openapi/openapi.json      # regenerate contract
 git diff --exit-code openapi/openapi.json               # contract check after regenerate
-cargo build --release -p api                            # TODO(verify)
+cargo build --release -p api
 (cd web && npm run build)                               # TODO(verify)
 npm i -D @playwright/test && npx playwright install --with-deps chromium   # once per machine
 npx playwright test                                     # all web/API E2E
