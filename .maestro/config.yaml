@@ -1,0 +1,8 @@
+# .maestro/config.yaml  (Maestro workspace config)
+flows:
+  - flows/**
+# Run a subset with tags: maestro test --include-tags=<change>,common .maestro/
+includeTags: []
+excludeTags:
+  - wip
+# Flows run independently; each starts with launchApp + clearState (no order dependence).

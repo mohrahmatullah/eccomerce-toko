@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pem
+key.properties
+
+# build / deps
+target/
+node_modules/
+.svelte-kit/
+build/
+dist/
+.dart_tool/
+.flutter-plugins*
+*.apk
+*.aab
+
+# local
+.claude/settings.local.json
+test-results/
+playwright-report/
+.DS_Store

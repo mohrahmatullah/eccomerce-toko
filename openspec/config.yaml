@@ -1,0 +1,35 @@
+schema: spec-driven
+
+context: |
+  DariDanKe: hyperlocal marketplace; radius-based discovery; seller delivers; COD only (non-custodial). Source of truth: FRD.md v1.0.
+  Stack: backend Rust (Axum, SQLx, Tokio); frontend SvelteKit + TypeScript; styling Tailwind CSS; database PostgreSQL 16 + PostGIS (sqlx migrate); Redis 7; S3-compatible storage.
+  Platform(s): web + android; mobile app: Flutter x2 (com.daridanke.buyer, com.daridanke.seller).
+  E2E: Playwright for web/API (fixed); Maestro for the mobile apps. Mobile commands: see CLAUDE.md. Read CLAUDE.md before writing any artifact.
+  Definition of Done: openspec/definition-of-done.md.
+  Change names: <area>-<feature>. Every requirement header cites **FRD**: <id>; derived ones are marked [DERIVED].
+  Traceability: openspec/frd-traceability.md. Open FRD questions: openspec/frd-review.md.
+
+rules:
+  proposal:
+    - State why, what changes, non-goals, risks.
+    - Cite the FRD ids covered.
+    - Under Impact list pages per role, APIs, events, data, modules touched and existing specs built upon; never repeat what the baseline has.
+    - State the number of E2E scenarios per type (C common, N negative, E edge, M mischief) and the platform(s) each runs on (web/api via Playwright, android via Maestro).
+  specs:
+    - Use SHALL/MUST; every requirement has at least one WHEN/THEN scenario; scenario headers use exactly four #.
+    - Include requirements for per-role access (refused on screen and in the API), refused mistakes that change nothing, and localised text (id-ID).
+    - Every refusal gives its HTTP status, stable code and message (codes from FRD §6.1).
+    - Every user-facing requirement maps to an E2E scenario id (Playwright for web/API, Maestro for mobile).
+    - A value from the FRD (threshold, limit, formula) is cited with its settings key, never retyped from memory.
+  design:
+    - "Decide before any code: actors and role matrix, data model, API table, error table, events, test data per scenario, Pages block (role, page, controls, hidden), browser journey as numbered screen checks."
+    - "Design reference: cite design-system/daridanke/MASTER.md and the mockup screen id from design-system/daridanke/mockups.html; a screen not yet mocked is designed with the ui-ux-pro-max skill first and added to the mockups."
+    - Pages block names, per page, the Tailwind tokens and shared components used and the design reference if any; no raw colour or size values.
+    - "Mobile: add a Screens block (platform, screen, element ids, states, per-role refusals), device journey, permission/offline/deep-link decisions and a Build & release table (flavor, app id, signing source, artifact, channel)."
+    - Mark every unsourced real-world value [VERIFY]; resolve open questions before apply.
+  tasks:
+    - "Sections: 0 Gate 0, code sections, after-code files, test data, E2E (Playwright), mobile (Maestro), local gate, deploy, Definition of Done."
+    - Each code task writes its test first and sees it fail; each task is at most 2 hours and names its test file.
+    - "Mobile sections: Mobile build (debug APK per app), element ids added before the flow, Maestro E2E twice on an emulator; release build and store upload only under Deploy at the owner's go."
+    - "Run the E2E scenarios twice before ticking; a tick carries \"Verified <date> on <commit>: <result>\"."
+    - Full suites run only at the merge gate; earlier ticks run only the touched tests.

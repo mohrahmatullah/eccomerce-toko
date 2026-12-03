@@ -1,0 +1,131 @@
+/* Design Tokens - Auto-generated */
+/* Do not edit directly - modify tokens.json instead */
+
+/* === PRIMITIVES === */
+:root {
+  --primitive-color-green-50: #EEF7F2;
+  --primitive-color-green-100: #DDF1E6;
+  --primitive-color-green-200: #BFE3D0;
+  --primitive-color-green-600: #059669;
+  --primitive-color-green-700: #047857;
+  --primitive-color-green-800: #065F46;
+  --primitive-color-green-900: #064E3B;
+  --primitive-color-green-950: #022C22;
+  --primitive-color-orange-100: #FFEDD5;
+  --primitive-color-orange-300: #FDBA74;
+  --primitive-color-orange-700: #C2410C;
+  --primitive-color-orange-800: #9A3412;
+  --primitive-color-slate-50: #F6F9F8;
+  --primitive-color-slate-100: #EEF3F1;
+  --primitive-color-slate-200: #DCE6E1;
+  --primitive-color-slate-300: #C3D1CA;
+  --primitive-color-slate-500: #64748B;
+  --primitive-color-slate-600: #475569;
+  --primitive-color-slate-700: #334155;
+  --primitive-color-slate-900: #10231B;
+  --primitive-color-red-100: #FEE2E2;
+  --primitive-color-red-300: #FCA5A5;
+  --primitive-color-red-600: #DC2626;
+  --primitive-color-red-800: #991B1B;
+  --primitive-color-amber-100: #FEF3C7;
+  --primitive-color-amber-500: #F59E0B;
+  --primitive-color-amber-700: #B45309;
+  --primitive-color-amber-800: #92400E;
+  --primitive-color-sky-100: #E0F2FE;
+  --primitive-color-sky-700: #0369A1;
+  --primitive-color-sky-800: #075985;
+  --primitive-color-white: #FFFFFF;
+  --primitive-color-neutral-0: #FFFFFF;
+  --primitive-color-neutral-50: #F6F9F7;
+  --primitive-color-neutral-100: #EDF1EF;
+  --primitive-color-neutral-200: #E0E7E3;
+  --primitive-color-neutral-300: #C9D3CD;
+  --primitive-color-neutral-600: #55655D;
+  --primitive-color-neutral-700: #3A4A42;
+  --primitive-color-neutral-900: #0F1F18;
+  --primitive-spacing-1: 0.25rem;
+  --primitive-spacing-2: 0.5rem;
+  --primitive-spacing-3: 0.75rem;
+  --primitive-spacing-4: 1rem;
+  --primitive-spacing-5: 1.25rem;
+  --primitive-spacing-6: 1.5rem;
+  --primitive-spacing-8: 2rem;
+  --primitive-spacing-10: 2.5rem;
+  --primitive-radius-sm: 6px;
+  --primitive-radius-md: 10px;
+  --primitive-radius-lg: 12px;
+  --primitive-radius-xl: 22px;
+  --primitive-radius-full: 999px;
+  --primitive-font-size-xs: 0.75rem;
+  --primitive-font-size-sm: 0.875rem;
+  --primitive-font-size-base: 1rem;
+  --primitive-font-size-lg: 1.125rem;
+  --primitive-font-size-xl: 1.375rem;
+  --primitive-font-size-2xl: 1.75rem;
+  --primitive-font-size-2xs: 0.6875rem;
+  --primitive-font-weight-regular: 400;
+  --primitive-font-weight-medium: 500;
+  --primitive-font-weight-semibold: 600;
+  --primitive-font-weight-bold: 700;
+  --primitive-shadow-sm: 0 1px 2px rgb(15 31 24 / 0.06);
+  --primitive-shadow-md: 0 1px 2px rgb(15 31 24 / 0.05), 0 6px 16px rgb(15 31 24 / 0.06);
+  --primitive-shadow-lg: 0 12px 32px rgb(15 31 24 / 0.14);
+}
+
+/* === SEMANTIC === */
+:root {
+  --color-primary: #047857;
+  --color-on-primary: #FFFFFF;
+  --color-primary-soft: #DDF1E6;
+  --color-brand: #059669;
+  --color-accent: #C2410C;
+  --color-on-accent: #FFFFFF;
+  --color-accent-soft: #FFEDD5;
+  --color-background: #F6F9F7;
+  --color-surface: #FFFFFF;
+  --color-surface-admin: #F6F9F7;
+  --color-foreground: #0F1F18;
+  --color-muted-foreground: #55655D;
+  --color-border: #E0E7E3;
+  --color-border-admin: #E0E7E3;
+  --color-success: #047857;
+  --color-success-soft: #DDF1E6;
+  --color-warning: #B45309;
+  --color-warning-soft: #FEF3C7;
+  --color-danger: #DC2626;
+  --color-danger-soft: #FEE2E2;
+  --color-info: #0369A1;
+  --color-info-soft: #E0F2FE;
+  --color-ring: #0369A1;
+  --color-primary-tint: #EEF7F2;
+  --font-family-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --touch-min: 44px;
+}
+
+/* === COMPONENTS === */
+:root {
+  --button-height: 44px;
+  --button-radius: 10px;
+  --button-bg: #047857;
+  --button-fg: #FFFFFF;
+  --button-cta-bg: #C2410C;
+  --card-radius: 12px;
+  --card-padding: 1rem;
+  --card-shadow: 0 1px 2px rgb(15 31 24 / 0.05), 0 6px 16px rgb(15 31 24 / 0.06);
+  --chip-height: 32px;
+  --chip-radius: 999px;
+  --table-row-height: 52px;
+  --table-row-height-compact: 40px;
+  --table-header-bg: #F6F9F7;
+  --table-header-fg: #55655D;
+  --table-row-hover: #F6F9F7;
+  --table-divider: #EDF1EF;
+  --table-header-height: 40px;
+  --sidebar-width: 232px;
+  --sidebar-bg: #064E3B;
+  --sidebar-fg: #CFE9DC;
+  --sidebar-fg-muted: #8FC9AE;
+  --sidebar-item-active-bg: #047857;
+  --sidebar-item-active-fg: #FFFFFF;
+  --sidebar-divider: rgb(255 255 255 / 0.12);
+}

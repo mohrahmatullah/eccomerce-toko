@@ -1,0 +1,43 @@
+# FRD review
+
+Source: `FRD.md` v1.0 (2026-12-02). Reviewed in full. Status: R = resolved by the user, A = `[ASSUMPTION]` recorded, V = `[VERIFY]` before apply.
+
+| # | FRD id | Quote | Question | Decision | Status |
+|---|---|---|---|---|---|
+| R1 | §3.3 T14 vs §2.2 | T14 actor "BUYER/SELLER"; matrix: SELLER "Ajukan komplain ✖" | May the seller trigger `OUT_FOR_DELIVERY → DISPUTED`? | Buyer only. Seller uses T12 (delivery-failed) or T8 (cancel). T14 actor = BUYER. | R (2026-12-02) |
+| R2 | §3.2 `DELIVERY_FAILED` final, §5.2 trigger `('DELIVERY_FAILED','DISPUTED')`, T12 "pembeli bisa menyanggah dalam 24 jam" | Final status that can still move to DISPUTED, and the move has no T number | Resolve contradiction | Add **T21** `DELIVERY_FAILED → DISPUTED` (BUYER, within 24 h of `cancelled_at`/failure time). `DELIVERY_FAILED` is non-final for 24 h; job `FINALIZE_DELIVERY_FAILED` closes the window. New setting `delivery_failed_contest_hours`=24 `[DERIVED]`. T19 stays (`DISPUTED → DELIVERY_FAILED`). | R (2026-12-02) |
+| A1 | Mobile E2E | FRD names `integration_test` (Flutter) only | Which tool drives the APKs end to end? | Maestro (user choice). Flutter `integration_test` stays a unit-level extra, not acceptance. | R |
+| A2 | SEC-12 / BUY-GPS-02 | Play Integrity + `mock_gps_policy=BLOCK` | Emulator cannot pass Play Integrity or be a real device; Maestro sets location through the emulator | `dev`/`test` backend runs `integrity_mode=STUB` (accepts a fixed test token) and the app flavor `dev` skips Play Integrity; mock GPS from emulator geo-fix is allowed only under `mock_gps_policy=WARN` in test. Prod always `BLOCK` + real attestation. Marked `[DERIVED]` setting `integrity_mode`. | A |
+| A3 | §4.1 BUY-AUTH-01 | "OTP + PIN 6 digit aplikasi atau password" | Which credential? | Password (8–72 chars) + OTP for registration/new device. No app PIN in v1. | A |
+| A4 | §3.3 T13 | "penjual belum tiba (jarak > 300 m)" | Number not in §4.0 settings | New setting `cancel_during_delivery_min_seller_distance_m`=300 `[DERIVED]`. | A |
+| A5 | SEL-AUTH-01 VAL | "KTP 16 digit (checksum wilayah dasar)" | What is the checksum? Not defined | v1 validates 16 digits and plausible province code (first 2 digits in a configured list `[VERIFY]` source: Dukcapil province codes); no external NIK verification. | A / V |
+| A6 | SEL-PRD-01 EC | "produk terlarang (rokok? miras? obat keras)" | List not defined | Admin-managed `prohibited_keywords` setting and `categories.is_prohibited`; seed list is empty; owner supplies list before go-live `[VERIFY]`. | A / V |
+| A7 | BUY-AUTH-01 EC | "SMS fallback" / `sms.rs` | Provider unnamed | Interface only (`SmsProvider` trait), disabled by default; provider chosen at go-live `[VERIFY]`. | A / V |
+| A8 | SEC-12 | "daftar sertifikat resmi" | SHA-256 certs of the two release keystores | Supplied by owner via env `PLAY_INTEGRITY_CERT_SHA256_BUYER/SELLER` `[VERIFY]`. | V |
+| A9 | SEC-27 | "alamat dihapus dari tampilan penjual setelah order final + 7 hari" | Setting? | `seller_address_visible_days`=7 `[DERIVED]`. | A |
+| A10 | §3.8 | "toko yang tidak membuka app >X jam" | X not defined | Setting `seller_offline_after_min`=120 `[DERIVED]` `[VERIFY]`. | A / V |
+| A11 | SEL-STO-02 | "Auto-tutup saat 2 pesanan berturut-turut missed" | Constant not in §4.0 | Setting `auto_close_after_missed_orders`=2 `[DERIVED]`. | A |
+| A12 | §3.7 / T12 | "≥ `delivery_failed_min_wait_min` (15 mnt)" | Key missing in §4.0 table | Add `delivery_failed_min_wait_min`=15 to settings seed `[DERIVED]`. | A |
+| A13 | §5.2 | `CREATE SEQUENCE order_code_seq` unused; `order_code` "acak" | Which wins? | Random suffix per FRD; sequence dropped from the migration `[DERIVED]`. | A |
+| A14 | §5.2 `order_handovers` | `pin_encrypted` stored so PIN can be shown again; T10 says "hash di DB" | Both? | Both: hash for verify, AES-GCM ciphertext for re-display to buyer only (SEC-37). | A |
+| A15 | §6.7 `force-cancel` | Strike effect not stated | Does admin force-cancel create a strike? | No automatic strike; the admin may add one explicitly with reason `[ASSUMPTION]`. | A |
+| A16 | §7.5 NFR "p95 ≤ 300 ms" | Needs a load fixture | Measured how? | k6 script with 5 000 stores seed; budget checked in `platform-foundation`/`hardening-release`, not in per-change E2E. | A |
+| A17 | §6.3 | `aud` for web seller is `daridanke-seller-web`, distinguished by `X-App-Id` | Pair rule | `web-seller` → `daridanke-seller-web`; `com.daridanke.seller` → `daridanke-seller`; any other pair → 401 `AUDIENCE_MISMATCH`. | A |
+| A18 | §4.1 BUY-DSP-02 | "banding sekali ke admin senior (opsional v1.1)" | In v1? | Deferred to v1.1. | A |
+| A19 | §4.2 SEL-PRD-03, §7.8 | CSV import, order-reply reviews, store report | In v1? | Deferred (FRD marks v1.1). Listed in traceability as `deferred`. | A |
+| A20 | Language | Prompt mixed EN/ID | Spec language | Indonesian prose, English keywords/codes. | A |
+
+No blocking question remains. `[VERIFY]` items must be closed before `apply` of the change named in `openspec/frd-traceability.md`.
+
+## Added during generation (from fork reports, 2026-12-02)
+| # | FRD id | Item | Decision | Status |
+|---|---|---|---|---|
+| A21 | §7.6, §7.5, §7.7, §7.9, §8.5 | No ids in the FRD | Derived ids PRV-01..04, NFR-01..11, GOLIVE-01, RUNBOOK-01, DOD-01..08, ORDER-85 (see traceability) | A |
+| A22 | §7.6 vs `gps_integrity_events.point` | Table stores points; §7.6 limits location to orders/addresses | Point stored only for anomaly events; tested in `buyer-profile-reviews-privacy-E08` | A |
+| A23 | G9 "rating dua arah" | No endpoint or criteria for seller→buyer rating | Deferred (non-goal of `fraud-reputation`) | A |
+| A24 | T8 `BUYER_UNREACHABLE` | "terbukti (chat/log)" has no evidence mechanism | Evidence = order chat + recorded contact attempts; confirm with owner | V |
+| A25 | §4.0 `cod_max_amount_*` | No limit for tier `REGULAR` | `cod_max_amount_regular` `[VERIFY]` owner value; until then = `NEW` limit | V |
+| A26 | SEC-38 | IP allowlist for Meta | Optional; HMAC + replay + idempotency in `notifications-worker` | A |
+| A27 | §7.5 uptime 99,5% | Not provable in CI | NEEDS-HUMAN (NFR-02) | A |
+Other `[DERIVED]` settings/codes/tables are listed per change in `frd-traceability.md` › Derived.
+| A28 | Design | Logo, token tiga lapis, mockup layar dan komponen tabel admin (`design-system/daridanke/`) | Disetujui pemilik 2026-12-02; menjadi design reference semua change UI | R |

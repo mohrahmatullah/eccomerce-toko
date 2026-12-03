@@ -1,0 +1,50 @@
+## 0. Gate 0
+- [ ] 0.1 Gate 0 decisions complete di design.md; `[VERIFY]` kode provinsi KTP (frd-review A5) dan `seller_offline_after_min` (A10) ditutup
+## 1. Data model dan migrasi
+- [ ] 1.1 TEST `backend/tests/store_schema.rs` (constraint, `ktp_hash` unik, draft): see it fail. Lalu implement `backend/migrations/0030_store_onboarding.sql`: green
+- [ ] 1.2 TEST seed setting baru di `backend/tests/settings_seed.rs`: fail. Lalu seed 3 setting derived
+## 2. Backend onboarding
+- [ ] 2.1 TEST `backend/tests/onboarding_wizard.rs` (draft, resume, submit → PENDING_REVIEW): fail, implement `services/onboarding.rs`
+- [ ] 2.2 TEST validasi KYC + NIK 16 digit + `ktp_hash` + enkripsi AES-GCM di `backend/tests/kyc.rs`: fail, implement `domain/validation.rs` + `services/kyc.rs`
+- [ ] 2.3 TEST `service_areas` ST_Covers + `OUT_OF_SERVICE_AREA` di `backend/tests/service_area.rs`: fail, implement `db/geo_queries.rs`
+- [ ] 2.4 TEST mock GPS ditolak saat titik toko di `backend/tests/onboarding_gps.rs`: fail, implement pemakaian `GpsFix` extractor
+## 3. Backend pengaturan toko
+- [ ] 3.1 TEST radius + batas global di `backend/tests/store_radius.rs`, implement `routes/seller/store.rs`
+- [ ] 3.2 TEST jam, buka efektif, `closed_until`, auto-tutup di `backend/tests/store_open.rs`, implement `domain/store_hours.rs`
+- [ ] 3.3 TEST fee tiers valid/invalid + `deny_unknown_fields` di `backend/tests/store_fee.rs`, implement validasi
+- [ ] 3.4 TEST cooldown lokasi + pending_location di `backend/tests/store_location.rs`, implement
+- [ ] 3.5 TEST staf notifikasi maks 2 + OTP `ADD_STAFF_PHONE` di `backend/tests/store_staff.rs`, implement
+- [ ] 3.6 TEST heartbeat Redis→DB 5 menit + badge offline di `backend/tests/heartbeat.rs`, implement `routes/seller/heartbeat`
+## 4. Backend admin
+- [ ] 4.1 TEST approve/reject/suspend/activate + audit + outbox di `backend/tests/admin_stores.rs`, implement `routes/admin/stores.rs`
+- [ ] 4.2 TEST matriks izin (SUPPORT_VIEWER, MEDIATOR 403) di `backend/tests/idor_matrix.rs` (baris toko)
+- [ ] 4.3 TEST signed URL 60 dtk + audit akses di `backend/tests/admin_kyc_url.rs`, implement
+- [ ] 4.4 TEST approve/reject lokasi + invalidasi cache di `backend/tests/admin_store_location.rs`, implement
+## 5. Web
+- [ ] 5.1 TEST vitest `web/src/lib/utils/validation.test.ts` (radius, tier, jam), implement zod schema
+- [ ] 5.2 Implement `web/src/routes/(seller)/seller/register/` wizard + `store/*` halaman (tokens saja, state hover/focus/disabled/error)
+- [ ] 5.3 Implement `web/src/routes/(admin)/admin/stores/` daftar, detail, penampil KYC watermark, aksi
+## 6. Flutter Penjual
+- [ ] 6.1 TEST `mobile-seller/test/onboarding_test.dart`, implement `features/onboarding/` (wizard, draft lokal, MapPicker, upload KYC)
+- [ ] 6.2 TEST `mobile-seller/test/store_settings_test.dart`, implement `features/store/` + heartbeat 60 dtk
+## 7. After code
+- [ ] 7.1 Regenerate `openapi/openapi.json`, klien TS dan Dart; update dokumen izin (matriks §2.2)
+## 8. Test data
+- [ ] 8.1 Fixture `e2e/fixtures/kyc/`, `service_areas` uji, akun admin uji, helper pembuat toko per tes di `e2e/support/stores.ts`
+## 9. E2E (Playwright)
+- [ ] 9.1 `e2e/tests/store-onboarding-kyc/*.spec.ts`: 29 skenario (C01 C03–C10, N01–N08, E01–E06, M01–M05) dengan fixture `storageState` per role
+- [ ] 9.2 Jalankan dua kali: `npx playwright test e2e/tests/store-onboarding-kyc` hijau
+  - Verified (isi saat tick: tanggal, commit, hasil): n/n PASS, twice
+## 9m. Mobile
+- [ ] 9m.1 Tambah Semantics id sesuai Screens (`reg_*`, `review_status_*`, `store_*`) sebelum flow
+- [ ] 9m.2 `(cd mobile-seller && flutter build apk --debug --flavor dev)` sukses
+- [ ] 9m.3 `.maestro/flows/store-onboarding-kyc/store-onboarding-kyc-C02.yaml` (clearState, id locator)
+- [ ] 9m.4 Jalankan dua kali di emulator: `maestro test .maestro/flows/store-onboarding-kyc/` hijau
+  - Verified (isi saat tick: tanggal, commit, hasil): 1/1 PASS, twice, android
+## 10. Local gate
+- [ ] 10.1 `cargo test --workspace`, `cd web && npm run test`, lint, type-check, `cargo sqlx prepare --check`, openapi diff bersih
+## 11. Deploy
+- [ ] 11.1 At the owner's go
+- [ ] 11.2 Mobile: `flutter build appbundle --release --flavor prod` dengan CI-held signing; unggah ke Play internal
+## 12. Definition of Done
+- [ ] 12.1 openspec/definition-of-done.md lulus dengan bukti

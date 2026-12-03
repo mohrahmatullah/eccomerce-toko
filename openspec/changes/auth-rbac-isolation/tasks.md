@@ -1,0 +1,64 @@
+## 0. Gate 0
+- [ ] 0.1 Gate 0 decisions complete in design.md (kode galat DERIVED, path `/me/phone`, `/me/password`, matriks izin admin)
+
+## 1. Primitif keamanan
+- [ ] 1.1 TEST argon2id m=65536 t=3 p=1 + pepper di `backend/tests/auth_password.rs` (C10): see it fail. Then implement `crates/services/src/password.rs`
+- [ ] 1.2 TEST AES-256-GCM + rotasi kunci di `backend/tests/auth_crypto.rs` (E10): see it fail. Then implement `crates/services/src/crypto.rs`
+- [ ] 1.3 TEST JWT EdDSA klaim + `kid` + token palsu di `e2e/tests/auth-rbac-isolation/C11.spec.ts`, `M09.spec.ts`: see it fail. Then implement `crates/services/src/tokens.rs`
+- [ ] 1.4 TEST OTP (CSPRNG, HMAC, TTL, 5 percobaan, cooldown) di `backend/tests/auth_otp.rs` (N01, N02, E01, E02): see it fail. Then implement `crates/services/src/otp.rs`
+
+## 2. Auth buyer dan seller
+- [ ] 2.1 TEST register buyer + normalisasi nomor + ToS di `e2e/tests/auth-rbac-isolation/C01.spec.ts`, `E06.spec.ts`, `N06.spec.ts`, `N09.spec.ts`: see it fail. Then implement `routes/auth_buyer.rs` (register)
+- [ ] 2.2 TEST login, lockout, suspend, perangkat baru di `e2e/tests/auth-rbac-isolation/C02.spec.ts`, `N03.spec.ts`, `N05.spec.ts`, `E04.spec.ts`: see it fail. Then implement login + `login:fail:{account}`
+- [ ] 2.3 TEST refresh rotasi, reuse, paralel, logout di `e2e/tests/auth-rbac-isolation/C03.spec.ts`, `N07.spec.ts`, `E05.spec.ts`, `E08.spec.ts`: see it fail. Then implement refresh + `sess:revoked:{jti}`
+- [ ] 2.4 TEST reset password, ganti nomor, ganti password di `e2e/tests/auth-rbac-isolation/C08.spec.ts`, `C13.spec.ts`, `C14.spec.ts`: see it fail. Then implement `routes/me.rs`, password reset
+- [ ] 2.5 TEST hapus akun (anonimisasi, tolak order aktif) di `e2e/tests/auth-rbac-isolation/N10.spec.ts`, `E07.spec.ts`: see it fail. Then implement `DELETE /me`
+- [ ] 2.6 TEST seller register/login + `ROLE_MISMATCH` + pasangan aud di `e2e/tests/auth-rbac-isolation/N04.spec.ts`: see it fail. Then implement `routes/auth_seller.rs`
+- [ ] 2.7 TEST sesi `GET/DELETE /me/sessions` di `e2e/tests/auth-rbac-isolation/C09.spec.ts`: see it fail. Then implement `routes/me.rs` (sessions)
+- [ ] 2.8 TEST batas 3 akun/perangkat dan guard nomor terverifikasi di `e2e/tests/auth-rbac-isolation/N12.spec.ts`, `N13.spec.ts`, `E03.spec.ts`: see it fail. Then implement `extractors/verified_phone.rs`
+
+## 3. Auth admin
+- [ ] 3.1 TEST login admin + TOTP + cookie + CSRF di `e2e/tests/auth-rbac-isolation/C05.spec.ts`, `N11.spec.ts`, `M03.spec.ts`: see it fail. Then implement `routes/auth_admin.rs`, `middleware/csrf.rs`
+- [ ] 3.2 TEST kode pemulihan dan re-auth di `e2e/tests/auth-rbac-isolation/C15.spec.ts`, `M05.spec.ts`: see it fail. Then implement recovery codes + `reauth_at`
+
+## 4. RBAC dan isolasi
+- [ ] 4.1 TEST extractor `AuthBuyer/AuthSeller/AuthAdmin(perm)` + audience di `e2e/tests/auth-rbac-isolation/N08.spec.ts`, `M02.spec.ts`: see it fail. Then implement `extractors/auth_*.rs`, middleware `client_headers.rs`
+- [ ] 4.2 TEST lint rute tanpa extractor di `backend/tests/auth_route_guard_lint.rs` (M04): see it fail. Then implement `tools/route_guard_lint`
+- [ ] 4.3 TEST IDOR repository di `e2e/tests/auth-rbac-isolation/M01.spec.ts`: see it fail. Then implement filter kepemilikan di `crates/db`
+- [ ] 4.4 TEST matriks role × endpoint di `e2e/tests/auth-rbac-isolation/M08.spec.ts`, `C12.spec.ts`: see it fail. Then implement `crates/domain/src/permissions.rs`
+- [ ] 4.5 TEST pemindaian log di `backend/tests/auth_log_hygiene.rs` (M06): see it fail. Then implement redaction `tracing` layer
+
+## 5. Web
+- [ ] 5.1 Tambah `data-testid` pada `/seller/login`, `/seller/forgot`, `/seller/account`, `/admin/login`, `/admin/mfa` (design.md › Pages) sebelum tes
+- [ ] 5.2 TEST login/forgot/sesi penjual di `e2e/tests/auth-rbac-isolation/C04.spec.ts`, `M07.spec.ts`: see it fail. Then implement route `web/src/routes/(seller)/seller/login`, `forgot`, `account`
+- [ ] 5.3 TEST halaman admin login/mfa di `e2e/tests/auth-rbac-isolation/C05.spec.ts`, `N11.spec.ts`: see it fail. Then implement `web/src/routes/(admin)/admin/login`, `mfa`, guard `hooks.server.ts`
+
+## 6. After code
+- [ ] 6.1 Docs `docs/auth.md` (lapisan L1–L7, izin admin), regenerasi `openapi/openapi.json` dan klien TS/Dart
+
+## 7. Test data
+- [ ] 7.1 Fixture `e2e/support/auth.ts`: pembeli/penjual/admin unik per skenario, `storageState` per role, `OTP_TEST_CODE` hanya dev/test
+
+## 8. E2E (Playwright)
+- [ ] 8.1 `e2e/tests/auth-rbac-isolation/*.spec.ts`: skenario Playwright C/N/E/M dari spec
+- [ ] 8.2 Run twice: `npx playwright test e2e/tests/auth-rbac-isolation` green
+  - Verified (pending): <n>/<n> PASS, twice
+
+## 8m. Mobile (Flutter, Maestro)
+- [ ] 8m.1 Tambah `Semantics(identifier:)` pada layar di design.md › Screens (buyer: register, otp, login, forgot, home; seller: login, forgot, sesi, home) sebelum flow
+- [ ] 8m.2 TEST layar auth buyer di `mobile-buyer/test/auth_test.dart`: see it fail. Then implement `mobile-buyer/lib/features/auth/`
+- [ ] 8m.3 TEST layar auth seller di `mobile-seller/test/auth_test.dart`: see it fail. Then implement `mobile-seller/lib/features/auth/`
+- [ ] 8m.4 `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller`
+- [ ] 8m.5 Flow `.maestro/flows/auth-rbac-isolation/auth-rbac-isolation-C06.yaml`, `-C07.yaml`, `-M10.yaml`, subflow `.maestro/subflows/login.yaml`
+- [ ] 8m.6 Run twice on emulator: `maestro test --include-tags=auth-rbac-isolation .maestro/` green
+  - Verified (pending): <n>/<n> PASS, twice, android
+
+## 9. Local gate
+- [ ] 9.1 Full backend + web suites, lint, `sqlx prepare --check`, kontrak OpenAPI, `cargo audit`, Playwright penuh
+
+## 10. Deploy
+- [ ] 10.1 At the owner's go: set `PLAY_INTEGRITY_CERT_SHA256_*`, kunci JWT/KEK produksi, `OTP_TEST_CODE` tidak ada di prod
+- [ ] 10.2 `flutter build appbundle --release --flavor prod` buyer dan seller dengan `buyer.jks`/`seller.jks` dari CI; unggah ke Play internal track
+
+## 11. Definition of Done
+- [ ] 11.1 openspec/definition-of-done.md passes with evidence (iOS: N/A, di luar cakupan v1)
