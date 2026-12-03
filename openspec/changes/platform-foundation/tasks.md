@@ -57,9 +57,12 @@
   - Verified 2026-12-03 on b1f7e53: tes ditulis dulu (merah: mode worker keluar dengan galat), lalu 5/5 PASS (N10: DATABASE_URL, PASSWORD_PEPPER tanpa default, nilai kosong = hilang, BIND_ADDR tidak valid; `--mode worker` tidak membuka port HTTP). SIGTERM/Ctrl-C menghentikan API dan worker dengan bersih. Kunci JWT dikonfigurasi change `auth-rbac-isolation`. `backend/scripts/check.sh` PASS (fmt, clippy -D warnings, workspace 2x); Playwright 43/43.
 
 ## 5. Infra dan CI
-- [ ] 5.1 TEST stack lokal naik di `e2e/tests/platform-foundation/C15.spec.ts`: see it fail. Then implement `infra/docker-compose.yml`, `.env.example`
-- [ ] 5.2 TEST lint SQL concat dan kontrak usang di `backend/tests/foundation_ci_lints.rs` (M06, M09): see it fail. Then implement `.github/workflows/backend.yml`, `deny.toml`
-- [ ] 5.3 TEST anggaran k6 di `infra/k6/discovery.js` (C14): see it fail. Then implement indeks/seed toko 5.000
+- [x] 5.1 TEST stack lokal naik di `e2e/tests/platform-foundation/C15.spec.ts`: see it fail. Then implement `infra/docker-compose.yml`, `.env.example`
+  - Verified 2026-12-03 on 8ea702c: C15 merah saat layanan `s3` dihentikan (compose sehat + bucket gagal), hijau setelah dinyalakan: `/readyz` 200 pada DB baru + seed, postgres/redis healthy, bucket `daridanke-media` ada dan objek yang ditulis dengan kredensial TIDAK terbaca anonim (403). Playwright 46/46 dua kali.
+- [x] 5.2 TEST lint SQL concat dan kontrak usang di `backend/tests/foundation_ci_lints.rs` (M06, M09): see it fail. Then implement `.github/workflows/backend.yml`, `deny.toml`
+  - Verified 2026-12-03 on 8ea702c: tes ditulis dulu (merah: skrip lint belum ada), lalu 7/7 PASS (M06: `format!` satu/multi-baris, `+`, `AssertSqlSafe` tertangkap dengan file:baris; kode bersih lolos; M09: berkas openapi = generator, selisih terdeteksi). `.github/workflows/backend.yml` (fmt, clippy, sql lint, test, `sqlx prepare --check`, kontrak, `cargo deny`, `cargo audit`, Playwright 2x, k6 terjadwal) dan `backend/deny.toml` ditulis; WORKFLOW BELUM PERNAH DIJALANKAN di GitHub Actions (hanya langkah lokalnya yang terverifikasi).
+- [x] 5.3 TEST anggaran k6 di `infra/k6/discovery.js` (C14): see it fail. Then implement indeks/seed toko 5.000
+  - Verified 2026-12-03 on 8ea702c: merah dulu (rute discovery uji belum ada: `checks` gagal, 84% galat), lalu hijau pada seed 5.000 toko ACTIVE via `bash infra/k6/run.sh` (k6 lewat Docker): p95 discovery 38,3 ms (anggaran 300), config 32,7 ms, categories 19,5 ms (anggaran 200), checks 100%. Catatan: rute `/_test/discover` memakai query produksi `discover_stores`; rute discovery sebenarnya milik change `discovery-radius`.
 
 ## 6. After code
 - [ ] 6.1 Dokumen runbook `docs/runbook.md` (WA down, DB failover, rollback setting, cabut sesi), `docs/settings.md`, regenerasi `openapi/openapi.json`
