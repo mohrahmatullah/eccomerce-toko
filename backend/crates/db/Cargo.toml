@@ -9,7 +9,6 @@ workspace = true
 
 [dev-dependencies]
 serde_json = "1.0.154"
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros"] }
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
 
 # Tes integrasi lintas-crate tinggal di backend/tests/ (FRD §8.1); dimiliki crate `db`.
@@ -28,3 +27,11 @@ path = "../../tests/foundation_append_only.rs"
 [[test]]
 name = "foundation_seed"
 path = "../../tests/foundation_seed.rs"
+
+[[test]]
+name = "foundation_geo"
+path = "../../tests/foundation_geo.rs"
+
+[dependencies]
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid"] }
+uuid = "1.29.3"

@@ -19,7 +19,8 @@
   - Verified 2026-12-03 on d1f7671 (+uncommitted 1.7): tes ditulis dulu dan gagal (0 key vs 34); setelah `9000_seed.sql`: C03 PASS, workspace 30/30 PASS dua kali. 34 key (27 FRD §4.0 + 7 DERIVED; koreksi dari klaim awal "35") bernilai default FRD, tiap key berdeskripsi, 7 kategori, 0 user, 0 riwayat. Tes 1.6 disesuaikan: key uji `test_only_key` menggantikan `radius_global_max_m` yang kini disemai
 - [x] 1.8 TEST CLI `admin:create` di `backend/tests/foundation_cli.rs` (N02): see it fail. Then implement `crates/cli/src/admin_create.rs`
   - Verified 2026-12-03 on fca7a51 (+uncommitted 1.8): tes ditulis dulu dan gagal (API `cli::admin_create` belum ada); setelah implementasi 4/4 PASS, workspace 34/34 PASS dua kali. N02: pembuatan kedua (juga beda huruf besar/kecil) -> ALREADY_EXISTS, tetap 1 admin; hash argon2id m=65536,t=3,p=1 dengan pepper, password polos tidak tersimpan/tercetak; binary `api admin:create` end-to-end, tanpa PASSWORD_PEPPER berhenti menyebut nama variabel; fmt + clippy -D warnings bersih
-- [ ] 1.9 TEST `discover_stores` + EXPLAIN GiST di `backend/tests/foundation_geo.rs` (E02, E03): see it fail. Then implement `crates/db/src/geo_queries.rs`
+- [x] 1.9 TEST `discover_stores` + EXPLAIN GiST di `backend/tests/foundation_geo.rs` (E02, E03): see it fail. Then implement `crates/db/src/geo_queries.rs`
+  - Verified 2026-12-03 on 67fffc0 (+uncommitted 1.9): tes ditulis dulu dan gagal (modul `db::geo_queries` belum ada); setelah implementasi 3/3 PASS, workspace 37/37 PASS dua kali. E02: toko di luar radius toko, di luar filter pembeli, di atas global max, dan non-ACTIVE tidak muncul, jarak terurut naik; keyset (distance_m, id) stabil dengan jarak kembar; E03: 5.000 toko, EXPLAIN memuat `stores_loc_gix` tanpa Seq Scan; fmt + clippy -D warnings bersih
 
 ## 2. Pengaturan, cache, dan Redis
 - [ ] 2.1 TEST validasi rentang + riwayat di `backend/tests/foundation_settings.rs` (C04, N03): see it fail. Then implement `crates/db/src/settings.rs`

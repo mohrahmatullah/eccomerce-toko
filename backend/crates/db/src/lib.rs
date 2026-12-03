@@ -1,1 +1,3 @@
-//! crate `db`: kerangka awal (FRD §8.1). Diisi oleh change platform-foundation.
+//! Repository SQLx (FRD §8.1). Hanya SQL terparametrisasi; tidak ada penyambungan string.
+
+pub mod geo_queries;
