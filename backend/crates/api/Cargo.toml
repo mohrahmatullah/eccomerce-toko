@@ -12,6 +12,7 @@ cache = { version = "0.1.0", path = "../cache" }
 db = { version = "0.1.0", path = "../db" }
 domain = { version = "0.1.0", path = "../domain" }
 services = { version = "0.1.0", path = "../services" }
+worker = { version = "0.1.0", path = "../worker" }
 dto = { version = "0.1.0", path = "../dto" }
 axum = "0.8.9"
 base64 = "0.23.1"
@@ -47,3 +48,7 @@ path = "../../tests/foundation_cli.rs"
 [[test]]
 name = "foundation_ops"
 path = "../../tests/foundation_ops.rs"
+
+[[test]]
+name = "foundation_config"
+path = "../../tests/foundation_config.rs"

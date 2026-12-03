@@ -1,5 +1,5 @@
 //! Binary `api`: server HTTP + worker (FRD §8.1) dan perintah operator.
-//! Mode `worker` dan jalannya job dikerjakan di tugas 4.x.
+//! Satu binary, tiga mode: `api`, `worker`, `all` (FRD §1.4).
 
 use clap::{Parser, Subcommand, ValueEnum};
 use std::process::ExitCode;
@@ -99,7 +99,18 @@ async fn settings_set(key: &str, value: &str, by: &str) -> Result<(), String> {
     Ok(())
 }
 
-async fn serve() -> Result<(), String> {
+/// Berhenti pada Ctrl-C atau SIGTERM (orkestrator kontainer).
+async fn shutdown_signal() {
+    let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        .expect("pasang handler SIGTERM");
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => {}
+        _ = term.recv() => {}
+    }
+}
+
+/// Jalankan proses menurut `--mode`: `api` (HTTP), `worker` (job), `all` (keduanya dalam satu proses).
+async fn serve(mode: Mode) -> Result<(), String> {
     let config = api::config::Config::from_env()?;
     cache::keys::init_pepper(config.password_pepper.as_bytes());
     let pool = sqlx::postgres::PgPoolOptions::new()
@@ -107,6 +118,25 @@ async fn serve() -> Result<(), String> {
         .connect(&config.database_url)
         .await
         .map_err(|e| format!("koneksi database gagal: {e}"))?;
+
+    let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
+    let worker = matches!(mode, Mode::Worker | Mode::All)
+        .then(|| tokio::spawn(worker::service::run(pool.clone(), stop_rx.clone())));
+
+    let http_result = if matches!(mode, Mode::Api | Mode::All) {
+        serve_http(config, pool).await
+    } else {
+        shutdown_signal().await;
+        Ok(())
+    };
+    let _ = stop_tx.send(true);
+    if let Some(w) = worker {
+        let _ = w.await;
+    }
+    http_result
+}
+
+async fn serve_http(config: api::config::Config, pool: sqlx::PgPool) -> Result<(), String> {
     let redis = match &config.redis_url {
         Some(url) => match cache::redis::RedisCache::connect(url).await {
             Ok(r) => Some(r),
@@ -125,9 +155,7 @@ async fn serve() -> Result<(), String> {
         .map_err(|e| format!("gagal bind {addr}: {e}"))?;
     tracing::info!(%addr, "API mendengarkan");
     axum::serve(listener, app)
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
+        .with_graceful_shutdown(shutdown_signal())
         .await
         .map_err(|e| format!("server berhenti: {e}"))
 }
@@ -144,10 +172,7 @@ async fn main() -> ExitCode {
         Some(Command::SettingsSet { key, value, by }) => settings_set(&key, &value, &by).await,
         None => {
             tracing_subscriber::fmt().init();
-            match cli.mode {
-                Mode::Api | Mode::All => serve().await,
-                Mode::Worker => Err("mode worker dikerjakan di tugas 4.1".into()),
-            }
+            serve(cli.mode).await
         }
     };
     match result {
