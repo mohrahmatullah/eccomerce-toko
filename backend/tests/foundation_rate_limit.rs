@@ -6,10 +6,12 @@ mod common;
 use cache::rate_limit::{policies, Decision, FailMode, Policy, RateLimiter};
 use cache::redis::RedisCache;
 use common::redis_url;
-use std::time::Duration;
 
 /// Redis (database 3) dipakai bersama; tes yang menyentuhnya berjalan bergantian.
 static REDIS_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Jam palsu dasar (ms) untuk tes deterministik.
+const T0: i64 = 1_000_000;
 
 /// (bucket, limit, jendela detik, mode) menurut FRD §6.10.
 const EXPECTED: [(&str, u32, u64, FailMode); 15] = [
@@ -68,18 +70,19 @@ fn catalog_matches_frd_section_6_10() {
 }
 
 /// platform-foundation-N06: permintaan ke-121 per menit ditolak dengan Retry-After.
+/// Jam disuntikkan (semua permintaan pada ms yang sama) agar tidak bergantung kecepatan mesin.
 #[tokio::test]
 async fn n06_default_user_limit_rejects_the_121st_request() {
     let _guard = REDIS_LOCK.lock().await;
     let (rl, _) = limiter().await;
     let p = policies::DEFAULT_USER;
     for i in 1..=120 {
-        match rl.check(&p, "user-1").await.decision {
+        match rl.check_at(&p, "user-1", T0).await.decision {
             Decision::Allowed { .. } => {}
             Decision::Limited { .. } => panic!("permintaan ke-{i} seharusnya lolos"),
         }
     }
-    match rl.check(&p, "user-1").await.decision {
+    match rl.check_at(&p, "user-1", T0).await.decision {
         Decision::Limited { retry_after_secs } => assert!(
             (1..=60).contains(&retry_after_secs),
             "Retry-After {retry_after_secs}"
@@ -88,7 +91,7 @@ async fn n06_default_user_limit_rejects_the_121st_request() {
     }
     // pengguna lain tidak terpengaruh
     assert!(matches!(
-        rl.check(&p, "user-2").await.decision,
+        rl.check_at(&p, "user-2", T0).await.decision,
         Decision::Allowed { .. }
     ));
 }
@@ -103,7 +106,7 @@ async fn every_policy_allows_exactly_its_limit() {
         let mut allowed = 0;
         for _ in 0..(p.limit + 3) {
             if matches!(
-                rl.check(&p, &subject).await.decision,
+                rl.check_at(&p, &subject, T0).await.decision,
                 Decision::Allowed { .. }
             ) {
                 allowed += 1;
@@ -121,6 +124,7 @@ async fn every_policy_allows_exactly_its_limit() {
 async fn remaining_counts_down_and_capacity_recovers_over_time() {
     let _guard = REDIS_LOCK.lock().await;
     let (rl, _) = limiter().await;
+    // 5 per 2 detik => satu slot pulih tiap 400 ms
     let p = Policy {
         bucket: "uji_cepat",
         limit: 5,
@@ -129,26 +133,60 @@ async fn remaining_counts_down_and_capacity_recovers_over_time() {
     };
     let mut remaining = vec![];
     for _ in 0..5 {
-        match rl.check(&p, "x").await.decision {
+        match rl.check_at(&p, "x", T0).await.decision {
             Decision::Allowed { remaining: r } => remaining.push(r),
             Decision::Limited { .. } => panic!("5 pertama harus lolos"),
         }
     }
     assert_eq!(remaining, [4, 3, 2, 1, 0]);
     assert!(matches!(
-        rl.check(&p, "x").await.decision,
-        Decision::Limited { .. }
+        rl.check_at(&p, "x", T0).await.decision,
+        Decision::Limited {
+            retry_after_secs: 1
+        }
     ));
-    // GCRA memulihkan satu slot tiap window/limit = 400 ms
-    tokio::time::sleep(Duration::from_millis(550)).await;
     assert!(
-        matches!(rl.check(&p, "x").await.decision, Decision::Allowed { .. }),
-        "satu slot pulih"
+        matches!(
+            rl.check_at(&p, "x", T0 + 399).await.decision,
+            Decision::Limited { .. }
+        ),
+        "399 ms: belum pulih"
+    );
+    let at400 = rl.check_at(&p, "x", T0 + 400).await.decision;
+    assert_eq!(
+        at400,
+        Decision::Allowed { remaining: 0 },
+        "400 ms: satu slot pulih"
     );
     assert!(
-        matches!(rl.check(&p, "x").await.decision, Decision::Limited { .. }),
+        matches!(
+            rl.check_at(&p, "x", T0 + 400).await.decision,
+            Decision::Limited { .. }
+        ),
         "hanya satu"
     );
+    // setelah satu jendela penuh, kapasitas penuh kembali
+    assert!(matches!(
+        rl.check_at(&p, "x", T0 + 10_000).await.decision,
+        Decision::Allowed { remaining: 4 }
+    ));
+}
+
+/// Jam nyata tetap bekerja (tanpa injeksi): satu permintaan lolos dan menyisakan kapasitas.
+#[tokio::test]
+async fn real_clock_path_works() {
+    let _guard = REDIS_LOCK.lock().await;
+    let (rl, _) = limiter().await;
+    let p = Policy {
+        bucket: "uji_nyata",
+        limit: 3,
+        window_secs: 3600,
+        mode: FailMode::Closed,
+    };
+    assert!(matches!(
+        rl.check(&p, "x").await.decision,
+        Decision::Allowed { remaining: 2 }
+    ));
 }
 
 /// Kunci penghitung selalu ber-TTL (tidak ada kunci abadi di Redis).
@@ -188,7 +226,7 @@ async fn e07_redis_down_fails_closed_for_critical_and_open_for_general() {
     // discovery: tetap melayani, tetapi dibatasi limit lokal 60/mnt
     let mut allowed = 0;
     for _ in 0..70 {
-        let o = rl.check(&policies::DISCOVERY, "buyer-1").await;
+        let o = rl.check_at(&policies::DISCOVERY, "buyer-1", T0).await;
         assert!(o.degraded);
         if matches!(o.decision, Decision::Allowed { .. }) {
             allowed += 1;
@@ -225,7 +263,7 @@ async fn concurrent_requests_never_exceed_the_limit() {
         let rl = rl.clone();
         tasks.push(tokio::spawn(async move {
             matches!(
-                rl.check(&p, "same").await.decision,
+                rl.check_at(&p, "same", T0).await.decision,
                 Decision::Allowed { .. }
             )
         }));

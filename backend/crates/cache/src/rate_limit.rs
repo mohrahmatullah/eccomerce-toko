@@ -126,19 +126,34 @@ impl RateLimiter {
     }
 
     pub async fn check(&self, policy: &Policy, subject: &str) -> Outcome {
+        self.check_inner(policy, subject, None).await
+    }
+
+    /// Seperti `check` dengan jam yang disuntikkan (ms). Hanya untuk tes: jam nyata membuat GCRA
+    /// memulihkan slot di tengah tes yang lambat. Gunakan subjek unik per tes pada Redis yang bersih.
+    #[doc(hidden)]
+    pub async fn check_at(&self, policy: &Policy, subject: &str, now_ms: i64) -> Outcome {
+        self.check_inner(policy, subject, Some(now_ms)).await
+    }
+
+    async fn check_inner(
+        &self,
+        policy: &Policy,
+        subject: &str,
+        now_override: Option<i64>,
+    ) -> Outcome {
         let window_ms = policy.window_secs as f64 * 1000.0;
         let interval_ms = window_ms / f64::from(policy.limit.max(1));
 
         if let Some(redis) = &self.redis {
             if let Ok(mut conn) = redis.conn() {
                 let key = keys::rate_limit(policy.bucket, subject, policy.window_secs);
-                let res: Result<(i64, i64, i64), _> = self
-                    .script
-                    .key(key.name())
-                    .arg(interval_ms)
-                    .arg(window_ms)
-                    .invoke_async(&mut conn)
-                    .await;
+                let mut invocation = self.script.key(key.name());
+                invocation.arg(interval_ms).arg(window_ms);
+                if let Some(now) = now_override {
+                    invocation.arg(now);
+                }
+                let res: Result<(i64, i64, i64), _> = invocation.invoke_async(&mut conn).await;
                 match res {
                     Ok((1, remaining, _)) => {
                         return Outcome {
@@ -160,7 +175,7 @@ impl RateLimiter {
                 }
             }
         }
-        self.degraded(policy, subject, interval_ms, window_ms)
+        self.degraded(policy, subject, interval_ms, window_ms, now_override)
     }
 
     fn degraded(
@@ -169,6 +184,7 @@ impl RateLimiter {
         subject: &str,
         interval_ms: f64,
         window_ms: f64,
+        now_override: Option<i64>,
     ) -> Outcome {
         let decision = match policy.mode {
             FailMode::Closed => Decision::Limited {
@@ -178,6 +194,7 @@ impl RateLimiter {
                 &format!("{}:{subject}", policy.bucket),
                 interval_ms,
                 window_ms,
+                now_override,
             ),
         };
         Outcome {
@@ -187,8 +204,15 @@ impl RateLimiter {
     }
 
     /// GCRA di memori proses (per-instance).
-    fn local_check(&self, key: &str, interval_ms: f64, window_ms: f64) -> Decision {
-        let now = self.epoch.elapsed().as_secs_f64() * 1000.0;
+    fn local_check(
+        &self,
+        key: &str,
+        interval_ms: f64,
+        window_ms: f64,
+        now_override: Option<i64>,
+    ) -> Decision {
+        let now =
+            now_override.map_or_else(|| self.epoch.elapsed().as_secs_f64() * 1000.0, |n| n as f64);
         let mut map = self.local.lock().expect("mutex limiter lokal");
         if map.len() > 10_000 {
             map.retain(|_, tat| *tat > now);
