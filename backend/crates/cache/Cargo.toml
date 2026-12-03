@@ -6,3 +6,17 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+rand = "0.10.4"
+redis = { version = "1.8.3", features = ["tokio-comp", "connection-manager"] }
+sha2 = "0.11.3"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["rt", "time", "macros", "rt-multi-thread"] }
+
+[[test]]
+name = "foundation_cache_keys"
+path = "../../tests/foundation_cache_keys.rs"
+
+[dev-dependencies]
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
