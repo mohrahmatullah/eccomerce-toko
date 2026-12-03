@@ -1,5 +1,6 @@
 ## 0. Gate 0
-- [ ] 0.1 Gate 0 decisions complete in design.md (settings DERIVED, daftar 22 pasangan trigger, kode galat)
+- [x] 0.1 Gate 0 decisions complete in design.md (settings DERIVED, daftar 22 pasangan trigger, kode galat)
+  - Verified 2026-12-03 on 1eabde2 (+uncommitted design.md): 22 pasangan = FRD §5.2 trigger (dihitung), 35 key settings, katalog §6.1 + `INTERNAL_ERROR`; `openspec validate platform-foundation --strict` valid
 
 ## 1. Skema dan migrasi
 - [ ] 1.1 TEST migrasi bersih dari DB kosong dan idempoten di `backend/tests/foundation_migrations.rs` (C01, E01): see it fail. Then implement `migrations/0001_extensions.sql`, `0002_enums.sql`
