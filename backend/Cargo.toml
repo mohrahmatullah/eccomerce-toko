@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/api",
+  "crates/domain",
+  "crates/cache",
+  "crates/db",
+  "crates/services",
+  "crates/integrations",
+  "crates/worker",
+  "crates/dto",
+  "crates/cli",
+]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
