@@ -5,7 +5,8 @@
 ## 1. Skema dan migrasi
 - [x] 1.1 TEST migrasi bersih dari DB kosong dan idempoten di `backend/tests/foundation_migrations.rs` (C01, E01): see it fail. Then implement `migrations/0001_extensions.sql`, `0002_enums.sql`
   - Verified 2026-12-03 on 3433d04 (+uncommitted 1.1): tes ditulis dulu dan gagal (C01 ekstensi postgis=0, E01 0 migrasi); setelah 0001/0002: 3/3 PASS dua kali (C01, E01, forward-only); fmt + clippy -D warnings bersih
-- [ ] 1.2 TEST tabel pengguna/auth di `backend/tests/foundation_migrations.rs`: see it fail. Then implement `0003_users_auth.sql`
+- [x] 1.2 TEST tabel pengguna/auth di `backend/tests/foundation_migrations.rs`: see it fail. Then implement `0003_users_auth.sql`
+  - Verified 2026-12-03 on fdcb818 (+uncommitted 1.2): tes ditulis dulu dan gagal (6/9 merah, 42P01 tabel belum ada); setelah 0003: 9/9 PASS dua kali (6 tabel, 8 indeks, CHECK/UNIQUE/CITEXT/cascade/trigger updated_at/enum OTP, geography(Point,4326)); fmt + clippy -D warnings bersih
 - [ ] 1.3 TEST tabel toko/katalog/media di `backend/tests/foundation_migrations.rs`: see it fail. Then implement `0004_stores_catalog.sql`
 - [ ] 1.4 TEST tabel order + trigger 22 pasangan di `backend/tests/foundation_order_trigger.rs` (C02, N01): see it fail. Then implement `0005_orders.sql`
 - [ ] 1.5 TEST tabel sengketa/refund/anti-fraud di `backend/tests/foundation_migrations.rs`: see it fail. Then implement `0006_disputes_refunds.sql`, `0007_antifraud.sql`
