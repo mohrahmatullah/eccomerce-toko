@@ -90,6 +90,9 @@ Sumber: FRD §3.3 dan DDL §5.2 (sudah memuat T21). Pasangan `(OLD.status, NEW.s
 Status tanpa transisi keluar: `COMPLETED`, `REJECTED_BY_SELLER`, `CANCELLED_BY_BUYER`, `CANCELLED_BY_SELLER`, `AUTO_CANCELLED`, `REFUNDED` (T20 hanya mengubah `refund_ledger.status`). `DELIVERY_FAILED` final lewat job `FINALIZE_DELIVERY_FAILED` tanpa mengubah `orders.status`. Trigger tidak tahu aktor; pembatasan aktor (mis. T14) ditegakkan `OrderStateMachine` di `order-lifecycle-handover`. Tes N01 dan C02 menurunkan 13×13 kombinasi dari satu tabel sumber ini di Rust dan SQL.
 
 
+#### Role database aplikasi (keputusan, tugas 1.6)
+`REVOKE UPDATE, DELETE ... FROM PUBLIC` pada FRD §5.2 tidak berlaku bagi pemilik tabel atau superuser, sehingga M01/M02 hanya bermakna bila aplikasi tidak berjalan sebagai pemilik. Migrasi `0009` membuat role `daridanke_app` `[DERIVED]` (NOLOGIN, tanpa kredensial): hanya `SELECT/INSERT/UPDATE/DELETE` dan `USAGE` sequence, tanpa DDL dan `TRUNCATE`, serta tanpa `UPDATE/DELETE/TRUNCATE` pada `admin_audit_logs`, `order_status_history`, `system_settings_history`. `ALTER DEFAULT PRIVILEGES` memberi hak DML yang sama pada tabel dari migrasi berikutnya (tabel append-only baru harus mencabutnya sendiri). Operator memberi LOGIN dan password lewat runbook; API dan worker terhubung sebagai role ini, sedangkan `sqlx migrate` memakai pemilik skema.
+
 ### API / contract table
 | Route | Operation | Permission | Notes |
 |---|---|---|---|

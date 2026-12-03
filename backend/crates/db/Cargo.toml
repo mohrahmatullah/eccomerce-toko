@@ -19,3 +19,7 @@ path = "../../tests/foundation_migrations.rs"
 [[test]]
 name = "foundation_order_trigger"
 path = "../../tests/foundation_order_trigger.rs"
+
+[[test]]
+name = "foundation_append_only"
+path = "../../tests/foundation_append_only.rs"
