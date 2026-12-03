@@ -1,0 +1,30 @@
+# cargo-deny (FRD SEC-39): kerentanan, lisensi, larangan crate, dan sumber paket.
+[advisories]
+version = 2
+yanked = "deny"
+ignore = [
+  # chrono ditandai "unmaintained" (informasional; tanpa celah keamanan, tidak ada versi perbaikan).
+  # FRD §6.2 menetapkan DateTime<Utc>. Keputusan pindah ke `time` ada di openspec/frd-review.md (R3); tinjau ulang tiap kuartal.
+  { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, informasional; FRD §6.2 memakai chrono" },
+]
+
+[licenses]
+version = 2
+# crate workspace (publish = false) tidak punya field lisensi
+private = { ignore = true }
+confidence-threshold = 0.9
+allow = [
+  "MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC",
+  "Unicode-3.0", "Unicode-DFS-2016", "Zlib", "MPL-2.0", "CC0-1.0", "0BSD", "BSL-1.0", "OpenSSL", "CDLA-Permissive-2.0",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# OpenSSL tidak dipakai: TLS lewat rustls (satu implementasi, tanpa dependensi sistem).
+deny = [{ crate = "openssl" }, { crate = "native-tls" }]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

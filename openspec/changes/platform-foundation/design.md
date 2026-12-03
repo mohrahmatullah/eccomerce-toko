@@ -24,7 +24,7 @@ Seluruh DDL FRD §5.2 dipecah: `0001_extensions`, `0002_enums`, `0003_users_auth
 |---|---|---|---|
 | `radius_global_min_m` | 500 | 200–2000 | FRD §4.0 |
 | `radius_global_max_m` | 10000 | 2000–25000 | FRD §4.0 |
-| `buyer_radius_options_m` | [1000,3000,5000,10000] | tiap nilai ≤ `radius_global_max_m` | FRD §4.0 |
+| `buyer_radius_options_m` | [1000,3000,5000,10000] | daftar bilangan bulat ≥ 1, tidak kosong; opsi di atas `radius_global_max_m` disaring saat dibaca (C04 menurunkan max ke 8000 tanpa mengubah opsi) | FRD §4.0 |
 | `seller_response_timeout_sec` | 600 | 120–1800 | FRD §4.0 |
 | `dispatch_deadline_min` | 90 | 30–240 | FRD §4.0 |
 | `out_for_delivery_max_min` | 180 | 60–360 | FRD §4.0 |

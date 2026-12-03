@@ -8,8 +8,9 @@ publish.workspace = true
 workspace = true
 
 [dev-dependencies]
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros"] }
+serde_json = "1.0.154"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+uuid = "1.29.3"
 
 # Tes integrasi lintas-crate tinggal di backend/tests/ (FRD §8.1); dimiliki crate `db`.
 [[test]]
@@ -23,3 +24,22 @@ path = "../../tests/foundation_order_trigger.rs"
 [[test]]
 name = "foundation_append_only"
 path = "../../tests/foundation_append_only.rs"
+
+[[test]]
+name = "foundation_seed"
+path = "../../tests/foundation_seed.rs"
+
+[[test]]
+name = "foundation_geo"
+path = "../../tests/foundation_geo.rs"
+
+[dependencies]
+domain = { version = "0.1.0", path = "../domain" }
+serde_json = "1.0.154"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid", "json"] }
+thiserror = "2.0.21"
+uuid = "1.29.3"
+
+[[test]]
+name = "foundation_settings"
+path = "../../tests/foundation_settings.rs"

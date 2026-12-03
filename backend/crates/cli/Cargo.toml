@@ -6,3 +6,10 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+argon2 = "0.6.0"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid"] }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["rt"] }
+uuid = { version = "1.29.3", features = ["v4"] }

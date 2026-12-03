@@ -84,3 +84,9 @@ pub fn order_sql_with(n: u32, status: &str, subtotal: &str, fee: &str, total: &s
 pub fn order_id(n: u32) -> String {
     format!("00000000-0000-0000-0001-{n:012}")
 }
+
+/// URL Redis untuk tes: basis dari `REDIS_URL` (default lokal) + nomor database terpisah per berkas tes.
+pub fn redis_url(db: u8) -> String {
+    let base = std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://localhost:6379".into());
+    format!("{}/{db}", base.trim_end_matches('/'))
+}

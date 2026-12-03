@@ -1,1 +1,3 @@
-//! crate `services`: kerangka awal (FRD §8.1). Diisi oleh change platform-foundation.
+//! Use case transaksional (FRD §8.1): menggabungkan `db` dan `cache`.
+
+pub mod settings;

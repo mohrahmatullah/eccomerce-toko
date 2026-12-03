@@ -1,1 +1,116 @@
-//! crate `dto`: kerangka awal (FRD §8.1). Diisi oleh change platform-foundation.
+//! Tipe bersama API (FRD §6.2): serde + utoipa; sumber kontrak `openapi/openapi.json`.
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct GeoPoint {
+    pub lat: f64,
+    pub lng: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct GpsFix {
+    pub lat: f64,
+    pub lng: f64,
+    pub accuracy_m: f32,
+    pub captured_at: DateTime<Utc>,
+    pub is_mock: bool,
+    pub provider: String,
+}
+
+/// 13 status pesanan (FRD §3.5). Nama JSON = nama enum database.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum OrderStatus {
+    PendingSeller,
+    Accepted,
+    Preparing,
+    OutForDelivery,
+    DeliveredPaid,
+    Completed,
+    RejectedBySeller,
+    CancelledByBuyer,
+    CancelledBySeller,
+    AutoCancelled,
+    DeliveryFailed,
+    Disputed,
+    Refunded,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct Meta {
+    pub request_id: uuid::Uuid,
+    pub next_cursor: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct Envelope<T> {
+    pub data: T,
+    pub meta: Meta,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct ErrorDetail {
+    pub field: String,
+    pub issue: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct ApiErrorBody {
+    /// Kode stabil (FRD §6.1), mis. `VALIDATION_ERROR`.
+    pub code: String,
+    /// Pesan id-ID untuk pengguna.
+    pub message: String,
+    #[serde(skip_serializing_if = "Vec::is_empty", default)]
+    pub details: Vec<ErrorDetail>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct ErrorMeta {
+    pub request_id: uuid::Uuid,
+}
+
+/// Envelope galat `{error, meta}`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct ApiError {
+    pub error: ApiErrorBody,
+    pub meta: ErrorMeta,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct MinAppVersion {
+    pub buyer: String,
+    pub seller: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct PublicConfig {
+    pub buyer_radius_options_m: Vec<i64>,
+    pub min_app_version: MinAppVersion,
+    pub maintenance_mode: bool,
+    pub tos_url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct PublicStats {
+    pub active_stores: i64,
+    pub completed_orders: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct CategoryNode {
+    pub id: uuid::Uuid,
+    pub name: String,
+    pub slug: String,
+    pub icon: Option<String>,
+    #[schema(no_recursion)]
+    pub children: Vec<CategoryNode>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct Readiness {
+    pub database: String,
+    pub migrations: String,
+}

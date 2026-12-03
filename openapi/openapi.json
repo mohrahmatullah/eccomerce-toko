@@ -1,0 +1,574 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DariDanKe API",
+    "description": "",
+    "license": {
+      "name": ""
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/public/categories": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "categories",
+        "responses": {
+          "200": {
+            "description": "Pohon kategori aktif",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Vec_CategoryNode"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/config": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "config",
+        "responses": {
+          "200": {
+            "description": "Konfigurasi publik",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_PublicConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/stats": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "stats",
+        "responses": {
+          "200": {
+            "description": "Statistik agregat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_PublicStats"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Query statistik gagal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "operationId": "healthz",
+        "responses": {
+          "200": {
+            "description": "Proses hidup"
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "operationId": "metrics",
+        "responses": {
+          "200": {
+            "description": "Teks Prometheus",
+            "content": {
+              "text/plain": {}
+            }
+          },
+          "401": {
+            "description": "Tanpa Basic Auth",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "operationId": "openapi",
+        "responses": {
+          "200": {
+            "description": "Kontrak OpenAPI"
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "operationId": "readyz",
+        "responses": {
+          "200": {
+            "description": "Siap melayani",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Readiness"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DB tidak terjangkau atau migrasi belum head",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "description": "Envelope galat `{error, meta}`.",
+        "required": [
+          "error",
+          "meta"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ApiErrorBody"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ErrorMeta"
+          }
+        }
+      },
+      "ApiErrorBody": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Kode stabil (FRD §6.1), mis. `VALIDATION_ERROR`."
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "Pesan id-ID untuk pengguna."
+          }
+        }
+      },
+      "CategoryNode": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "children"
+        ],
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryNode"
+            }
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
+      "Envelope_PublicConfig": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "buyer_radius_options_m",
+              "min_app_version",
+              "maintenance_mode",
+              "tos_url"
+            ],
+            "properties": {
+              "buyer_radius_options_m": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              },
+              "maintenance_mode": {
+                "type": "boolean"
+              },
+              "min_app_version": {
+                "$ref": "#/components/schemas/MinAppVersion"
+              },
+              "tos_url": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_PublicStats": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "active_stores",
+              "completed_orders"
+            ],
+            "properties": {
+              "active_stores": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "completed_orders": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_Readiness": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "database",
+              "migrations"
+            ],
+            "properties": {
+              "database": {
+                "type": "string"
+              },
+              "migrations": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_Vec_CategoryNode": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "slug",
+                "children"
+              ],
+              "properties": {
+                "children": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryNode"
+                  }
+                },
+                "icon": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "ErrorDetail": {
+        "type": "object",
+        "required": [
+          "field",
+          "issue"
+        ],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "issue": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorMeta": {
+        "type": "object",
+        "required": [
+          "request_id"
+        ],
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "GeoPoint": {
+        "type": "object",
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "properties": {
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lng": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "GpsFix": {
+        "type": "object",
+        "required": [
+          "lat",
+          "lng",
+          "accuracy_m",
+          "captured_at",
+          "is_mock",
+          "provider"
+        ],
+        "properties": {
+          "accuracy_m": {
+            "type": "number",
+            "format": "float"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "is_mock": {
+            "type": "boolean"
+          },
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lng": {
+            "type": "number",
+            "format": "double"
+          },
+          "provider": {
+            "type": "string"
+          }
+        }
+      },
+      "Meta": {
+        "type": "object",
+        "required": [
+          "request_id"
+        ],
+        "properties": {
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "MinAppVersion": {
+        "type": "object",
+        "required": [
+          "buyer",
+          "seller"
+        ],
+        "properties": {
+          "buyer": {
+            "type": "string"
+          },
+          "seller": {
+            "type": "string"
+          }
+        }
+      },
+      "OrderStatus": {
+        "type": "string",
+        "description": "13 status pesanan (FRD §3.5). Nama JSON = nama enum database.",
+        "enum": [
+          "PENDING_SELLER",
+          "ACCEPTED",
+          "PREPARING",
+          "OUT_FOR_DELIVERY",
+          "DELIVERED_PAID",
+          "COMPLETED",
+          "REJECTED_BY_SELLER",
+          "CANCELLED_BY_BUYER",
+          "CANCELLED_BY_SELLER",
+          "AUTO_CANCELLED",
+          "DELIVERY_FAILED",
+          "DISPUTED",
+          "REFUNDED"
+        ]
+      },
+      "PublicConfig": {
+        "type": "object",
+        "required": [
+          "buyer_radius_options_m",
+          "min_app_version",
+          "maintenance_mode",
+          "tos_url"
+        ],
+        "properties": {
+          "buyer_radius_options_m": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "maintenance_mode": {
+            "type": "boolean"
+          },
+          "min_app_version": {
+            "$ref": "#/components/schemas/MinAppVersion"
+          },
+          "tos_url": {
+            "type": "string"
+          }
+        }
+      },
+      "PublicStats": {
+        "type": "object",
+        "required": [
+          "active_stores",
+          "completed_orders"
+        ],
+        "properties": {
+          "active_stores": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "completed_orders": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Readiness": {
+        "type": "object",
+        "required": [
+          "database",
+          "migrations"
+        ],
+        "properties": {
+          "database": {
+            "type": "string"
+          },
+          "migrations": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

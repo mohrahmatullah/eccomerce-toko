@@ -1,0 +1,89 @@
+//! Perakitan router dan urutan middleware (luar -> dalam):
+//! request_id -> header keamanan -> metrik -> CORS -> timeout -> 413 -> batas body -> rate limit IP
+//! -> pemeliharaan -> versi minimum -> rute.
+
+use crate::config::Config;
+use crate::middleware::{app_version, maintenance, misc, request_id};
+use crate::routes::{self, ops, public, testing};
+use crate::state::AppState;
+use axum::http::{header, HeaderName, HeaderValue, Method};
+use axum::middleware::{from_fn, from_fn_with_state};
+use axum::routing::{any, get, post};
+use axum::Router;
+use tower_http::cors::{AllowOrigin, CorsLayer};
+use tower_http::limit::RequestBodyLimitLayer;
+
+fn cors(config: &Config) -> CorsLayer {
+    let origins: Vec<HeaderValue> = config
+        .cors_allowed_origins
+        .iter()
+        .filter_map(|o| HeaderValue::from_str(o).ok())
+        .collect();
+    CorsLayer::new()
+        .allow_origin(AllowOrigin::list(origins))
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+        ])
+        .allow_headers([
+            header::AUTHORIZATION,
+            header::CONTENT_TYPE,
+            HeaderName::from_static("idempotency-key"),
+            HeaderName::from_static("x-app-id"),
+            HeaderName::from_static("x-app-version"),
+            HeaderName::from_static("x-device-id"),
+            HeaderName::from_static("x-request-id"),
+            HeaderName::from_static("x-csrf-token"),
+        ])
+        .expose_headers([
+            HeaderName::from_static("x-request-id"),
+            HeaderName::from_static("retry-after"),
+            HeaderName::from_static("idempotent-replay"),
+        ])
+        .allow_credentials(true)
+}
+
+pub fn router(state: AppState) -> Router {
+    let mut v1 = Router::new()
+        .route("/public/config", get(public::config))
+        .route("/public/stats", get(public::stats))
+        .route("/public/categories", get(public::categories))
+        // grup terproteksi: auth belum ada, jadi selalu 401 (tidak ada data bocor)
+        .route("/buyer/{*rest}", any(routes::unauthenticated))
+        .route("/seller/{*rest}", any(routes::unauthenticated))
+        .route("/admin/{*rest}", any(routes::unauthenticated));
+    if state.config.enable_test_routes {
+        v1 = v1
+            .route("/_test/echo", post(testing::echo))
+            .route("/_test/items", get(testing::items))
+            .route(
+                "/_test/effects",
+                post(testing::create_effect).get(testing::count_effects),
+            )
+            .route("/_test/faults", post(testing::set_faults))
+            .route("/_test/discover", get(testing::discover));
+    }
+
+    Router::new()
+        .route("/healthz", get(ops::healthz))
+        .route("/readyz", get(ops::readyz))
+        .route("/metrics", get(ops::metrics))
+        .route("/openapi.json", get(ops::openapi))
+        .nest("/api/v1", v1)
+        .fallback(routes::not_found)
+        .method_not_allowed_fallback(routes::not_found)
+        .layer(from_fn_with_state(state.clone(), app_version::layer))
+        .layer(from_fn_with_state(state.clone(), maintenance::layer))
+        .layer(from_fn_with_state(state.clone(), misc::ip_rate_limit))
+        .layer(RequestBodyLimitLayer::new(misc::MAX_BODY_BYTES))
+        .layer(from_fn(misc::body_too_large))
+        .layer(from_fn(misc::timeout))
+        .layer(cors(&state.config))
+        .layer(from_fn_with_state(state.clone(), misc::count_metrics))
+        .layer(from_fn(misc::security_headers))
+        .layer(from_fn(request_id::layer))
+        .with_state(state)
+}
