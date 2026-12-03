@@ -21,3 +21,7 @@ path = "../../tests/foundation_cache_keys.rs"
 
 [dev-dependencies]
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
+
+[[test]]
+name = "foundation_rate_limit"
+path = "../../tests/foundation_rate_limit.rs"

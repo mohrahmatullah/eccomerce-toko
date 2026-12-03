@@ -2,4 +2,5 @@
 
 pub mod keys;
 pub mod pubsub;
+pub mod rate_limit;
 pub mod redis;

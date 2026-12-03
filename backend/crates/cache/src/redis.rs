@@ -54,7 +54,7 @@ impl RedisCache {
         Self { conn: None, client }
     }
 
-    fn conn(&self) -> Result<ConnectionManager, CacheError> {
+    pub(crate) fn conn(&self) -> Result<ConnectionManager, CacheError> {
         self.conn
             .clone()
             .ok_or_else(|| CacheError::Unavailable("tidak ada koneksi Redis".into()))
