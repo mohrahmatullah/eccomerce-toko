@@ -1,0 +1,106 @@
+//! Endpoint operasional: /healthz, /readyz, /metrics (Basic Auth), /openapi.json.
+
+use super::ok;
+use crate::error::{AppError, ErrorKind};
+use crate::openapi::ApiDoc;
+use crate::state::AppState;
+use axum::extract::State;
+use axum::http::{header, HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
+use base64::Engine;
+use dto::{Envelope, Readiness};
+use serde_json::json;
+use std::sync::atomic::Ordering;
+use subtle::ConstantTimeEq;
+use utoipa::OpenApi;
+
+/// Jumlah migrasi yang dibawa binary (head).
+pub fn embedded_migrations() -> i64 {
+    sqlx::migrate!("../../migrations").iter().count() as i64
+}
+
+#[utoipa::path(get, path = "/healthz", tag = "ops", responses((status = 200, description = "Proses hidup")))]
+pub async fn healthz() -> impl IntoResponse {
+    ok(json!({ "status": "ok" }))
+}
+
+#[utoipa::path(
+    get, path = "/readyz", tag = "ops",
+    responses(
+        (status = 200, description = "Siap melayani", body = Envelope<Readiness>),
+        (status = 503, description = "DB tidak terjangkau atau migrasi belum head", body = dto::ApiError)
+    )
+)]
+pub async fn readyz(State(state): State<AppState>) -> Result<impl IntoResponse, AppError> {
+    let not_ready = |why: &str| {
+        tracing::warn!(why, "readyz gagal");
+        AppError::new(ErrorKind::SERVICE_UNAVAILABLE)
+    };
+    db::public::ping(&state.pool)
+        .await
+        .map_err(|e| not_ready(&e.to_string()))?;
+    let applied = db::public::applied_migrations(&state.pool)
+        .await
+        .map_err(|e| not_ready(&e.to_string()))?;
+    if applied != embedded_migrations() {
+        return Err(not_ready("migrasi belum head"));
+    }
+    Ok(ok(Readiness {
+        database: "ok".into(),
+        migrations: "ok".into(),
+    }))
+}
+
+fn basic_auth_ok(headers: &HeaderMap, expected: &str) -> bool {
+    let Some(raw) = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Basic "))
+    else {
+        return false;
+    };
+    let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(raw.trim()) else {
+        return false;
+    };
+    decoded.ct_eq(expected.as_bytes()).into()
+}
+
+#[utoipa::path(
+    get, path = "/metrics", tag = "ops",
+    responses((status = 200, description = "Teks Prometheus", content_type = "text/plain"),
+              (status = 401, description = "Tanpa Basic Auth", body = dto::ApiError))
+)]
+pub async fn metrics(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Response, AppError> {
+    match &state.config.metrics_basic_auth {
+        Some(expected) if basic_auth_ok(&headers, expected) => {}
+        // tanpa kredensial terkonfigurasi, /metrics tidak pernah terbuka
+        _ => return Err(AppError::unauthenticated()),
+    }
+    let m = &state.metrics;
+    let body = format!(
+        "# TYPE http_requests_total counter\nhttp_requests_total {}\n\
+         # TYPE http_responses_total counter\nhttp_responses_total{{class=\"4xx\"}} {}\nhttp_responses_total{{class=\"5xx\"}} {}\n\
+         # TYPE rate_limited_total counter\nrate_limited_total {}\n",
+        m.requests_total.load(Ordering::Relaxed),
+        m.responses_4xx.load(Ordering::Relaxed),
+        m.responses_5xx.load(Ordering::Relaxed),
+        m.rate_limited.load(Ordering::Relaxed),
+    );
+    Ok((
+        StatusCode::OK,
+        [(header::CONTENT_TYPE, "text/plain; version=0.0.4")],
+        body,
+    )
+        .into_response())
+}
+
+#[utoipa::path(get, path = "/openapi.json", tag = "ops", responses((status = 200, description = "Kontrak OpenAPI")))]
+pub async fn openapi() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "application/json")],
+        ApiDoc::openapi().to_pretty_json().unwrap_or_default(),
+    )
+}

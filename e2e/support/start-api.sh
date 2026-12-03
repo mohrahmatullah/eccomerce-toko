@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Menaikkan API untuk E2E: database baru (migrasi + seed), Redis bersih, lalu server di foreground.
+# Dipanggil Playwright (webServer) dari root repo. Butuh stack lokal: docker compose -f infra/docker-compose.yml up -d
+set -euo pipefail
+
+PG_ADMIN_URL="${E2E_PG_ADMIN_URL:-postgres://daridanke:daridanke@localhost:5433/postgres}"
+DB_NAME="${E2E_DB_NAME:-daridanke_e2e}"
+export DATABASE_URL="${PG_ADMIN_URL%/*}/${DB_NAME}"
+export REDIS_URL="${E2E_REDIS_URL:-redis://localhost:6379/5}"
+
+psql "$PG_ADMIN_URL" -qc "DROP DATABASE IF EXISTS ${DB_NAME} WITH (FORCE)" -c "CREATE DATABASE ${DB_NAME}"
+export PATH="$HOME/.cargo/bin:$PATH"
+sqlx migrate run --source backend/migrations >/dev/null
+docker compose -f infra/docker-compose.yml exec -T redis redis-cli -n "${REDIS_URL##*/}" flushdb >/dev/null
+
+(cd backend && cargo build -q -p api)
+
+export BIND_ADDR="${BIND_ADDR:-127.0.0.1:8080}"
+export PASSWORD_PEPPER="${PASSWORD_PEPPER:-pepper-e2e-bukan-rahasia}"
+export ENABLE_TEST_ROUTES=true            # rute /_test/* hanya untuk E2E
+export TRUST_PROXY=true                   # X-Forwarded-For dipakai agar tiap tes punya IP sendiri
+export CORS_ALLOWED_ORIGINS="http://localhost:5173"
+export METRICS_BASIC_AUTH="metrics:e2e-metrics"
+exec backend/target/debug/api --mode all

@@ -8,17 +8,42 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+cache = { version = "0.1.0", path = "../cache" }
+db = { version = "0.1.0", path = "../db" }
+domain = { version = "0.1.0", path = "../domain" }
+services = { version = "0.1.0", path = "../services" }
+dto = { version = "0.1.0", path = "../dto" }
+axum = "0.8.9"
+base64 = "0.23.1"
 clap = { version = "4", features = ["derive"] }
 cli = { version = "0.1.0", path = "../cli" }
+http-body-util = "0.1.5"
 rpassword = "7.5.5"
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres"] }
-tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.3"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "uuid", "json"] }
+subtle = "2.6.1"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "signal", "time", "net"] }
+tower = "0.5.3"
+tower-http = { version = "0.7.1", features = ["cors", "timeout", "limit"] }
+tracing = "0.1.44"
+tracing-subscriber = "0.3.23"
+utoipa = { version = "6.0.0", features = ["uuid"] }
+uuid = { version = "1.29.3", features = ["v4", "serde"] }
 
 [dev-dependencies]
 argon2 = "0.6.0"
+http-body-util = "0.1.5"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid"] }
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+tower = { version = "0.5.3", features = ["util"] }
 
 [[test]]
 name = "foundation_cli"
 path = "../../tests/foundation_cli.rs"
+
+[[test]]
+name = "foundation_ops"
+path = "../../tests/foundation_ops.rs"

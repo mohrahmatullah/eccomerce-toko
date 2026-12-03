@@ -1,0 +1,12 @@
+{
+  "name": "daridanke-e2e",
+  "private": true,
+  "description": "Playwright E2E (web dan API). Aplikasi mobile memakai Maestro, bukan Playwright.",
+  "scripts": {
+    "e2e": "playwright test",
+    "e2e:foundation": "playwright test e2e/tests/platform-foundation"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}
