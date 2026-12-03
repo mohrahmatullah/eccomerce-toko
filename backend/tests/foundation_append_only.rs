@@ -152,7 +152,7 @@ async fn settings_history_and_audit_shape(pool: PgPool) {
     MIGRATOR.run(&pool).await.unwrap();
     seed_admin(&pool).await;
 
-    let setting = "INSERT INTO system_settings (key, value, description) VALUES ('radius_global_max_m', '10000', 'uji')";
+    let setting = "INSERT INTO system_settings (key, value, description) VALUES ('test_only_key', '10000', 'uji')";
     assert_eq!(code(exec(&pool, setting).await), "OK");
     assert_eq!(code(exec(&pool, setting).await), UNIQUE_VIOLATION); // PK key
 

@@ -1,0 +1,47 @@
+-- FRD §5.4: seed wajib. Nilai default dari FRD §4.0; baris bertanda [DERIVED] ada di design.md (Gate 0).
+-- Akun SUPER_ADMIN TIDAK disemai (dibuat lewat CLI `admin:create`). wa_templates disemai change notifications-worker.
+INSERT INTO system_settings (key, value, description) VALUES
+  ('radius_global_min_m',            '500',    'Radius minimum yang boleh diset penjual (m)'),
+  ('radius_global_max_m',            '10000',  'Radius maksimum penjual dan filter pembeli (m)'),
+  ('buyer_radius_options_m',         '[1000,3000,5000,10000]', 'Opsi filter radius pembeli (m)'),
+  ('seller_response_timeout_sec',    '600',    'Batas respons penjual sebelum PENDING_SELLER dibatalkan otomatis (detik)'),
+  ('dispatch_deadline_min',          '90',     'Batas ACCEPTED sampai OUT_FOR_DELIVERY (menit)'),
+  ('out_for_delivery_max_min',       '180',    'Masa berlaku PIN serah-terima (menit)'),
+  ('buyer_free_cancel_window_sec',   '300',    'Jendela batal gratis pembeli setelah ACCEPTED (detik)'),
+  ('complaint_window_hours',         '24',     'Jendela komplain setelah DELIVERED_PAID (jam)'),
+  ('dispute_seller_response_hours',  '24',     'Batas respons penjual pada sengketa (jam)'),
+  ('dispute_admin_sla_hours',        '72',     'SLA admin memutus sengketa (jam)'),
+  ('refund_settlement_hours',        '48',     'Batas penyelesaian pengembalian tunai (jam)'),
+  ('handover_max_distance_m',        '150',    'Jarak maksimum penjual ke titik antar saat verifikasi PIN (m)'),
+  ('address_gps_mismatch_m',         '500',    'Selisih alamat dan GPS yang memicu konfirmasi (m)'),
+  ('cod_max_amount_new_buyer',       '150000', 'Batas COD pembeli tier NEW (Rupiah)'),
+  ('cod_max_amount_trusted',         '1000000','Batas COD pembeli tier TRUSTED (Rupiah)'),
+  ('max_active_orders_per_buyer',    '3',      'Maksimum pesanan aktif per pembeli'),
+  ('max_orders_per_buyer_per_day',   '10',     'Maksimum pesanan per pembeli per hari'),
+  ('strike_threshold_cod_ban',       '3',      'Jumlah strike 30 hari yang memblokir COD 7 hari'),
+  ('strike_threshold_suspend',       '5',      'Jumlah strike yang menangguhkan akun'),
+  ('otp_ttl_sec',                    '300',    'Masa berlaku OTP (detik)'),
+  ('otp_max_attempts',               '5',      'Maksimum percobaan verifikasi OTP'),
+  ('otp_resend_cooldown_sec',        '60',     'Jeda kirim ulang OTP (detik)'),
+  ('maintenance_mode',               'false',  'Mode pemeliharaan (503 MAINTENANCE terkontrol)'),
+  ('min_app_version.buyer',          '"1.0.0"','Versi minimum APK Pembeli (force-update 426)'),
+  ('min_app_version.seller',         '"1.0.0"','Versi minimum APK Penjual (force-update 426)'),
+  ('mock_gps_policy',                '"BLOCK"','Kebijakan lokasi palsu: BLOCK atau WARN'),
+  ('platform_fee_percent',           '0',      'Biaya platform dalam persen (v1 = 0, hook monetisasi)'),
+  -- [DERIVED] (design.md Gate 0)
+  ('integrity_mode',                 '"REAL"', '[DERIVED] Mode Play Integrity: STUB atau REAL'),
+  ('delivery_failed_contest_hours',  '24',     '[DERIVED] Jendela sanggah pembeli setelah DELIVERY_FAILED (jam, T21)'),
+  ('cancel_during_delivery_min_seller_distance_m', '300', '[DERIVED] Jarak minimum penjual dari titik antar agar pembeli boleh batal saat OUT_FOR_DELIVERY (m, T13)'),
+  ('seller_address_visible_days',    '7',      '[DERIVED] Lama alamat pembeli terlihat penjual setelah selesai (hari)'),
+  ('seller_offline_after_min',       '120',    '[DERIVED] Penjual dianggap offline setelah tidak terlihat (menit) [VERIFY]'),
+  ('auto_close_after_missed_orders', '2',      '[DERIVED] Toko ditutup otomatis setelah pesanan terlewat berturut-turut'),
+  ('delivery_failed_min_wait_min',   '15',     '[DERIVED] Waktu tunggu minimum sebelum menandai gagal antar (menit, T12)');
+
+INSERT INTO categories (id, name, slug, sort_order) VALUES
+  (gen_random_uuid(), 'Sayur & Buah',       'sayur-buah',       1),
+  (gen_random_uuid(), 'Makanan & Minuman',  'makanan-minuman',  2),
+  (gen_random_uuid(), 'Sembako',            'sembako',          3),
+  (gen_random_uuid(), 'Kebutuhan Rumah',    'kebutuhan-rumah',  4),
+  (gen_random_uuid(), 'Daging & Ikan',      'daging-ikan',      5),
+  (gen_random_uuid(), 'Jajanan',            'jajanan',          6),
+  (gen_random_uuid(), 'Lainnya',            'lainnya',          7);

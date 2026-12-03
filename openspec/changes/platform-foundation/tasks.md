@@ -1,6 +1,6 @@
 ## 0. Gate 0
 - [x] 0.1 Gate 0 decisions complete in design.md (settings DERIVED, daftar 22 pasangan trigger, kode galat)
-  - Verified 2026-12-03 on 1eabde2 (+uncommitted design.md): 22 pasangan = FRD §5.2 trigger (dihitung), 35 key settings, katalog §6.1 + `INTERNAL_ERROR`; `openspec validate platform-foundation --strict` valid
+  - Verified 2026-12-03 on 1eabde2 (+uncommitted design.md): 22 pasangan = FRD §5.2 trigger (dihitung), 34 key settings, katalog §6.1 + `INTERNAL_ERROR`; `openspec validate platform-foundation --strict` valid
 
 ## 1. Skema dan migrasi
 - [x] 1.1 TEST migrasi bersih dari DB kosong dan idempoten di `backend/tests/foundation_migrations.rs` (C01, E01): see it fail. Then implement `migrations/0001_extensions.sql`, `0002_enums.sql`
@@ -15,7 +15,8 @@
   - Verified 2026-12-03 on cdd3291 (+uncommitted 1.5): tes ditulis dulu dan gagal (4 merah baru, 13 lama hijau); setelah 0006/0007: workspace 23/23 PASS dua kali. 9 tabel, 5 indeks (sengketa terbuka unik per order, antrean, refund terbuka, strike, GPS), nominal BIGINT, CHECK keputusan/REFUND_PARTIAL, FK order-tanpa-cascade menolak DELETE, blacklist/idempotensi unik; fmt + clippy -D warnings bersih
 - [x] 1.6 TEST notifikasi/jobs/admin/settings/REVOKE append-only di `backend/tests/foundation_append_only.rs` (M01, M02): see it fail. Then implement `0008_notifications_jobs.sql`, `0009_admin_settings_audit.sql`
   - Verified 2026-12-03 on c59f769 (+uncommitted 1.6): tes ditulis dulu dan gagal (6/6 merah); setelah 0008/0009: 6/6 PASS, workspace 29/29 PASS dua kali. M01: role `daridanke_app` ditolak 42501 untuk UPDATE/DELETE/TRUNCATE pada 3 tabel audit, INSERT tetap boleh; M02: DROP/CREATE/ALTER/TRUNCATE/DISABLE TRIGGER ditolak 42501. Uji mutasi: tanpa baris REVOKE, M01 gagal (OK != 42501). Pembuatan role aman terhadap migrasi paralel; fmt + clippy -D warnings bersih
-- [ ] 1.7 TEST seed lengkap + 7 kategori di `backend/tests/foundation_seed.rs` (C03): see it fail. Then implement `9000_seed.sql`
+- [x] 1.7 TEST seed lengkap + 7 kategori di `backend/tests/foundation_seed.rs` (C03): see it fail. Then implement `9000_seed.sql`
+  - Verified 2026-12-03 on d1f7671 (+uncommitted 1.7): tes ditulis dulu dan gagal (0 key vs 34); setelah `9000_seed.sql`: C03 PASS, workspace 30/30 PASS dua kali. 34 key (27 FRD §4.0 + 7 DERIVED; koreksi dari klaim awal "35") bernilai default FRD, tiap key berdeskripsi, 7 kategori, 0 user, 0 riwayat. Tes 1.6 disesuaikan: key uji `test_only_key` menggantikan `radius_global_max_m` yang kini disemai
 - [ ] 1.8 TEST CLI `admin:create` di `backend/tests/foundation_cli.rs` (N02): see it fail. Then implement `crates/cli/src/admin_create.rs`
 - [ ] 1.9 TEST `discover_stores` + EXPLAIN GiST di `backend/tests/foundation_geo.rs` (E02, E03): see it fail. Then implement `crates/db/src/geo_queries.rs`
 

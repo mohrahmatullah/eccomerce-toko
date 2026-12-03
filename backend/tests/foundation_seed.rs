@@ -1,0 +1,120 @@
+//! Change platform-foundation, tugas 1.7: seed `9000_seed` (skenario C03).
+//! Sumber nilai: `design.md` (katalog setting Gate 0) = FRD §4.0 + 7 key `[DERIVED]`.
+
+use serde_json::{json, Value};
+use sqlx::migrate::Migrator;
+use sqlx::PgPool;
+
+static MIGRATOR: Migrator = sqlx::migrate!("../../migrations");
+
+fn expected_settings() -> Vec<(&'static str, Value)> {
+    vec![
+        ("radius_global_min_m", json!(500)),
+        ("radius_global_max_m", json!(10000)),
+        ("buyer_radius_options_m", json!([1000, 3000, 5000, 10000])),
+        ("seller_response_timeout_sec", json!(600)),
+        ("dispatch_deadline_min", json!(90)),
+        ("out_for_delivery_max_min", json!(180)),
+        ("buyer_free_cancel_window_sec", json!(300)),
+        ("complaint_window_hours", json!(24)),
+        ("dispute_seller_response_hours", json!(24)),
+        ("dispute_admin_sla_hours", json!(72)),
+        ("refund_settlement_hours", json!(48)),
+        ("handover_max_distance_m", json!(150)),
+        ("address_gps_mismatch_m", json!(500)),
+        ("cod_max_amount_new_buyer", json!(150000)),
+        ("cod_max_amount_trusted", json!(1000000)),
+        ("max_active_orders_per_buyer", json!(3)),
+        ("max_orders_per_buyer_per_day", json!(10)),
+        ("strike_threshold_cod_ban", json!(3)),
+        ("strike_threshold_suspend", json!(5)),
+        ("otp_ttl_sec", json!(300)),
+        ("otp_max_attempts", json!(5)),
+        ("otp_resend_cooldown_sec", json!(60)),
+        ("maintenance_mode", json!(false)),
+        ("min_app_version.buyer", json!("1.0.0")),
+        ("min_app_version.seller", json!("1.0.0")),
+        ("mock_gps_policy", json!("BLOCK")),
+        ("platform_fee_percent", json!(0)),
+        // [DERIVED]
+        ("integrity_mode", json!("REAL")),
+        ("delivery_failed_contest_hours", json!(24)),
+        ("cancel_during_delivery_min_seller_distance_m", json!(300)),
+        ("seller_address_visible_days", json!(7)),
+        ("seller_offline_after_min", json!(120)),
+        ("auto_close_after_missed_orders", json!(2)),
+        ("delivery_failed_min_wait_min", json!(15)),
+    ]
+}
+
+/// platform-foundation-C03: seed lengkap, 7 kategori, tanpa akun admin.
+#[sqlx::test(migrations = false)]
+async fn c03_seed_is_complete(pool: PgPool) {
+    MIGRATOR.run(&pool).await.unwrap();
+
+    let want = expected_settings();
+    let total: i64 = sqlx::query_scalar("SELECT count(*) FROM system_settings")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        total as usize,
+        want.len(),
+        "jumlah key setting harus tepat {}",
+        want.len()
+    );
+    for (key, value) in &want {
+        let got: Value = sqlx::query_scalar("SELECT value FROM system_settings WHERE key = $1")
+            .bind(key)
+            .fetch_one(&pool)
+            .await
+            .unwrap_or_else(|_| panic!("key {key} harus ada"));
+        assert_eq!(&got, value, "nilai default {key}");
+    }
+    let undocumented: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM system_settings WHERE description IS NULL OR description = ''",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(undocumented, 0, "setiap key punya deskripsi");
+
+    let cats: Vec<String> =
+        sqlx::query_scalar("SELECT name FROM categories ORDER BY sort_order, name")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(
+        cats,
+        [
+            "Sayur & Buah",
+            "Makanan & Minuman",
+            "Sembako",
+            "Kebutuhan Rumah",
+            "Daging & Ikan",
+            "Jajanan",
+            "Lainnya"
+        ]
+    );
+    let bad: i64 = sqlx::query_scalar("SELECT count(*) FROM categories WHERE NOT is_active OR is_prohibited OR parent_id IS NOT NULL")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(bad, 0);
+
+    let admins: i64 = sqlx::query_scalar("SELECT count(*) FROM users WHERE role = 'ADMIN'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(admins, 0, "tidak ada akun ADMIN dari seed");
+    let users: i64 = sqlx::query_scalar("SELECT count(*) FROM users")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(users, 0);
+    let history: i64 = sqlx::query_scalar("SELECT count(*) FROM system_settings_history")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(history, 0, "seed bukan perubahan oleh admin");
+}
