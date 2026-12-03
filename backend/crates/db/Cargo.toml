@@ -15,3 +15,7 @@ tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
 [[test]]
 name = "foundation_migrations"
 path = "../../tests/foundation_migrations.rs"
+
+[[test]]
+name = "foundation_order_trigger"
+path = "../../tests/foundation_order_trigger.rs"

@@ -9,7 +9,8 @@
   - Verified 2026-12-03 on fdcb818 (+uncommitted 1.2): tes ditulis dulu dan gagal (6/9 merah, 42P01 tabel belum ada); setelah 0003: 9/9 PASS dua kali (6 tabel, 8 indeks, CHECK/UNIQUE/CITEXT/cascade/trigger updated_at/enum OTP, geography(Point,4326)); fmt + clippy -D warnings bersih
 - [x] 1.3 TEST tabel toko/katalog/media di `backend/tests/foundation_migrations.rs`: see it fail. Then implement `0004_stores_catalog.sql`
   - Verified 2026-12-03 on 0e3ff8b (+uncommitted 1.3): tes ditulis dulu dan gagal (4 merah, 42P01); setelah 0004: 13/13 PASS dua kali (10 tabel, 7 indeks GiST/GIN/parsial, uang BIGINT, CHECK/UNIQUE/cascade/trigger, MultiPolygon geography); fmt + clippy -D warnings bersih. Tabel keranjang ikut di 0004 karena satu blok DDL FRD
-- [ ] 1.4 TEST tabel order + trigger 22 pasangan di `backend/tests/foundation_order_trigger.rs` (C02, N01): see it fail. Then implement `0005_orders.sql`
+- [x] 1.4 TEST tabel order + trigger 22 pasangan di `backend/tests/foundation_order_trigger.rs` (C02, N01): see it fail. Then implement `0005_orders.sql`
+  - Verified 2026-12-03 on 1374271 (+uncommitted 1.4): tes ditulis dulu dan gagal (6/6 merah); setelah 0005: 6/6 PASS dua kali, suite workspace 19/19. C02: 22 pasangan sah diterima dan version +1; N01: matriks 13x13 = 22 sah + 13 status sama + 134 ditolak P0001 `INVALID_STATE_TRANSITION`, baris tidak berubah; `order_code_seq` tidak ada (A13); uang BIGINT; fmt + clippy -D warnings bersih
 - [ ] 1.5 TEST tabel sengketa/refund/anti-fraud di `backend/tests/foundation_migrations.rs`: see it fail. Then implement `0006_disputes_refunds.sql`, `0007_antifraud.sql`
 - [ ] 1.6 TEST notifikasi/jobs/admin/settings/REVOKE append-only di `backend/tests/foundation_append_only.rs` (M01, M02): see it fail. Then implement `0008_notifications_jobs.sql`, `0009_admin_settings_audit.sql`
 - [ ] 1.7 TEST seed lengkap + 7 kategori di `backend/tests/foundation_seed.rs` (C03): see it fail. Then implement `9000_seed.sql`
