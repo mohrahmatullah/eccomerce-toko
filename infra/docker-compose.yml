@@ -1,0 +1,53 @@
+# Stack dev lokal: Postgres 16 + PostGIS 3, Redis 7, S3 dev (FRD §8).
+# Port Postgres 5433 agar tidak bentrok dengan Postgres lokal di 5432.
+name: daridanke
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: daridanke
+      POSTGRES_PASSWORD: daridanke
+      POSTGRES_DB: daridanke
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U daridanke -d daridanke"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  # S3-compatible dev storage. Image MinIO resmi tidak lagi bisa ditarik (Docker Hub/quay.io ditolak,
+  # dicek 2026-12-03), jadi dev memakai RustFS. Klien hanya bicara S3 API, jadi prod tetap bebas (R2/S3).
+  s3:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: minioadmin
+      RUSTFS_SECRET_KEY: minioadmin
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: [s3data:/data]
+  s3-init:
+    image: amazon/aws-cli:latest
+    depends_on: [s3]
+    restart: "no"
+    environment:
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: >
+      /bin/sh -c "for i in $$(seq 1 30); do
+      aws --endpoint-url http://s3:9000 s3api head-bucket --bucket daridanke-media 2>/dev/null && exit 0;
+      aws --endpoint-url http://s3:9000 s3api create-bucket --bucket daridanke-media 2>/dev/null && exit 0;
+      sleep 2; done; exit 1"
+volumes:
+  pgdata:
+  redisdata:
+  s3data:
