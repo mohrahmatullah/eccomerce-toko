@@ -4,7 +4,7 @@ use super::ok;
 use crate::error::AppError;
 use crate::error::ErrorKind;
 use crate::extract::{Authenticated, ClientMeta, Validate, ValidatedJson};
-use crate::routes::auth_buyer::password_problem;
+use crate::routes::auth_common::password_problem;
 use crate::state::AppState;
 use axum::extract::State;
 use axum::http::StatusCode;

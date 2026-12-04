@@ -172,6 +172,19 @@ impl FromRequestParts<AppState> for ClientMeta {
 }
 
 impl ClientMeta {
+    /// Seperti `into_ctx` untuk grup yang menerima beberapa audience (penjual: APK atau web); mengembalikan audience terpilih.
+    pub fn into_ctx_for(self, allowed: &[Audience]) -> Result<(ClientCtx, Audience), AppError> {
+        let aud = self
+            .app_pkg
+            .as_deref()
+            .and_then(app_pkg_audience)
+            .filter(|a| allowed.contains(a))
+            .or_else(|| allowed.first().copied().filter(|_| self.app_pkg.is_none()))
+            .ok_or_else(|| AppError::new(ErrorKind::AUDIENCE_MISMATCH))?;
+        let ctx = self.into_ctx(aud)?;
+        Ok((ctx, aud))
+    }
+
     /// Konteks untuk grup `/auth/<role>/*`: `X-App-Id` harus berpasangan dengan audience grup itu.
     pub fn into_ctx(self, expected: Audience) -> Result<ClientCtx, AppError> {
         let app_pkg = self
@@ -230,6 +243,15 @@ impl Authenticated {
     /// Token dari aplikasi lain (`aud` berbeda) -> `403 AUDIENCE_MISMATCH`.
     pub fn require_audience(&self, expected: Audience) -> Result<(), AppError> {
         if self.0.aud == expected.as_str() {
+            Ok(())
+        } else {
+            Err(AppError::new(ErrorKind::AUDIENCE_MISMATCH))
+        }
+    }
+
+    /// Salah satu audience yang diizinkan, selain itu `403 AUDIENCE_MISMATCH`.
+    pub fn require_one_of(&self, allowed: &[Audience]) -> Result<(), AppError> {
+        if allowed.iter().any(|a| a.as_str() == self.0.aud) {
             Ok(())
         } else {
             Err(AppError::new(ErrorKind::AUDIENCE_MISMATCH))

@@ -174,7 +174,7 @@ pub struct ClientCtx {
     pub app_version: Option<String>,
 }
 
-pub struct RegisterBuyer {
+pub struct RegisterInput {
     /// Sudah dinormalisasi (`normalize_phone`).
     pub phone: String,
     pub full_name: String,
@@ -974,10 +974,12 @@ impl AuthService {
         self.me(user_id).await
     }
 
-    /// Registrasi pembeli: blacklist, OTP, lalu akun `ACTIVE` + profil + perangkat + refresh token dalam satu transaksi.
-    pub async fn register_buyer(
+    /// Registrasi (pembeli atau penjual): blacklist, OTP, lalu akun `ACTIVE` + profil + perangkat + refresh token dalam satu transaksi.
+    pub async fn register(
         &self,
-        input: RegisterBuyer,
+        role: Role,
+        aud: Audience,
+        input: RegisterInput,
         ctx: &ClientCtx,
     ) -> Result<Session, AuthError> {
         if self.phone_blacklisted(&input.phone).await? {
@@ -1007,7 +1009,7 @@ impl AuthService {
         sqlx::query(
             "INSERT INTO users (id, role, phone_e164, password_hash, full_name, status, phone_verified_at, \
              tos_version, tos_accepted_at, last_login_at) \
-             VALUES ($1, 'BUYER', $2, $3, $4, 'ACTIVE', $5, $6, $5, $5)",
+             VALUES ($1, $7::user_role, $2, $3, $4, 'ACTIVE', $5, $6, $5, $5)",
         )
         .bind(user_id)
         .bind(&input.phone)
@@ -1015,12 +1017,15 @@ impl AuthService {
         .bind(&input.full_name)
         .bind(now)
         .bind(&self.tos_version)
+        .bind(role.as_str())
         .execute(&mut *tx)
         .await?;
-        sqlx::query("INSERT INTO buyer_profiles (user_id) VALUES ($1)")
-            .bind(user_id)
-            .execute(&mut *tx)
-            .await?;
+        if role == Role::Buyer {
+            sqlx::query("INSERT INTO buyer_profiles (user_id) VALUES ($1)")
+                .bind(user_id)
+                .execute(&mut *tx)
+                .await?;
+        }
         sqlx::query(
             "INSERT INTO devices (id, user_id, device_fingerprint, platform, app_pkg, app_version, first_seen_at, last_seen_at) \
              VALUES ($1, $2, $3, $4, $5, $6, $7, $7)",
@@ -1034,8 +1039,7 @@ impl AuthService {
         .bind(now)
         .execute(&mut *tx)
         .await?;
-        let refresh_raw =
-            Self::insert_refresh(&mut tx, user_id, device_id, Audience::Buyer, None, now).await?;
+        let refresh_raw = Self::insert_refresh(&mut tx, user_id, device_id, aud, None, now).await?;
         tx.commit().await?;
 
         let (access_token, _) = self
@@ -1043,8 +1047,8 @@ impl AuthService {
             .issue(
                 now.timestamp(),
                 user_id,
-                Audience::Buyer,
-                "BUYER",
+                aud,
+                role.as_str(),
                 &ctx.app_pkg,
                 device_id,
             )
@@ -1055,7 +1059,7 @@ impl AuthService {
             refresh_token: refresh_raw,
             user: UserView {
                 id: user_id,
-                role: "BUYER",
+                role: role.as_str(),
                 full_name: input.full_name,
                 phone_e164: input.phone,
                 status: "ACTIVE",

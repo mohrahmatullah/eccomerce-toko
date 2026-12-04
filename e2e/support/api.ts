@@ -184,3 +184,26 @@ export function seedOrder(buyerId: string, status = 'PENDING_SELLER'): { orderId
   );
   return { orderId, sellerId, storeId };
 }
+
+/** Mendaftarkan penjual baru (OTP tetap) lewat `/auth/seller/*` dengan app APK atau web. */
+export async function registerSeller(
+  request: APIRequestContext,
+  app: 'com.daridanke.seller' | 'web-seller' = 'com.daridanke.seller',
+): Promise<Registered> {
+  const phone = uniqueLocalPhone();
+  const headers = clientHeaders({ app });
+  const otp = await request.post(`${API}/auth/seller/otp/request`, { headers, data: { phone, purpose: 'REGISTER' } });
+  expect(otp.status(), await otp.text()).toBe(200);
+  const res = await request.post(`${API}/auth/seller/register`, {
+    headers,
+    data: { phone, otp_code: OTP_TEST_CODE, full_name: 'Penjual Uji', password: TEST_PASSWORD, accept_tos: true },
+  });
+  expect(res.status(), await res.text()).toBe(201);
+  const { data } = await res.json();
+  return { phone, headers, access_token: data.access_token, refresh_token: data.refresh_token, user: data.user };
+}
+
+/** Payload JWT (tanpa verifikasi; hanya untuk memeriksa klaim di tes). */
+export function jwtClaims(token: string): Record<string, string | number> {
+  return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+}
