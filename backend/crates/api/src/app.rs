@@ -72,6 +72,11 @@ pub fn router(state: AppState) -> Router {
         .route("/me", get(me::me).delete(me::delete_me))
         .route("/me/password", put(me::change_password))
         .route("/me/phone", put(me::change_phone))
+        .route("/me/sessions", get(me::sessions))
+        .route(
+            "/me/sessions/{id}",
+            axum::routing::delete(me::revoke_session),
+        )
         .route("/me/phone/otp", post(me::phone_otp))
         // grup terproteksi: auth belum ada, jadi selalu 401 (tidak ada data bocor)
         .route("/buyer/{*rest}", any(routes::unauthenticated))
@@ -86,7 +91,8 @@ pub fn router(state: AppState) -> Router {
                 post(testing::create_effect).get(testing::count_effects),
             )
             .route("/_test/faults", post(testing::set_faults))
-            .route("/_test/discover", get(testing::discover));
+            .route("/_test/discover", get(testing::discover))
+            .route("/_test/guard/order", post(testing::guard_order));
     }
 
     Router::new()

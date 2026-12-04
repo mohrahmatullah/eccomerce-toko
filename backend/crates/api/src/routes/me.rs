@@ -6,10 +6,11 @@ use crate::error::ErrorKind;
 use crate::extract::{Authenticated, ClientMeta, Validate, ValidatedJson};
 use crate::routes::auth_common::password_problem;
 use crate::state::AppState;
+use axum::extract::Path;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use dto::{AuthUser, Envelope, OtpRequested};
+use dto::{AuthUser, Envelope, OtpRequested, SessionItem};
 use serde::Deserialize;
 use services::auth::normalize_phone;
 use services::tokens::Audience;
@@ -212,5 +213,54 @@ pub async fn delete_me(
 ) -> Result<impl IntoResponse, AppError> {
     require_buyer_or_seller(&auth)?;
     state.auth.delete_account(&auth.0).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    get, path = "/api/v1/me/sessions", tag = "me",
+    responses(
+        (status = 200, description = "Sesi aktif milik sendiri", body = Envelope<Vec<SessionItem>>),
+        (status = 401, description = "UNAUTHENTICATED", body = dto::ApiError)
+    ),
+    security(("bearer" = []))
+)]
+pub async fn sessions(
+    State(state): State<AppState>,
+    auth: Authenticated,
+) -> Result<impl IntoResponse, AppError> {
+    require_buyer_or_seller(&auth)?;
+    let rows = state.auth.sessions(&auth.0).await?;
+    Ok(ok(rows
+        .into_iter()
+        .map(|r| SessionItem {
+            id: r.id,
+            platform: r.platform,
+            app_pkg: r.app_pkg,
+            app_version: r.app_version,
+            first_seen_at: r.first_seen_at,
+            last_seen_at: r.last_seen_at,
+            current: r.current,
+        })
+        .collect::<Vec<_>>()))
+}
+
+#[utoipa::path(
+    delete, path = "/api/v1/me/sessions/{id}", tag = "me",
+    params(("id" = uuid::Uuid, Path, description = "Id sesi dari GET /me/sessions")),
+    responses(
+        (status = 204, description = "Sesi dicabut"),
+        (status = 401, description = "UNAUTHENTICATED", body = dto::ApiError),
+        (status = 404, description = "NOT_FOUND (bukan sesi milik sendiri)", body = dto::ApiError)
+    ),
+    security(("bearer" = []))
+)]
+pub async fn revoke_session(
+    State(state): State<AppState>,
+    auth: Authenticated,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, AppError> {
+    require_buyer_or_seller(&auth)?;
+    let id = uuid::Uuid::parse_str(&id).map_err(|_| AppError::not_found())?;
+    state.auth.revoke_session(&auth.0, id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

@@ -55,6 +55,10 @@ catalog! {
     MOCK_LOCATION_DETECTED => (StatusCode::FORBIDDEN, "Lokasi palsu terdeteksi."),
     INTEGRITY_FAILED => (StatusCode::FORBIDDEN, "Verifikasi perangkat gagal."),
     COD_BLOCKED => (StatusCode::FORBIDDEN, "Pembayaran di tempat tidak tersedia untuk akun Anda."),
+    // [DERIVED] kode dan pesan auth-rbac-isolation (design.md Gate 0).
+    DEVICE_ACCOUNT_LIMIT => (StatusCode::FORBIDDEN, "Perangkat ini sudah dipakai oleh 3 akun."),
+    PHONE_NOT_VERIFIED => (StatusCode::FORBIDDEN, "Verifikasi nomor WhatsApp terlebih dahulu."),
+    CSRF_INVALID => (StatusCode::FORBIDDEN, "Token keamanan tidak valid."),
     NOT_FOUND => (StatusCode::NOT_FOUND, "Data tidak ditemukan."),
     INVALID_STATE_TRANSITION => (StatusCode::CONFLICT, "Perubahan status tidak diizinkan."),
     INSUFFICIENT_STOCK => (StatusCode::CONFLICT, "Stok tidak mencukupi."),
@@ -89,7 +93,7 @@ pub struct AppError {
     pub details: Vec<ErrorDetail>,
     pub retry_after_secs: Option<u64>,
     /// Pesan khusus untuk kode yang sama (mis. OTP salah vs kedaluwarsa); kode tetap stabil.
-    pub message: Option<&'static str>,
+    pub message: Option<String>,
 }
 
 impl AppError {
@@ -111,8 +115,8 @@ impl AppError {
         });
         self
     }
-    pub fn with_message(mut self, message: &'static str) -> Self {
-        self.message = Some(message);
+    pub fn with_message(mut self, message: impl Into<String>) -> Self {
+        self.message = Some(message.into());
         self
     }
     pub fn retry_after(mut self, secs: u64) -> Self {
@@ -143,7 +147,9 @@ impl IntoResponse for AppError {
         let body = ApiError {
             error: ApiErrorBody {
                 code: self.kind.code().into(),
-                message: self.message.unwrap_or_else(|| self.kind.message()).into(),
+                message: self
+                    .message
+                    .unwrap_or_else(|| self.kind.message().to_owned()),
                 details: self.details,
             },
             meta: ErrorMeta {
@@ -171,8 +177,8 @@ mod tests {
         codes.sort_unstable();
         codes.dedup();
         assert_eq!(codes.len(), n, "kode ganda");
-        // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE
-        assert_eq!(n, 37);
+        // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED]
+        assert_eq!(n, 40);
         for k in ErrorKind::ALL {
             assert!(!k.message().is_empty());
         }

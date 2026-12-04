@@ -138,9 +138,12 @@ export interface Registered {
 }
 
 /** Mendaftarkan pembeli baru lewat API (OTP tetap) dan mengembalikan sesi + header perangkat yang dipakai. */
-export async function registerBuyer(request: APIRequestContext, opts: { password?: string } = {}): Promise<Registered> {
+export async function registerBuyer(
+  request: APIRequestContext,
+  opts: { password?: string; headers?: Record<string, string> } = {},
+): Promise<Registered> {
   const phone = uniqueLocalPhone();
-  const { headers } = await requestRegisterOtp(request, phone);
+  const { headers } = await requestRegisterOtp(request, phone, opts.headers);
   const res = await request.post(`${API}/auth/buyer/register`, {
     headers,
     data: { phone, otp_code: OTP_TEST_CODE, full_name: 'Pembeli Uji', password: opts.password ?? TEST_PASSWORD, accept_tos: true },

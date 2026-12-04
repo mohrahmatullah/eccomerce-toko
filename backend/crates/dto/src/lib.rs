@@ -151,3 +151,17 @@ pub struct OtpChallenge {
     pub expires_in_sec: i64,
     pub resend_after_sec: i64,
 }
+
+/// Sesi aktif (satu per perangkat); `id` dipakai di `DELETE /me/sessions/{id}`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct SessionItem {
+    pub id: uuid::Uuid,
+    /// `android` atau `web`.
+    pub platform: String,
+    pub app_pkg: String,
+    pub app_version: Option<String>,
+    pub first_seen_at: DateTime<Utc>,
+    pub last_seen_at: DateTime<Utc>,
+    /// Sesi yang sedang dipakai untuk permintaan ini.
+    pub current: bool,
+}

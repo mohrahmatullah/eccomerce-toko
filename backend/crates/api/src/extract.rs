@@ -262,3 +262,20 @@ impl Authenticated {
         uuid::Uuid::parse_str(&self.0.sub).unwrap_or_default()
     }
 }
+
+/// Pembeli/penjual terautentikasi dengan nomor WhatsApp terverifikasi (guard pembuatan order, SEC-20).
+#[derive(Debug, Clone)]
+pub struct VerifiedPhone(pub Authenticated);
+
+impl FromRequestParts<AppState> for VerifiedPhone {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let auth = Authenticated::from_request_parts(parts, state).await?;
+        state.auth.require_verified_phone(auth.user_id()).await?;
+        Ok(Self(auth))
+    }
+}

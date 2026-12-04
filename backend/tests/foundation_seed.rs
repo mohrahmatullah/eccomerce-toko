@@ -49,6 +49,8 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         ("login_fail_window_sec", json!(900)),
         ("login_lock_base_sec", json!(900)),
         ("login_lock_max_sec", json!(86400)),
+        // auth-rbac-isolation 2.8 (migrasi 0012) [DERIVED]
+        ("device_max_buyer_accounts", json!(3)),
     ]
 }
 

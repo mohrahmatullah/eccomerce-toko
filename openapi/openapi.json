@@ -940,6 +940,91 @@
         ]
       }
     },
+    "/api/v1/me/sessions": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "operationId": "sessions",
+        "responses": {
+          "200": {
+            "description": "Sesi aktif milik sendiri",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Vec_SessionItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/sessions/{id}": {
+      "delete": {
+        "tags": [
+          "me"
+        ],
+        "operationId": "revoke_session",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id sesi dari GET /me/sessions",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Sesi dicabut"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND (bukan sesi milik sendiri)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/public/categories": {
       "get": {
         "tags": [
@@ -1549,6 +1634,64 @@
           }
         }
       },
+      "Envelope_Vec_SessionItem": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Sesi aktif (satu per perangkat); `id` dipakai di `DELETE /me/sessions/{id}`.",
+              "required": [
+                "id",
+                "platform",
+                "app_pkg",
+                "first_seen_at",
+                "last_seen_at",
+                "current"
+              ],
+              "properties": {
+                "app_pkg": {
+                  "type": "string"
+                },
+                "app_version": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "current": {
+                  "type": "boolean",
+                  "description": "Sesi yang sedang dipakai untuk permintaan ini."
+                },
+                "first_seen_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "last_seen_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "platform": {
+                  "type": "string",
+                  "description": "`android` atau `web`."
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
       "ErrorDetail": {
         "type": "object",
         "required": [
@@ -1903,6 +2046,49 @@
           }
         },
         "additionalProperties": false
+      },
+      "SessionItem": {
+        "type": "object",
+        "description": "Sesi aktif (satu per perangkat); `id` dipakai di `DELETE /me/sessions/{id}`.",
+        "required": [
+          "id",
+          "platform",
+          "app_pkg",
+          "first_seen_at",
+          "last_seen_at",
+          "current"
+        ],
+        "properties": {
+          "app_pkg": {
+            "type": "string"
+          },
+          "app_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "current": {
+            "type": "boolean",
+            "description": "Sesi yang sedang dipakai untuk permintaan ini."
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "platform": {
+            "type": "string",
+            "description": "`android` atau `web`."
+          }
+        }
       }
     }
   }

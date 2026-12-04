@@ -117,6 +117,12 @@ impl From<AuthError> for AppError {
             AuthError::WrongCurrentPassword => {
                 AppError::validation("current_password", "INCORRECT")
             }
+            AuthError::DeviceAccountLimit { limit } => {
+                AppError::new(ErrorKind::DEVICE_ACCOUNT_LIMIT)
+                    .with_message(format!("Perangkat ini sudah dipakai oleh {limit} akun."))
+            }
+            AuthError::PhoneNotVerified => AppError::new(ErrorKind::PHONE_NOT_VERIFIED),
+            AuthError::NotFound => AppError::not_found(),
             AuthError::HasActiveOrders => AppError::new(ErrorKind::INVALID_STATE_TRANSITION)
                 .with_message(
                     "Akun tidak dapat dihapus karena masih ada pesanan aktif atau sengketa.",

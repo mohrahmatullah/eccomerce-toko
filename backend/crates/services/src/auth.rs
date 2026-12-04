@@ -67,6 +67,14 @@ pub enum AuthError {
     WrongCurrentPassword,
     /// Nomor baru sama dengan nomor sekarang.
     SamePhone,
+    /// Perangkat sudah dipakai oleh `limit` akun pembeli.
+    DeviceAccountLimit {
+        limit: i64,
+    },
+    /// Nomor belum terverifikasi OTP.
+    PhoneNotVerified,
+    /// Objek bukan milik pemanggil atau tidak ada (404).
+    NotFound,
     /// Hapus akun ditolak: masih ada order aktif atau sengketa terbuka.
     HasActiveOrders,
     Locked {
@@ -189,6 +197,17 @@ pub struct UserView {
     pub full_name: String,
     pub phone_e164: String,
     pub status: &'static str,
+}
+
+#[derive(Debug, Clone)]
+pub struct SessionInfo {
+    pub id: Uuid,
+    pub platform: String,
+    pub app_pkg: String,
+    pub app_version: Option<String>,
+    pub first_seen_at: DateTime<Utc>,
+    pub last_seen_at: DateTime<Utc>,
+    pub current: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -652,6 +671,86 @@ impl AuthService {
         Ok(())
     }
 
+    /// Sesi aktif milik sendiri (satu per perangkat yang masih punya refresh token hidup).
+    pub async fn sessions(&self, claims: &Claims) -> Result<Vec<SessionInfo>, AuthError> {
+        let (user_id, current) = Self::ids(claims)?;
+        type Row = (
+            Uuid,
+            String,
+            String,
+            Option<String>,
+            DateTime<Utc>,
+            DateTime<Utc>,
+        );
+        let rows: Vec<Row> = sqlx::query_as(
+            "SELECT d.id, d.platform, d.app_pkg, d.app_version, d.first_seen_at, d.last_seen_at FROM devices d \
+             WHERE d.user_id = $1 AND EXISTS (SELECT 1 FROM refresh_tokens r WHERE r.device_id = d.id \
+               AND r.revoked_at IS NULL AND r.expires_at > $2) \
+             ORDER BY d.last_seen_at DESC, d.id",
+        )
+        .bind(user_id)
+        .bind(self.clock.now())
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(id, platform, app_pkg, app_version, first_seen_at, last_seen_at)| SessionInfo {
+                    id,
+                    platform,
+                    app_pkg,
+                    app_version,
+                    first_seen_at,
+                    last_seen_at,
+                    current: id == current,
+                },
+            )
+            .collect())
+    }
+
+    /// Cabut sesi satu perangkat milik sendiri. Id milik orang lain atau tidak ada -> `NotFound` (IDOR).
+    pub async fn revoke_session(&self, claims: &Claims, session_id: Uuid) -> Result<(), AuthError> {
+        let (user_id, _) = Self::ids(claims)?;
+        let now = self.clock.now();
+        let mut tx = self.pool.begin().await?;
+        let owned: Option<Uuid> =
+            sqlx::query_scalar("SELECT id FROM devices WHERE id = $1 AND user_id = $2 FOR UPDATE")
+                .bind(session_id)
+                .bind(user_id)
+                .fetch_optional(&mut *tx)
+                .await?;
+        owned.ok_or(AuthError::NotFound)?;
+        sqlx::query(
+            "UPDATE refresh_tokens SET revoked_at=$2 WHERE device_id=$1 AND revoked_at IS NULL",
+        )
+        .bind(session_id)
+        .bind(now)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query("UPDATE devices SET session_valid_after=$2 WHERE id=$1")
+            .bind(session_id)
+            .bind(ceil_secs(now))
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    /// Guard pembuatan order (SEC-20): nomor harus sudah terverifikasi OTP.
+    pub async fn require_verified_phone(&self, user_id: Uuid) -> Result<(), AuthError> {
+        let verified: Option<bool> = sqlx::query_scalar(
+            "SELECT phone_verified_at IS NOT NULL FROM users WHERE id=$1 AND deleted_at IS NULL",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await?;
+        match verified {
+            Some(true) => Ok(()),
+            Some(false) => Err(AuthError::PhoneNotVerified),
+            None => Err(AuthError::Unauthenticated),
+        }
+    }
+
     /// Profil sendiri (`GET /me`).
     pub async fn me(&self, user_id: Uuid) -> Result<UserView, AuthError> {
         let row: Option<(String, String, String, String)> = sqlx::query_as(
@@ -984,6 +1083,20 @@ impl AuthService {
     ) -> Result<Session, AuthError> {
         if self.phone_blacklisted(&input.phone).await? {
             return Err(AuthError::Blacklisted);
+        }
+        if role == Role::Buyer {
+            let limit = self.setting_i64("device_max_buyer_accounts").await?;
+            let fp = hex(&Sha256::digest(ctx.device_id.as_bytes()));
+            let used: i64 = sqlx::query_scalar(
+                "SELECT count(DISTINCT d.user_id) FROM devices d JOIN users u ON u.id = d.user_id \
+                 WHERE d.device_fingerprint = $1 AND u.role = 'BUYER' AND u.deleted_at IS NULL",
+            )
+            .bind(fp)
+            .fetch_one(&self.pool)
+            .await?;
+            if used >= limit {
+                return Err(AuthError::DeviceAccountLimit { limit });
+            }
         }
         self.otp
             .verify(&input.phone, OtpPurpose::Register, &input.otp_code)

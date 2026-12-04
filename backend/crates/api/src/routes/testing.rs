@@ -3,7 +3,7 @@
 
 use super::{ok, ok_page};
 use crate::error::AppError;
-use crate::extract::{sanitize_text, IdempotencyKey, Page, Validate, ValidatedJson};
+use crate::extract::{sanitize_text, IdempotencyKey, Page, Validate, ValidatedJson, VerifiedPhone};
 use crate::idempotency;
 use crate::state::AppState;
 use axum::extract::{Query, State};
@@ -154,4 +154,9 @@ pub async fn discover(
         .into_iter()
         .map(|h| json!({ "id": h.id, "name": h.name, "distance_m": h.distance_m }))
         .collect::<Vec<_>>()))
+}
+
+/// Memperagakan guard `VerifiedPhone` sebelum endpoint order ada (N13); tidak membuat apa pun.
+pub async fn guard_order(_: VerifiedPhone) -> impl IntoResponse {
+    ok(json!({ "allowed": true }))
 }
