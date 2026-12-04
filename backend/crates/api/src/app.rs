@@ -83,10 +83,10 @@ pub fn router(state: AppState) -> Router {
             axum::routing::delete(me::revoke_session),
         )
         .route("/me/phone/otp", post(me::phone_otp))
-        // grup terproteksi: auth belum ada, jadi selalu 401 (tidak ada data bocor)
-        .route("/buyer/{*rest}", any(routes::unauthenticated))
-        .route("/seller/{*rest}", any(routes::unauthenticated))
-        .route("/admin/{*rest}", any(routes::unauthenticated));
+        // grup terproteksi: extractor per role memeriksa kredensial lebih dulu (tidak ada data bocor)
+        .route("/buyer/{*rest}", any(routes::buyer_group))
+        .route("/seller/{*rest}", any(routes::seller_group))
+        .route("/admin/{*rest}", any(routes::admin_group));
     if state.config.enable_test_routes {
         v1 = v1
             .route("/_test/echo", post(testing::echo))

@@ -31,6 +31,9 @@ enum Command {
         #[arg(long, default_value = "Super Admin")]
         name: String,
     },
+    /// Lint CI: rute di grup terproteksi tanpa extractor autentikasi (keluar kode 1 bila ada).
+    #[command(name = "lint:routes")]
+    LintRoutes,
     /// Cetak kontrak OpenAPI (untuk `openapi/openapi.json`).
     #[command(name = "openapi")]
     OpenApi,
@@ -166,6 +169,19 @@ async fn main() -> ExitCode {
     let cli = Cli::parse();
     let result = match cli.command {
         Some(Command::AdminCreate { email, name }) => admin_create(&email, &name).await,
+        Some(Command::LintRoutes) => {
+            let found = api::route_guard::lint_repo(env!("CARGO_MANIFEST_DIR"));
+            if found.is_empty() {
+                println!("route-guard-lint: OK");
+                Ok(())
+            } else {
+                Err(found
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("\n"))
+            }
+        }
         Some(Command::OpenApi) => {
             println!("{}", api::openapi::json());
             Ok(())

@@ -37,8 +37,10 @@
   - Verified 2026-12-04: PASS `C15.spec.ts` (login dengan kode pemulihan 200, kode yang sama ditolak, kode lain tetap berlaku dan huruf besar/strip dinormalisasi, kode di-hash SHA-256 di DB, kode acak ditolak) dan `M05.spec.ts` (ubah setting di luar jendela re-auth -> 401 "Autentikasi ulang diperlukan." dan nilai tetap; re-auth password salah 401; setelah re-auth nilai di luar rentang 400, nilai sah 200 dan terpulihkan; tanpa CSRF 403; key tak dikenal 404; `SUPPORT_VIEWER`/`OPS_ADMIN`/`DISPUTE_MEDIATOR` -> 403 `FORBIDDEN_ROLE` dan setting tak berubah; tanpa sesi 401). Rute `PUT /admin/settings/{key}` (izin `SettingsWrite` = SUPER saja, wajib re-auth) dibuat sebagai rute admin pertama agar M05 dapat diuji; change `admin-console` memakai ulang `AuthAdmin`. Tabel izin `domain::permissions` (FRD §2.2) dibuat di sini dan diuji matriks di 4.4. Jendela re-auth `admin_reauth_window_sec`=300 [DERIVED]. Playwright penuh 106/106 dua kali, `check.sh` OK.
 
 ## 4. RBAC dan isolasi
-- [ ] 4.1 TEST extractor `AuthBuyer/AuthSeller/AuthAdmin(perm)` + audience di `e2e/tests/auth-rbac-isolation/N08.spec.ts`, `M02.spec.ts`: see it fail. Then implement `extractors/auth_*.rs`, middleware `client_headers.rs`
-- [ ] 4.2 TEST lint rute tanpa extractor di `backend/tests/auth_route_guard_lint.rs` (M04): see it fail. Then implement `tools/route_guard_lint`
+- [x] 4.1 TEST extractor `AuthBuyer/AuthSeller/AuthAdmin(perm)` + audience di `e2e/tests/auth-rbac-isolation/N08.spec.ts`, `M02.spec.ts`: see it fail. Then implement `extractors/auth_*.rs`, middleware `client_headers.rs`
+  - Bukti: N08 merah (4 gagal) sebelum extractor; M02 sudah lolos karena `Authenticated`. Setelah implementasi N08+M02 hijau; Playwright penuh 2x (113 lulus).
+- [x] 4.2 TEST lint rute tanpa extractor di `backend/tests/auth_route_guard_lint.rs` (M04): see it fail. Then implement `tools/route_guard_lint`
+  - Bukti: `auth_route_guard_lint` merah (`unresolved import api::route_guard`), lalu 4/4 hijau; `api lint:routes` OK dan terpasang di `scripts/check.sh` (lolos 2x). Linter berbasis teks, handler tak ditemukan = pelanggaran (gagal tertutup).
 - [ ] 4.3 TEST IDOR repository di `e2e/tests/auth-rbac-isolation/M01.spec.ts`: see it fail. Then implement filter kepemilikan di `crates/db`
 - [ ] 4.4 TEST matriks role × endpoint di `e2e/tests/auth-rbac-isolation/M08.spec.ts`, `C12.spec.ts`: see it fail. Then implement `crates/domain/src/permissions.rs`
 - [ ] 4.5 TEST pemindaian log di `backend/tests/auth_log_hygiene.rs` (M06): see it fail. Then implement redaction `tracing` layer

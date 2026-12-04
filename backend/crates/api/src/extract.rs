@@ -309,7 +309,17 @@ impl FromRequestParts<AppState> for AuthAdmin {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let token = cookie_value(parts, ADMIN_COOKIE).ok_or_else(AppError::unauthenticated)?;
+        let Some(token) = cookie_value(parts, ADMIN_COOKIE) else {
+            // Token Bearer yang sah milik aplikasi lain -> 403; tanpa kredensial atau token rusak -> 401.
+            if parts
+                .headers
+                .contains_key(axum::http::header::AUTHORIZATION)
+            {
+                Authenticated::from_request_parts(parts, state).await?;
+                return Err(AppError::new(ErrorKind::AUDIENCE_MISMATCH));
+            }
+            return Err(AppError::unauthenticated());
+        };
         // Defense in depth (L4): header klien harus identitas web admin.
         let app = parts.headers.get("x-app-id").and_then(|v| v.to_str().ok());
         if app != Some("web-admin") {
@@ -372,5 +382,57 @@ impl FromRequestParts<AppState> for AnyAuth {
                 AuthAdmin::from_request_parts(parts, state).await?,
             ))
         }
+    }
+}
+
+/// Pembeli terautentikasi: token `aud=daridanke-buyer`, `role=BUYER` (L3, L4, L6). Token aplikasi lain -> `403 AUDIENCE_MISMATCH`.
+#[derive(Debug, Clone)]
+pub struct AuthBuyer(pub services::tokens::Claims);
+
+impl FromRequestParts<AppState> for AuthBuyer {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let a = Authenticated::from_request_parts(parts, state).await?;
+        a.require_one_of(&[Audience::Buyer])?;
+        if a.0.role != "BUYER" {
+            return Err(AppError::new(ErrorKind::AUDIENCE_MISMATCH));
+        }
+        Ok(Self(a.0))
+    }
+}
+
+impl AuthBuyer {
+    pub fn user_id(&self) -> uuid::Uuid {
+        uuid::Uuid::parse_str(&self.0.sub).unwrap_or_default()
+    }
+}
+
+/// Penjual terautentikasi: `aud` APK atau web penjual, `role=SELLER`.
+#[derive(Debug, Clone)]
+pub struct AuthSeller(pub services::tokens::Claims);
+
+impl FromRequestParts<AppState> for AuthSeller {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let a = Authenticated::from_request_parts(parts, state).await?;
+        a.require_one_of(&[Audience::Seller, Audience::SellerWeb])?;
+        if a.0.role != "SELLER" {
+            return Err(AppError::new(ErrorKind::AUDIENCE_MISMATCH));
+        }
+        Ok(Self(a.0))
+    }
+}
+
+impl AuthSeller {
+    pub fn user_id(&self) -> uuid::Uuid {
+        uuid::Uuid::parse_str(&self.0.sub).unwrap_or_default()
     }
 }

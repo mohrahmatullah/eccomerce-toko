@@ -56,3 +56,7 @@ path = "../../tests/foundation_config.rs"
 [[test]]
 name = "foundation_ci_lints"
 path = "../../tests/foundation_ci_lints.rs"
+
+[[test]]
+name = "auth_route_guard_lint"
+path = "../../tests/auth_route_guard_lint.rs"
