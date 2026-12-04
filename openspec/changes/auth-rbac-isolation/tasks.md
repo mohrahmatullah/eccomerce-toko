@@ -55,14 +55,16 @@
 
 ## 6. After code
 - [ ] 6.1 Docs `docs/auth.md` (lapisan L1–L7, izin admin), regenerasi `openapi/openapi.json` dan klien TS/Dart
+  - Sebagian: `docs/auth.md` selesai (L1–L7, sesi, admin, matriks izin, log) dan `openapi/openapi.json` identik dengan hasil regenerasi. Klien TS/Dart BELUM: `web/` dan Flutter belum ada. Tidak dicentang.
 
 ## 7. Test data
-- [ ] 7.1 Fixture `e2e/support/auth.ts`: pembeli/penjual/admin unik per skenario, `storageState` per role, `OTP_TEST_CODE` hanya dev/test
+- [x] 7.1 Fixture `e2e/support/auth.ts`: pembeli/penjual/admin unik per skenario, `storageState` per role, `OTP_TEST_CODE` hanya dev/test
+  - Bukti: `e2e/support/auth.ts` (fixture `buyer/seller/admin` unik per skenario, `adminStorageState`, `tokenStorageState`) + `fixture.spec.ts` 2 tes hijau. `OTP_TEST_CODE` hanya dev/test (server menolak start di prod bila terisi, tes foundation_config).
 
 ## 8. E2E (Playwright)
-- [ ] 8.1 `e2e/tests/auth-rbac-isolation/*.spec.ts`: skenario Playwright C/N/E/M dari spec
-- [ ] 8.2 Run twice: `npx playwright test e2e/tests/auth-rbac-isolation` green
-  - Verified (pending): <n>/<n> PASS, twice
+- [x] 8.1 `e2e/tests/auth-rbac-isolation/*.spec.ts`: skenario Playwright C/N/E/M dari spec
+- [x] 8.2 Run twice: `npx playwright test e2e/tests/auth-rbac-isolation` green
+  - Verified: 115/115 PASS, twice (`npx playwright test e2e/tests/auth-rbac-isolation`, 2026-12-04); suite penuh 117/117 twice
 
 ## 8m. Mobile (Flutter, Maestro)
 - [ ] 8m.1 Tambah `Semantics(identifier:)` pada layar di design.md › Screens (buyer: register, otp, login, forgot, home; seller: login, forgot, sesi, home) sebelum flow
@@ -75,6 +77,7 @@
 
 ## 9. Local gate
 - [ ] 9.1 Full backend + web suites, lint, `sqlx prepare --check`, kontrak OpenAPI, `cargo audit`, Playwright penuh
+  - Sebagian (2026-12-04): backend fmt+clippy+tes 2x (`check.sh`) hijau, `cargo sqlx prepare --check` OK, `cargo audit` tanpa kerentanan (1 peringatan: chrono unmaintained RUSTSEC-2026-0543, tanpa perbaikan), kontrak OpenAPI identik, Playwright penuh 117/117 2x. Suite web (vitest/svelte-check) tidak ada karena `web/` belum di-scaffold. Tidak dicentang.
 
 ## 10. Deploy
 - [ ] 10.1 At the owner's go: set `PLAY_INTEGRITY_CERT_SHA256_*`, kunci JWT/KEK produksi, `OTP_TEST_CODE` tidak ada di prod
