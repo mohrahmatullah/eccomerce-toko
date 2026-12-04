@@ -7,6 +7,7 @@ pub mod extract;
 pub mod idempotency;
 pub mod middleware;
 pub mod openapi;
+pub mod redact;
 pub mod route_guard;
 pub mod routes;
 pub mod state;

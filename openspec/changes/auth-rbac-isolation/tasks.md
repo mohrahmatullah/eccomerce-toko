@@ -45,7 +45,8 @@
   - Bukti: M01 (2 tes) hijau: sesi orang lain -> 404 NOT_FOUND dan sesi tetap aktif; daftar sesi hanya milik sendiri. Repo `sessions` sudah memfilter `user_id`. Repositori alamat/pesanan datang bersama change-nya sendiri (aturan IDOR berlaku di sana); red-first untuk M01 tidak teramati karena filter lahir bersama 2.7.
 - [x] 4.4 TEST matriks role × endpoint di `e2e/tests/auth-rbac-isolation/M08.spec.ts`, `C12.spec.ts`: see it fail. Then implement `crates/domain/src/permissions.rs`
   - Bukti: C12 dan M08 hijau (buyer, seller, 4 sub-peran admin x GET /me, /buyer, /seller, /admin, PUT /admin/settings; setting tidak berubah) + 2 unit test `domain::permissions` (matriks §2.2 eksplisit, 10 izin x 4 peran). Red-first tidak teramati: matriks lahir di 3.2; tes ini mengunci perilakunya.
-- [ ] 4.5 TEST pemindaian log di `backend/tests/auth_log_hygiene.rs` (M06): see it fail. Then implement redaction `tracing` layer
+- [x] 4.5 TEST pemindaian log di `backend/tests/auth_log_hygiene.rs` (M06): see it fail. Then implement redaction `tracing` layer
+  - Bukti: `auth_log_hygiene` merah (`unresolved import api::redact`), lalu 3/3 hijau (3x berturut). Alur register, login salah, login perangkat baru, `/me` ber-Bearer, dan reset password ditangkap pada level TRACE tanpa redaksi: tidak ada password, OTP, token (termasuk payload JWT), atau NIK. `api::redact` (`scrub` + `RedactingWriter`) dipasang di subscriber produksi sebagai jaring pengaman. Playwright penuh 115 lulus 2x; satu run terpisah menampilkan 108 lulus/6 tidak jalan dan tidak berulang (tidak diselidiki).
 
 ## 5. Web
 - [ ] 5.1 Tambah `data-testid` pada `/seller/login`, `/seller/forgot`, `/seller/account`, `/admin/login`, `/admin/mfa` (design.md › Pages) sebelum tes

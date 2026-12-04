@@ -188,7 +188,9 @@ async fn main() -> ExitCode {
         }
         Some(Command::SettingsSet { key, value, by }) => settings_set(&key, &value, &by).await,
         None => {
-            tracing_subscriber::fmt().init();
+            tracing_subscriber::fmt()
+                .with_writer(api::redact::Redacting(std::io::stderr))
+                .init();
             serve(cli.mode).await
         }
     };
