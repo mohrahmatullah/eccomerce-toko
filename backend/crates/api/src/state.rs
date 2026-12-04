@@ -1,8 +1,13 @@
 use crate::config::Config;
 use cache::rate_limit::RateLimiter;
 use cache::redis::RedisCache;
+use domain::clock::SystemClock;
 use dto::PublicStats;
+use services::auth::{AuthDeps, AuthService};
+use services::crypto::Keyring;
+use services::otp::{OtpConfig, OtpService};
 use services::settings::SettingsService;
+use services::tokens::TokenService;
 use sqlx::PgPool;
 use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex};
@@ -14,6 +19,7 @@ pub struct Inner {
     pub redis: Option<RedisCache>,
     pub settings: SettingsService,
     pub limiter: RateLimiter,
+    pub auth: AuthService,
     pub metrics: Metrics,
     /// Cache statistik publik 10 menit (in-process).
     pub stats_cache: Mutex<Option<(Instant, PublicStats)>>,
@@ -32,8 +38,41 @@ pub struct Metrics {
 pub type AppState = Arc<Inner>;
 
 impl Inner {
+    /// `config.auth` harus lolos `AuthSettings::validate` (dijamin `Config::from_env`).
     pub fn new(config: Config, pool: PgPool, redis: Option<RedisCache>) -> AppState {
+        let a = &config.auth;
+        let clock: Arc<dyn domain::clock::Clock> = Arc::new(SystemClock);
+        let otp = Arc::new(OtpService::new(
+            pool.clone(),
+            RateLimiter::new(redis.clone()),
+            SettingsService::new(pool.clone(), redis.clone()),
+            clock.clone(),
+            OtpConfig::from_values(
+                Some(&a.otp_hmac_secret),
+                a.otp_test_code.as_deref(),
+                &a.app_env,
+            )
+            .expect("konfigurasi OTP sudah divalidasi"),
+        ));
+        let tokens = Arc::new(
+            TokenService::from_spec(&a.jwt_signing_keys, &a.jwt_current_kid, &a.jwt_issuer)
+                .expect("kunci JWT sudah divalidasi"),
+        );
+        let auth = AuthService::new(AuthDeps {
+            pool: pool.clone(),
+            otp,
+            tokens,
+            clock,
+            settings: SettingsService::new(pool.clone(), redis.clone()),
+            redis: redis.clone(),
+            keyring: Arc::new(
+                Keyring::from_spec(&a.kek_keys, &a.kek_current).expect("KEK sudah divalidasi"),
+            ),
+            pepper: config.password_pepper.as_bytes().to_vec(),
+            tos_version: a.tos_version.clone(),
+        });
         Arc::new(Self {
+            auth,
             settings: SettingsService::new(pool.clone(), redis.clone()),
             limiter: RateLimiter::new(redis.clone()),
             config,

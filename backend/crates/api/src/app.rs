@@ -4,11 +4,11 @@
 
 use crate::config::Config;
 use crate::middleware::{app_version, maintenance, misc, request_id};
-use crate::routes::{self, ops, public, testing};
+use crate::routes::{self, auth_admin, auth_buyer, auth_seller, me, ops, public, testing};
 use crate::state::AppState;
 use axum::http::{header, HeaderName, HeaderValue, Method};
 use axum::middleware::{from_fn, from_fn_with_state};
-use axum::routing::{any, get, post};
+use axum::routing::{any, get, post, put};
 use axum::Router;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::limit::RequestBodyLimitLayer;
@@ -51,10 +51,42 @@ pub fn router(state: AppState) -> Router {
         .route("/public/config", get(public::config))
         .route("/public/stats", get(public::stats))
         .route("/public/categories", get(public::categories))
-        // grup terproteksi: auth belum ada, jadi selalu 401 (tidak ada data bocor)
-        .route("/buyer/{*rest}", any(routes::unauthenticated))
-        .route("/seller/{*rest}", any(routes::unauthenticated))
-        .route("/admin/{*rest}", any(routes::unauthenticated));
+        .route("/auth/buyer/otp/request", post(auth_buyer::otp_request))
+        .route("/auth/buyer/register", post(auth_buyer::register))
+        .route("/auth/buyer/login", post(auth_buyer::login))
+        .route("/auth/buyer/refresh", post(auth_buyer::refresh))
+        .route("/auth/buyer/logout", post(auth_buyer::logout))
+        .route(
+            "/auth/buyer/password/reset",
+            post(auth_buyer::reset_password),
+        )
+        .route("/auth/seller/otp/request", post(auth_seller::otp_request))
+        .route("/auth/seller/register", post(auth_seller::register))
+        .route("/auth/seller/login", post(auth_seller::login))
+        .route("/auth/seller/refresh", post(auth_seller::refresh))
+        .route("/auth/seller/logout", post(auth_seller::logout))
+        .route(
+            "/auth/seller/password/reset",
+            post(auth_seller::reset_password),
+        )
+        .route("/auth/admin/login", post(auth_admin::login))
+        .route("/auth/admin/mfa/verify", post(auth_admin::mfa_verify))
+        .route("/auth/admin/logout", post(auth_admin::logout))
+        .route("/auth/admin/reauth", post(auth_admin::reauth))
+        .route("/admin/settings/{key}", put(auth_admin::put_setting))
+        .route("/me", get(me::me).delete(me::delete_me))
+        .route("/me/password", put(me::change_password))
+        .route("/me/phone", put(me::change_phone))
+        .route("/me/sessions", get(me::sessions))
+        .route(
+            "/me/sessions/{id}",
+            axum::routing::delete(me::revoke_session),
+        )
+        .route("/me/phone/otp", post(me::phone_otp))
+        // grup terproteksi: extractor per role memeriksa kredensial lebih dulu (tidak ada data bocor)
+        .route("/buyer/{*rest}", any(routes::buyer_group))
+        .route("/seller/{*rest}", any(routes::seller_group))
+        .route("/admin/{*rest}", any(routes::admin_group));
     if state.config.enable_test_routes {
         v1 = v1
             .route("/_test/echo", post(testing::echo))
@@ -64,7 +96,8 @@ pub fn router(state: AppState) -> Router {
                 post(testing::create_effect).get(testing::count_effects),
             )
             .route("/_test/faults", post(testing::set_faults))
-            .route("/_test/discover", get(testing::discover));
+            .route("/_test/discover", get(testing::discover))
+            .route("/_test/guard/order", post(testing::guard_order));
     }
 
     Router::new()

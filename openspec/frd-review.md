@@ -53,3 +53,13 @@ Other `[DERIVED]` settings/codes/tables are listed per change in `frd-traceabili
 | A34 | SYS-05 | "arsip log > 12 bulan" tanpa tujuan arsip | `ARCHIVE_LOGS` menghapus `gps_integrity_events` > 12 bulan (belum ada penyimpanan arsip v1); retensi bukti sengketa 24 bulan tidak disentuh | V |
 | A35 | §8 | Image MinIO tidak dapat ditarik (2026-12-03) | Dev memakai RustFS (S3 API); produksi bebas (R2/S3). CLAUDE.md masih menyebut MinIO | A |
 | A36 | §7.5 | Discovery sebenarnya milik `discovery-radius` | Anggaran k6 diukur lewat rute uji `/api/v1/_test/discover` yang memanggil query produksi; ulangi pada rute asli di change itu | A |
+
+## Added during `auth-rbac-isolation` apply (2026-12-04)
+| # | FRD | Gap | Keputusan | Status |
+|---|---|---|---|---|
+| A37 | SEC-03, §6.10 | "5 gagal/15 mnt per IP dan akun" untuk login admin; `RateLimiter` tidak punya baca-tanpa-hitung | Kunci per AKUN lewat `users.failed_login_count/locked_until`; per-IP belum. Perlu operasi `peek` di `cache::rate_limit` | OPEN [VERIFY] |
+| A38 | SEC-02 | Revokasi access token saat logout/reset/reuse tanpa menambah klaim JWT | Epoch per perangkat `devices.session_valid_after` + cek refresh token hidup di `authenticate`; `iat` token baru = max(now, epoch) | A |
+| A39 | SEC-05 | Angka lockout login (5, 15 mnt, x2, 24 jam), batas 3 akun/perangkat, jendela re-auth, umur sesi admin | `system_settings` [DERIVED]: `login_*`, `device_max_buyer_accounts`, `admin_*` (migrasi 0010, 0012, 0013) | A |
+| A40 | SEC-20 | Guard `PHONE_NOT_VERIFIED` belum punya endpoint order | Extractor `VerifiedPhone` + rute uji `/_test/guard/order`; dipasang pada order oleh change `checkout` | A |
+| A41 | BUY-AUTH-03 | PII snapshot di `orders` setelah hapus akun | Tidak diubah (data transaksi tetap); keputusan retensi PII order milik change `orders` | OPEN [VERIFY] |
+| A42 | §6.7 | Rute admin pertama `PUT /admin/settings/{key}` dibuat di sini agar M05 teruji | `admin-console` memperluas dan memakai `AuthAdmin` | A |

@@ -49,6 +49,7 @@ async fn read_populates_cache_with_ttl(pool: PgPool) {
     let redis = redis().await;
     let svc = SettingsService::new(pool, Some(redis.clone()));
 
+    let started = std::time::Instant::now();
     assert_eq!(svc.get("radius_global_max_m").await.unwrap(), json!(10000));
     let cached = redis.get(&keys::cfg("radius_global_max_m")).await.unwrap();
     assert_eq!(
@@ -61,9 +62,12 @@ async fn read_populates_cache_with_ttl(pool: PgPool) {
         .iter()
         .find(|(n, _, _)| n == "cfg:radius_global_max_m")
         .expect("kunci cfg");
+    // TTL awal 60 dtk +-10% (jitter); PTTL yang terbaca sudah berkurang sebesar waktu yang berlalu
+    // sejak penulisan, sehingga batas bawah memperhitungkannya (mesin sibuk membuat tes ini flaky).
+    let elapsed_ms = i64::try_from(started.elapsed().as_millis()).unwrap();
     assert!(
-        (54_000..=66_000).contains(pttl),
-        "PTTL {pttl} ms harus 60 dtk +-10%"
+        (54_000 - elapsed_ms..=66_000).contains(pttl),
+        "PTTL {pttl} ms harus 60 dtk +-10% (berlalu {elapsed_ms} ms)"
     );
 }
 

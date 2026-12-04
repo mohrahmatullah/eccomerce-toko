@@ -1,3 +1,8 @@
+pub mod auth_admin;
+pub mod auth_buyer;
+pub mod auth_common;
+pub mod auth_seller;
+pub mod me;
 pub mod ops;
 pub mod public;
 pub mod testing;
@@ -22,10 +27,18 @@ pub fn ok_page<T: Serialize>(data: T, next_cursor: Option<String>) -> Json<Envel
     })
 }
 
-/// Rute grup terproteksi (`/buyer`, `/seller`, `/admin`) tanpa extractor autentikasi: selalu 401
-/// sampai change `auth-rbac-isolation` memasang extractor sebenarnya (FRD §6.1, SEC-36).
-pub async fn unauthenticated() -> AppError {
-    AppError::unauthenticated()
+/// Rute grup terproteksi yang belum punya handler bisnis. Extractor tetap dipasang sehingga kredensial
+/// diperiksa lebih dulu: tanpa kredensial 401, aplikasi lain 403 `AUDIENCE_MISMATCH`, cocok -> 404.
+pub async fn buyer_group(_: crate::extract::AuthBuyer) -> AppError {
+    AppError::not_found()
+}
+
+pub async fn seller_group(_: crate::extract::AuthSeller) -> AppError {
+    AppError::not_found()
+}
+
+pub async fn admin_group(_: crate::extract::AuthAdmin) -> AppError {
+    AppError::not_found()
 }
 
 pub async fn not_found() -> AppError {

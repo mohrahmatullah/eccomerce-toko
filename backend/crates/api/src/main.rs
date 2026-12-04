@@ -31,6 +31,9 @@ enum Command {
         #[arg(long, default_value = "Super Admin")]
         name: String,
     },
+    /// Lint CI: rute di grup terproteksi tanpa extractor autentikasi (keluar kode 1 bila ada).
+    #[command(name = "lint:routes")]
+    LintRoutes,
     /// Cetak kontrak OpenAPI (untuk `openapi/openapi.json`).
     #[command(name = "openapi")]
     OpenApi,
@@ -112,7 +115,7 @@ async fn shutdown_signal() {
 
 /// Jalankan proses menurut `--mode`: `api` (HTTP), `worker` (job), `all` (keduanya dalam satu proses).
 async fn serve(mode: Mode) -> Result<(), String> {
-    let config = api::config::Config::from_env()?;
+    let config = api::config::Config::from_env_with(matches!(mode, Mode::Api | Mode::All))?;
     cache::keys::init_pepper(config.password_pepper.as_bytes());
     let pool = sqlx::postgres::PgPoolOptions::new()
         .max_connections(20)
@@ -166,13 +169,28 @@ async fn main() -> ExitCode {
     let cli = Cli::parse();
     let result = match cli.command {
         Some(Command::AdminCreate { email, name }) => admin_create(&email, &name).await,
+        Some(Command::LintRoutes) => {
+            let found = api::route_guard::lint_repo(env!("CARGO_MANIFEST_DIR"));
+            if found.is_empty() {
+                println!("route-guard-lint: OK");
+                Ok(())
+            } else {
+                Err(found
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("\n"))
+            }
+        }
         Some(Command::OpenApi) => {
             println!("{}", api::openapi::json());
             Ok(())
         }
         Some(Command::SettingsSet { key, value, by }) => settings_set(&key, &value, &by).await,
         None => {
-            tracing_subscriber::fmt().init();
+            tracing_subscriber::fmt()
+                .with_writer(api::redact::Redacting(std::io::stderr))
+                .init();
             serve(cli.mode).await
         }
     };

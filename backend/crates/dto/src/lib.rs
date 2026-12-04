@@ -114,3 +114,93 @@ pub struct Readiness {
     pub database: String,
     pub migrations: String,
 }
+
+/// Profil ringkas pada respons autentikasi.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct AuthUser {
+    pub id: uuid::Uuid,
+    /// `BUYER`, `SELLER`, atau `ADMIN`.
+    pub role: String,
+    pub full_name: String,
+    pub phone_e164: String,
+    pub status: String,
+}
+
+/// Sesi baru: access JWT 15 menit dan refresh token opak (FRD §6.3).
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct AuthSession {
+    pub access_token: String,
+    /// Detik; selalu 900.
+    pub access_expires_in: i64,
+    pub refresh_token: String,
+    pub user: AuthUser,
+}
+
+/// Respons permintaan OTP; identik untuk nomor yang ada dan tidak ada.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OtpRequested {
+    pub expires_in_sec: i64,
+    pub resend_after_sec: i64,
+}
+
+/// Login dari perangkat baru: OTP dikirim, ulangi login dengan `otp_code` (HTTP 202).
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OtpChallenge {
+    /// Selalu `true`.
+    pub otp_required: bool,
+    pub expires_in_sec: i64,
+    pub resend_after_sec: i64,
+}
+
+/// Sesi aktif (satu per perangkat); `id` dipakai di `DELETE /me/sessions/{id}`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct SessionItem {
+    pub id: uuid::Uuid,
+    /// `android` atau `web`.
+    pub platform: String,
+    pub app_pkg: String,
+    pub app_version: Option<String>,
+    pub first_seen_at: DateTime<Utc>,
+    pub last_seen_at: DateTime<Utc>,
+    /// Sesi yang sedang dipakai untuk permintaan ini.
+    pub current: bool,
+}
+
+/// Langkah 1 login admin.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct AdminLoginResult {
+    /// Token pendek untuk `POST /auth/admin/mfa/verify`.
+    pub mfa_token: String,
+    /// `true` pada login pertama: daftarkan `totp_secret` di aplikasi autentikator.
+    pub totp_enrollment_required: bool,
+    /// Rahasia TOTP base32 (hanya saat pendaftaran).
+    pub totp_secret: Option<String>,
+    pub otpauth_uri: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct AdminUserData {
+    pub id: uuid::Uuid,
+    pub email: String,
+    pub full_name: String,
+    /// `SUPER_ADMIN`, `OPS_ADMIN`, `DISPUTE_MEDIATOR`, atau `SUPPORT_VIEWER`.
+    pub admin_role: String,
+}
+
+/// Sesi admin; token sesi hanya ada di cookie `HttpOnly`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct AdminSessionData {
+    /// Kirim sebagai header `X-CSRF-Token` pada setiap mutasi.
+    pub csrf_token: String,
+    pub expires_at: DateTime<Utc>,
+    pub user: AdminUserData,
+    /// Kode pemulihan sekali pakai; hanya pada aktivasi TOTP pertama.
+    #[serde(default)]
+    pub recovery_codes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct SettingValue {
+    pub key: String,
+    pub value: serde_json::Value,
+}
