@@ -3,7 +3,7 @@ use cache::rate_limit::RateLimiter;
 use cache::redis::RedisCache;
 use domain::clock::SystemClock;
 use dto::PublicStats;
-use services::auth::AuthService;
+use services::auth::{AuthDeps, AuthService};
 use services::otp::{OtpConfig, OtpService};
 use services::settings::SettingsService;
 use services::tokens::TokenService;
@@ -57,14 +57,16 @@ impl Inner {
             TokenService::from_spec(&a.jwt_signing_keys, &a.jwt_current_kid, &a.jwt_issuer)
                 .expect("kunci JWT sudah divalidasi"),
         );
-        let auth = AuthService::new(
-            pool.clone(),
+        let auth = AuthService::new(AuthDeps {
+            pool: pool.clone(),
             otp,
             tokens,
             clock,
-            config.password_pepper.as_bytes().to_vec(),
-            a.tos_version.clone(),
-        );
+            settings: SettingsService::new(pool.clone(), redis.clone()),
+            redis: redis.clone(),
+            pepper: config.password_pepper.as_bytes().to_vec(),
+            tos_version: a.tos_version.clone(),
+        });
         Arc::new(Self {
             auth,
             settings: SettingsService::new(pool.clone(), redis.clone()),

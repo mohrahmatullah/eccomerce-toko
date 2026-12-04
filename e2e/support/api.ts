@@ -1,6 +1,6 @@
 import { APIRequestContext, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { createHmac, randomInt, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomInt, randomUUID } from 'node:crypto';
 import path from 'node:path';
 
 export const API = '/api/v1';
@@ -128,3 +128,27 @@ export async function requestRegisterOtp(
   const res = await request.post(`${API}/auth/buyer/otp/request`, { headers, data: { phone, purpose: 'REGISTER' } });
   return { res, headers };
 }
+
+export interface Registered {
+  phone: string;
+  headers: Record<string, string>;
+  access_token: string;
+  refresh_token: string;
+  user: { id: string; role: string; phone_e164: string };
+}
+
+/** Mendaftarkan pembeli baru lewat API (OTP tetap) dan mengembalikan sesi + header perangkat yang dipakai. */
+export async function registerBuyer(request: APIRequestContext, opts: { password?: string } = {}): Promise<Registered> {
+  const phone = uniqueLocalPhone();
+  const { headers } = await requestRegisterOtp(request, phone);
+  const res = await request.post(`${API}/auth/buyer/register`, {
+    headers,
+    data: { phone, otp_code: OTP_TEST_CODE, full_name: 'Pembeli Uji', password: opts.password ?? TEST_PASSWORD, accept_tos: true },
+  });
+  expect(res.status(), await res.text()).toBe(201);
+  const { data } = await res.json();
+  return { phone, headers, access_token: data.access_token, refresh_token: data.refresh_token, user: data.user };
+}
+
+export const sha256hex = (v: string): string => createHash('sha256').update(v).digest('hex');
+export const bearer = (token: string): Record<string, string> => ({ Authorization: `Bearer ${token}` });

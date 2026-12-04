@@ -142,3 +142,12 @@ pub struct OtpRequested {
     pub expires_in_sec: i64,
     pub resend_after_sec: i64,
 }
+
+/// Login dari perangkat baru: OTP dikirim, ulangi login dengan `otp_code` (HTTP 202).
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OtpChallenge {
+    /// Selalu `true`.
+    pub otp_required: bool,
+    pub expires_in_sec: i64,
+    pub resend_after_sec: i64,
+}

@@ -9,6 +9,124 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/auth/buyer/login": {
+      "post": {
+        "tags": [
+          "auth-buyer"
+        ],
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Sesi baru",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AuthSession"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Perangkat baru: OTP dikirim",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_OtpChallenge"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED (nomor/password salah)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACCOUNT_SUSPENDED, ACCOUNT_BLACKLISTED, ROLE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OTP_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "ACCOUNT_LOCKED, OTP_LOCKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/buyer/logout": {
+      "post": {
+        "tags": [
+          "auth-buyer"
+        ],
+        "operationId": "logout",
+        "responses": {
+          "204": {
+            "description": "Sesi perangkat ini dicabut"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "AUDIENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/buyer/otp/request": {
       "post": {
         "tags": [
@@ -48,6 +166,46 @@
           },
           "429": {
             "description": "RATE_LIMITED (cooldown atau batas per nomor/IP)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/buyer/refresh": {
+      "post": {
+        "tags": [
+          "auth-buyer"
+        ],
+        "operationId": "refresh",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Pasangan token baru",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AuthSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED atau TOKEN_REUSE_DETECTED",
             "content": {
               "application/json": {
                 "schema": {
@@ -137,6 +295,41 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "Profil sendiri",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AuthUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/api/v1/public/categories": {
@@ -460,6 +653,83 @@
           }
         }
       },
+      "Envelope_AuthUser": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Profil ringkas pada respons autentikasi.",
+            "required": [
+              "id",
+              "role",
+              "full_name",
+              "phone_e164",
+              "status"
+            ],
+            "properties": {
+              "full_name": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "phone_e164": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string",
+                "description": "`BUYER`, `SELLER`, atau `ADMIN`."
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_OtpChallenge": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Login dari perangkat baru: OTP dikirim, ulangi login dengan `otp_code` (HTTP 202).",
+            "required": [
+              "otp_required",
+              "expires_in_sec",
+              "resend_after_sec"
+            ],
+            "properties": {
+              "expires_in_sec": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "otp_required": {
+                "type": "boolean",
+                "description": "Selalu `true`."
+              },
+              "resend_after_sec": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
       "Envelope_OtpRequested": {
         "type": "object",
         "required": [
@@ -712,6 +982,29 @@
           }
         }
       },
+      "LoginBody": {
+        "type": "object",
+        "required": [
+          "phone",
+          "password"
+        ],
+        "properties": {
+          "otp_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Wajib pada perangkat baru setelah respons 202."
+          },
+          "password": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "Meta": {
         "type": "object",
         "required": [
@@ -763,6 +1056,29 @@
           "DISPUTED",
           "REFUNDED"
         ]
+      },
+      "OtpChallenge": {
+        "type": "object",
+        "description": "Login dari perangkat baru: OTP dikirim, ulangi login dengan `otp_code` (HTTP 202).",
+        "required": [
+          "otp_required",
+          "expires_in_sec",
+          "resend_after_sec"
+        ],
+        "properties": {
+          "expires_in_sec": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "otp_required": {
+            "type": "boolean",
+            "description": "Selalu `true`."
+          },
+          "resend_after_sec": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "OtpPurposeBody": {
         "type": "string",
@@ -864,6 +1180,18 @@
             "type": "string"
           }
         }
+      },
+      "RefreshBody": {
+        "type": "object",
+        "required": [
+          "refresh_token"
+        ],
+        "properties": {
+          "refresh_token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "RegisterBuyerBody": {
         "type": "object",

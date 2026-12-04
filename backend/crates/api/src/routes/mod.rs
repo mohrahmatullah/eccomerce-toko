@@ -1,4 +1,5 @@
 pub mod auth_buyer;
+pub mod me;
 pub mod ops;
 pub mod public;
 pub mod testing;

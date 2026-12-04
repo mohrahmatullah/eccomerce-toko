@@ -2,14 +2,16 @@
 
 use super::ok;
 use crate::error::{AppError, ErrorKind};
-use crate::extract::{sanitize_text, ClientMeta, Validate, ValidatedJson};
+use crate::extract::{sanitize_text, Authenticated, ClientMeta, Validate, ValidatedJson};
 use crate::state::AppState;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use dto::{AuthSession, AuthUser, Envelope, OtpRequested};
+use dto::{AuthSession, AuthUser, Envelope, OtpChallenge, OtpRequested};
 use serde::Deserialize;
-use services::auth::{normalize_phone, AuthError, RegisterBuyer, Session};
+use services::auth::{
+    normalize_phone, AuthError, LoginInput, LoginOutcome, RegisterBuyer, Role, Session,
+};
 use services::otp::OtpError;
 use services::password::{check_policy, PolicyError};
 use services::tokens::Audience;
@@ -112,6 +114,32 @@ impl From<AuthError> for AppError {
                 AppError::new(ErrorKind::ACCOUNT_BLACKLISTED).with_message("Akun diblokir.")
             }
             AuthError::AlreadyExists => AppError::new(ErrorKind::ALREADY_EXISTS),
+            AuthError::Unauthenticated => AppError::unauthenticated(),
+            AuthError::TokenExpired => AppError::new(ErrorKind::TOKEN_EXPIRED),
+            AuthError::ReuseDetected => AppError::new(ErrorKind::TOKEN_REUSE_DETECTED)
+                .with_message("Sesi tidak valid. Silakan masuk kembali."),
+            AuthError::InvalidCredentials => {
+                AppError::new(ErrorKind::UNAUTHENTICATED).with_message("Nomor atau password salah.")
+            }
+            AuthError::Locked { retry_after_secs } => AppError::new(ErrorKind::ACCOUNT_LOCKED)
+                .with_message("Akun dikunci sementara. Coba lagi 15 menit.")
+                .retry_after(retry_after_secs),
+            AuthError::Suspended { reason, until } => {
+                let mut e =
+                    AppError::new(ErrorKind::ACCOUNT_SUSPENDED).with_message("Akun ditangguhkan.");
+                if let Some(r) = reason {
+                    e = e.with_detail("status_reason", &r);
+                }
+                if let Some(u) = until {
+                    e = e.with_detail("status_until", &u.to_rfc3339());
+                }
+                e
+            }
+            AuthError::RoleMismatch { expected } => AppError::new(ErrorKind::ROLE_MISMATCH)
+                .with_message(match expected {
+                    Role::Buyer => "Akun ini bukan akun pembeli.",
+                    Role::Seller => "Akun ini bukan akun penjual.",
+                }),
             AuthError::Otp(o) => o.into(),
             AuthError::Internal(m) => AppError::internal(m),
         }
@@ -186,4 +214,132 @@ pub async fn register(
         )
         .await?;
     Ok((StatusCode::CREATED, ok(session_dto(session))))
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LoginBody {
+    pub phone: String,
+    pub password: String,
+    /// Wajib pada perangkat baru setelah respons 202.
+    pub otp_code: Option<String>,
+}
+
+impl Validate for LoginBody {
+    fn validate(&mut self) -> Vec<(&'static str, &'static str)> {
+        let mut problems = vec![];
+        match normalize_phone(&self.phone) {
+            Some(p) => self.phone = p,
+            None => problems.push(("phone", "INVALID_PHONE")),
+        }
+        if self.password.is_empty() || self.password.len() > 512 {
+            problems.push(("password", "INVALID_LENGTH"));
+        }
+        if let Some(c) = &self.otp_code {
+            if c.len() != 6 || !c.bytes().all(|b| b.is_ascii_digit()) {
+                problems.push(("otp_code", "INVALID_CODE"));
+            }
+        }
+        problems
+    }
+}
+
+#[utoipa::path(
+    post, path = "/api/v1/auth/buyer/login", tag = "auth-buyer",
+    request_body = LoginBody,
+    responses(
+        (status = 200, description = "Sesi baru", body = Envelope<AuthSession>),
+        (status = 202, description = "Perangkat baru: OTP dikirim", body = Envelope<OtpChallenge>),
+        (status = 401, description = "UNAUTHENTICATED (nomor/password salah)", body = dto::ApiError),
+        (status = 403, description = "ACCOUNT_SUSPENDED, ACCOUNT_BLACKLISTED, ROLE_MISMATCH", body = dto::ApiError),
+        (status = 422, description = "OTP_INVALID", body = dto::ApiError),
+        (status = 423, description = "ACCOUNT_LOCKED, OTP_LOCKED", body = dto::ApiError)
+    )
+)]
+pub async fn login(
+    State(state): State<AppState>,
+    meta: ClientMeta,
+    ValidatedJson(body): ValidatedJson<LoginBody>,
+) -> Result<axum::response::Response, AppError> {
+    let ctx = meta.into_ctx(Audience::Buyer)?;
+    let outcome = state
+        .auth
+        .login(
+            Role::Buyer,
+            Audience::Buyer,
+            LoginInput {
+                phone: body.phone,
+                password: body.password,
+                otp_code: body.otp_code,
+            },
+            &ctx,
+        )
+        .await?;
+    Ok(match outcome {
+        LoginOutcome::Session(s) => ok(session_dto(s)).into_response(),
+        LoginOutcome::OtpRequired(i) => (
+            StatusCode::ACCEPTED,
+            ok(OtpChallenge {
+                otp_required: true,
+                expires_in_sec: i.expires_in_secs,
+                resend_after_sec: i.resend_after_secs,
+            }),
+        )
+            .into_response(),
+    })
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RefreshBody {
+    pub refresh_token: String,
+}
+
+impl Validate for RefreshBody {
+    fn validate(&mut self) -> Vec<(&'static str, &'static str)> {
+        if self.refresh_token.is_empty() || self.refresh_token.len() > 128 {
+            vec![("refresh_token", "INVALID_LENGTH")]
+        } else {
+            vec![]
+        }
+    }
+}
+
+#[utoipa::path(
+    post, path = "/api/v1/auth/buyer/refresh", tag = "auth-buyer",
+    request_body = RefreshBody,
+    responses(
+        (status = 200, description = "Pasangan token baru", body = Envelope<AuthSession>),
+        (status = 401, description = "UNAUTHENTICATED atau TOKEN_REUSE_DETECTED", body = dto::ApiError)
+    )
+)]
+pub async fn refresh(
+    State(state): State<AppState>,
+    meta: ClientMeta,
+    ValidatedJson(body): ValidatedJson<RefreshBody>,
+) -> Result<impl IntoResponse, AppError> {
+    let ctx = meta.into_ctx(Audience::Buyer)?;
+    let session = state
+        .auth
+        .refresh(Audience::Buyer, &body.refresh_token, &ctx)
+        .await?;
+    Ok(ok(session_dto(session)))
+}
+
+#[utoipa::path(
+    post, path = "/api/v1/auth/buyer/logout", tag = "auth-buyer",
+    responses(
+        (status = 204, description = "Sesi perangkat ini dicabut"),
+        (status = 401, description = "UNAUTHENTICATED", body = dto::ApiError),
+        (status = 403, description = "AUDIENCE_MISMATCH", body = dto::ApiError)
+    ),
+    security(("bearer" = []))
+)]
+pub async fn logout(
+    State(state): State<AppState>,
+    auth: Authenticated,
+) -> Result<impl IntoResponse, AppError> {
+    auth.require_audience(Audience::Buyer)?;
+    state.auth.logout(&auth.0).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

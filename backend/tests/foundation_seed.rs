@@ -44,6 +44,11 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         ("seller_offline_after_min", json!(120)),
         ("auto_close_after_missed_orders", json!(2)),
         ("delivery_failed_min_wait_min", json!(15)),
+        // auth-rbac-isolation 2.2 (migrasi 0010) [DERIVED]
+        ("login_max_failures", json!(5)),
+        ("login_fail_window_sec", json!(900)),
+        ("login_lock_base_sec", json!(900)),
+        ("login_lock_max_sec", json!(86400)),
     ]
 }
 

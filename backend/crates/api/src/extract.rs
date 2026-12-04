@@ -194,3 +194,49 @@ impl ClientMeta {
         })
     }
 }
+
+/// Pemanggil terautentikasi (access token sah, `app_pkg` = `X-App-Id`, belum dicabut). Role/audience
+/// diperiksa pemanggil lewat `require_audience`; extractor per role (`AuthBuyer`, ...) dibangun di atasnya.
+#[derive(Debug, Clone)]
+pub struct Authenticated(pub services::tokens::Claims);
+
+impl FromRequestParts<AppState> for Authenticated {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let text = |name: &str| {
+            parts
+                .headers
+                .get(name)
+                .and_then(|v| v.to_str().ok())
+                .map(str::trim)
+        };
+        let token = text("authorization")
+            .and_then(|v| v.strip_prefix("Bearer "))
+            .filter(|t| !t.is_empty())
+            .ok_or_else(AppError::unauthenticated)?;
+        let app_pkg = text("x-app-id")
+            .filter(|v| !v.is_empty())
+            .ok_or_else(AppError::unauthenticated)?;
+        let claims = state.auth.authenticate(token, app_pkg).await?;
+        Ok(Self(claims))
+    }
+}
+
+impl Authenticated {
+    /// Token dari aplikasi lain (`aud` berbeda) -> `403 AUDIENCE_MISMATCH`.
+    pub fn require_audience(&self, expected: Audience) -> Result<(), AppError> {
+        if self.0.aud == expected.as_str() {
+            Ok(())
+        } else {
+            Err(AppError::new(ErrorKind::AUDIENCE_MISMATCH))
+        }
+    }
+
+    pub fn user_id(&self) -> uuid::Uuid {
+        uuid::Uuid::parse_str(&self.0.sub).unwrap_or_default()
+    }
+}
