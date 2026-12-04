@@ -9,6 +9,263 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/admin/settings/{key}": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "put_setting",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Key setting",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Setting diubah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SettingValue"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR (di luar rentang)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED (termasuk butuh re-auth)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE atau CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND (key tidak dikenal)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/admin/login": {
+      "post": {
+        "tags": [
+          "auth-admin"
+        ],
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "mfa_token; rahasia TOTP pada login pertama",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AdminLoginResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "ACCOUNT_LOCKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/admin/logout": {
+      "post": {
+        "tags": [
+          "auth-admin"
+        ],
+        "operationId": "logout",
+        "responses": {
+          "204": {
+            "description": "Sesi dicabut; cookie dihapus"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/admin/mfa/verify": {
+      "post": {
+        "tags": [
+          "auth-admin"
+        ],
+        "operationId": "mfa_verify",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaVerifyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Sesi admin; cookie HttpOnly terpasang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AdminSessionData"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: Kode verifikasi salah.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "ACCOUNT_LOCKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/admin/reauth": {
+      "post": {
+        "tags": [
+          "auth-admin"
+        ],
+        "operationId": "reauth",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReauthBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Jendela aksi sensitif dibuka"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/buyer/login": {
       "post": {
         "tags": [
@@ -1180,6 +1437,107 @@
   },
   "components": {
     "schemas": {
+      "AdminLoginBody": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminLoginResult": {
+        "type": "object",
+        "description": "Langkah 1 login admin.",
+        "required": [
+          "mfa_token",
+          "totp_enrollment_required"
+        ],
+        "properties": {
+          "mfa_token": {
+            "type": "string",
+            "description": "Token pendek untuk `POST /auth/admin/mfa/verify`."
+          },
+          "otpauth_uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "totp_enrollment_required": {
+            "type": "boolean",
+            "description": "`true` pada login pertama: daftarkan `totp_secret` di aplikasi autentikator."
+          },
+          "totp_secret": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Rahasia TOTP base32 (hanya saat pendaftaran)."
+          }
+        }
+      },
+      "AdminSessionData": {
+        "type": "object",
+        "description": "Sesi admin; token sesi hanya ada di cookie `HttpOnly`.",
+        "required": [
+          "csrf_token",
+          "expires_at",
+          "user"
+        ],
+        "properties": {
+          "csrf_token": {
+            "type": "string",
+            "description": "Kirim sebagai header `X-CSRF-Token` pada setiap mutasi."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recovery_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Kode pemulihan sekali pakai; hanya pada aktivasi TOTP pertama."
+          },
+          "user": {
+            "$ref": "#/components/schemas/AdminUserData"
+          }
+        }
+      },
+      "AdminUserData": {
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "full_name",
+          "admin_role"
+        ],
+        "properties": {
+          "admin_role": {
+            "type": "string",
+            "description": "`SUPER_ADMIN`, `OPS_ADMIN`, `DISPUTE_MEDIATOR`, atau `SUPPORT_VIEWER`."
+          },
+          "email": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "ApiError": {
         "type": "object",
         "description": "Envelope galat `{error, meta}`.",
@@ -1345,6 +1703,90 @@
           }
         },
         "additionalProperties": false
+      },
+      "Envelope_AdminLoginResult": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Langkah 1 login admin.",
+            "required": [
+              "mfa_token",
+              "totp_enrollment_required"
+            ],
+            "properties": {
+              "mfa_token": {
+                "type": "string",
+                "description": "Token pendek untuk `POST /auth/admin/mfa/verify`."
+              },
+              "otpauth_uri": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "totp_enrollment_required": {
+                "type": "boolean",
+                "description": "`true` pada login pertama: daftarkan `totp_secret` di aplikasi autentikator."
+              },
+              "totp_secret": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Rahasia TOTP base32 (hanya saat pendaftaran)."
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_AdminSessionData": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Sesi admin; token sesi hanya ada di cookie `HttpOnly`.",
+            "required": [
+              "csrf_token",
+              "expires_at",
+              "user"
+            ],
+            "properties": {
+              "csrf_token": {
+                "type": "string",
+                "description": "Kirim sebagai header `X-CSRF-Token` pada setiap mutasi."
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "recovery_codes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Kode pemulihan sekali pakai; hanya pada aktivasi TOTP pertama."
+              },
+              "user": {
+                "$ref": "#/components/schemas/AdminUserData"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
       },
       "Envelope_AuthSession": {
         "type": "object",
@@ -1586,6 +2028,31 @@
           }
         }
       },
+      "Envelope_SettingValue": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "key",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "value": {}
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
       "Envelope_Vec_CategoryNode": {
         "type": "object",
         "required": [
@@ -1812,6 +2279,32 @@
           }
         }
       },
+      "MfaVerifyBody": {
+        "type": "object",
+        "required": [
+          "mfa_token"
+        ],
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "6 digit TOTP."
+          },
+          "mfa_token": {
+            "type": "string"
+          },
+          "recovery_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kode pemulihan sekali pakai (alternatif `code`)."
+          }
+        },
+        "additionalProperties": false
+      },
       "MinAppVersion": {
         "type": "object",
         "required": [
@@ -1983,6 +2476,18 @@
           }
         }
       },
+      "ReauthBody": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "RefreshBody": {
         "type": "object",
         "required": [
@@ -2088,6 +2593,31 @@
             "type": "string",
             "description": "`android` atau `web`."
           }
+        }
+      },
+      "SettingBody": {
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "description": "Nilai JSON sesuai skema key (angka, boolean, enum, daftar)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SettingValue": {
+        "type": "object",
+        "required": [
+          "key",
+          "value"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {}
         }
       }
     }

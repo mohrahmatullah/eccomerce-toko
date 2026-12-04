@@ -38,7 +38,7 @@ const fn at_least(min: i64) -> Rule {
 }
 
 /// Semua key yang disemai `9000_seed.sql` (34 + 4 login [DERIVED]) beserta aturannya.
-const RULES: [(&str, Rule); 39] = [
+const RULES: [(&str, Rule); 42] = [
     ("radius_global_min_m", int(200, 2000)),
     ("radius_global_max_m", int(2000, 25000)),
     ("buyer_radius_options_m", Rule::IntList),
@@ -83,13 +83,17 @@ const RULES: [(&str, Rule); 39] = [
     ("login_lock_max_sec", int(900, 604_800)),
     // auth-rbac-isolation 2.8 [DERIVED]
     ("device_max_buyer_accounts", int(1, 10)),
+    // auth-rbac-isolation 3.1-3.2 [DERIVED]
+    ("admin_session_ttl_hours", int(1, 24)),
+    ("admin_reauth_window_sec", int(60, 3_600)),
+    ("admin_mfa_token_ttl_sec", int(60, 900)),
 ];
 
 /// Daftar key (untuk tes kesesuaian dengan seed).
-pub const KEYS: [&str; 39] = {
-    let mut out = [""; 39];
+pub const KEYS: [&str; 42] = {
+    let mut out = [""; 42];
     let mut i = 0;
-    while i < 39 {
+    while i < 42 {
         out[i] = RULES[i].0;
         i += 1;
     }

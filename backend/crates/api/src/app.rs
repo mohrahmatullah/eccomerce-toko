@@ -4,7 +4,7 @@
 
 use crate::config::Config;
 use crate::middleware::{app_version, maintenance, misc, request_id};
-use crate::routes::{self, auth_buyer, auth_seller, me, ops, public, testing};
+use crate::routes::{self, auth_admin, auth_buyer, auth_seller, me, ops, public, testing};
 use crate::state::AppState;
 use axum::http::{header, HeaderName, HeaderValue, Method};
 use axum::middleware::{from_fn, from_fn_with_state};
@@ -69,6 +69,11 @@ pub fn router(state: AppState) -> Router {
             "/auth/seller/password/reset",
             post(auth_seller::reset_password),
         )
+        .route("/auth/admin/login", post(auth_admin::login))
+        .route("/auth/admin/mfa/verify", post(auth_admin::mfa_verify))
+        .route("/auth/admin/logout", post(auth_admin::logout))
+        .route("/auth/admin/reauth", post(auth_admin::reauth))
+        .route("/admin/settings/{key}", put(auth_admin::put_setting))
         .route("/me", get(me::me).delete(me::delete_me))
         .route("/me/password", put(me::change_password))
         .route("/me/phone", put(me::change_phone))

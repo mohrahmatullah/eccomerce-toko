@@ -122,6 +122,15 @@ impl From<AuthError> for AppError {
                     .with_message(format!("Perangkat ini sudah dipakai oleh {limit} akun."))
             }
             AuthError::PhoneNotVerified => AppError::new(ErrorKind::PHONE_NOT_VERIFIED),
+            AuthError::InvalidMfaCode => {
+                AppError::new(ErrorKind::UNAUTHENTICATED).with_message("Kode verifikasi salah.")
+            }
+            AuthError::ReauthRequired => AppError::new(ErrorKind::UNAUTHENTICATED)
+                .with_message("Autentikasi ulang diperlukan."),
+            AuthError::ForbiddenRole => {
+                AppError::new(ErrorKind::FORBIDDEN_ROLE).with_message("Anda tidak memiliki akses.")
+            }
+            AuthError::CsrfInvalid => AppError::new(ErrorKind::CSRF_INVALID),
             AuthError::NotFound => AppError::not_found(),
             AuthError::HasActiveOrders => AppError::new(ErrorKind::INVALID_STATE_TRANSITION)
                 .with_message(

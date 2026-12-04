@@ -4,6 +4,7 @@ use cache::redis::RedisCache;
 use domain::clock::SystemClock;
 use dto::PublicStats;
 use services::auth::{AuthDeps, AuthService};
+use services::crypto::Keyring;
 use services::otp::{OtpConfig, OtpService};
 use services::settings::SettingsService;
 use services::tokens::TokenService;
@@ -64,6 +65,9 @@ impl Inner {
             clock,
             settings: SettingsService::new(pool.clone(), redis.clone()),
             redis: redis.clone(),
+            keyring: Arc::new(
+                Keyring::from_spec(&a.kek_keys, &a.kek_current).expect("KEK sudah divalidasi"),
+            ),
             pepper: config.password_pepper.as_bytes().to_vec(),
             tos_version: a.tos_version.clone(),
         });

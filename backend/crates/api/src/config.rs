@@ -37,6 +37,10 @@ pub struct AuthSettings {
     pub jwt_issuer: String,
     /// [DERIVED] versi ToS/Privasi yang disimpan saat registrasi (`TOS_VERSION`).
     pub tos_version: String,
+    /// `KEK_KEYS`: `versi:base64(32 byte),...` (enkripsi kolom sensitif, mis. rahasia TOTP).
+    pub kek_keys: String,
+    /// `KEK_CURRENT`: versi kunci yang dipakai mengenkripsi.
+    pub kek_current: String,
 }
 
 impl AuthSettings {
@@ -52,6 +56,7 @@ impl AuthSettings {
             &self.jwt_current_kid,
             &self.jwt_issuer,
         )?;
+        services::crypto::Keyring::from_spec(&self.kek_keys, &self.kek_current)?;
         Ok(())
     }
 
@@ -65,6 +70,8 @@ impl AuthSettings {
             jwt_current_kid: String::new(),
             jwt_issuer: String::new(),
             tos_version: String::new(),
+            kek_keys: String::new(),
+            kek_current: String::new(),
         }
     }
 
@@ -81,6 +88,11 @@ impl AuthSettings {
             jwt_current_kid: "k1".into(),
             jwt_issuer: "daridanke-test".into(),
             tos_version: "test-1".into(),
+            kek_keys: format!(
+                "1:{}",
+                base64::Engine::encode(&base64::engine::general_purpose::STANDARD, [9u8; 32])
+            ),
+            kek_current: "1".into(),
         }
     }
 }
@@ -139,6 +151,9 @@ impl Config {
                         .ok_or("variabel lingkungan JWT_CURRENT_KID wajib diisi")?,
                     jwt_issuer: var("JWT_ISSUER").unwrap_or_else(|| "daridanke".into()),
                     tos_version: var("TOS_VERSION").unwrap_or_else(|| "2026-12-01".into()),
+                    kek_keys: var("KEK_KEYS").ok_or("variabel lingkungan KEK_KEYS wajib diisi")?,
+                    kek_current: var("KEK_CURRENT")
+                        .ok_or("variabel lingkungan KEK_CURRENT wajib diisi")?,
                 }
             } else {
                 AuthSettings::unused()

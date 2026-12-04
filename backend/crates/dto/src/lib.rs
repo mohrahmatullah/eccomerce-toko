@@ -165,3 +165,42 @@ pub struct SessionItem {
     /// Sesi yang sedang dipakai untuk permintaan ini.
     pub current: bool,
 }
+
+/// Langkah 1 login admin.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct AdminLoginResult {
+    /// Token pendek untuk `POST /auth/admin/mfa/verify`.
+    pub mfa_token: String,
+    /// `true` pada login pertama: daftarkan `totp_secret` di aplikasi autentikator.
+    pub totp_enrollment_required: bool,
+    /// Rahasia TOTP base32 (hanya saat pendaftaran).
+    pub totp_secret: Option<String>,
+    pub otpauth_uri: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct AdminUserData {
+    pub id: uuid::Uuid,
+    pub email: String,
+    pub full_name: String,
+    /// `SUPER_ADMIN`, `OPS_ADMIN`, `DISPUTE_MEDIATOR`, atau `SUPPORT_VIEWER`.
+    pub admin_role: String,
+}
+
+/// Sesi admin; token sesi hanya ada di cookie `HttpOnly`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct AdminSessionData {
+    /// Kirim sebagai header `X-CSRF-Token` pada setiap mutasi.
+    pub csrf_token: String,
+    pub expires_at: DateTime<Utc>,
+    pub user: AdminUserData,
+    /// Kode pemulihan sekali pakai; hanya pada aktivasi TOTP pertama.
+    #[serde(default)]
+    pub recovery_codes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct SettingValue {
+    pub key: String,
+    pub value: serde_json::Value,
+}

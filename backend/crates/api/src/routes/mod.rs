@@ -1,3 +1,4 @@
+pub mod auth_admin;
 pub mod auth_buyer;
 pub mod auth_common;
 pub mod auth_seller;

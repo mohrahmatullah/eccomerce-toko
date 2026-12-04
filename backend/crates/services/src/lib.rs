@@ -6,3 +6,4 @@ pub mod otp;
 pub mod password;
 pub mod settings;
 pub mod tokens;
+pub mod totp;

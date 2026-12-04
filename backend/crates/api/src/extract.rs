@@ -279,3 +279,98 @@ impl FromRequestParts<AppState> for VerifiedPhone {
         Ok(Self(auth))
     }
 }
+
+const ADMIN_COOKIE: &str = "ddk_admin";
+pub const CSRF_COOKIE: &str = "ddk_csrf";
+pub const ADMIN_COOKIE_NAME: &str = ADMIN_COOKIE;
+
+fn cookie_value<'a>(parts: &'a Parts, name: &str) -> Option<&'a str> {
+    parts
+        .headers
+        .get_all(axum::http::header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .filter_map(|kv| kv.trim().split_once('='))
+        .find(|(k, _)| *k == name)
+        .map(|(_, v)| v)
+        .filter(|v| !v.is_empty())
+}
+
+/// Admin terautentikasi lewat cookie sesi `HttpOnly`. Metode yang mengubah state wajib membawa
+/// `X-CSRF-Token` yang cocok (`403 CSRF_INVALID`). Izin diperiksa pemanggil lewat `require`.
+#[derive(Debug, Clone)]
+pub struct AuthAdmin(pub services::auth::AdminCtx);
+
+impl FromRequestParts<AppState> for AuthAdmin {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let token = cookie_value(parts, ADMIN_COOKIE).ok_or_else(AppError::unauthenticated)?;
+        // Defense in depth (L4): header klien harus identitas web admin.
+        let app = parts.headers.get("x-app-id").and_then(|v| v.to_str().ok());
+        if app != Some("web-admin") {
+            return Err(AppError::unauthenticated());
+        }
+        let ctx = state.auth.admin_authenticate(token).await?;
+        let safe = matches!(
+            parts.method,
+            axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
+        );
+        if !safe {
+            use subtle::ConstantTimeEq;
+            let sent = parts
+                .headers
+                .get("x-csrf-token")
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("");
+            if !bool::from(sent.as_bytes().ct_eq(ctx.csrf_token.as_bytes())) {
+                return Err(AppError::new(ErrorKind::CSRF_INVALID));
+            }
+        }
+        Ok(Self(ctx))
+    }
+}
+
+impl AuthAdmin {
+    /// Izin menurut matriks FRD §2.2; peran tidak cukup -> `403 FORBIDDEN_ROLE`.
+    pub fn require(&self, perm: domain::permissions::Permission) -> Result<(), AppError> {
+        if self.0.can(perm) {
+            Ok(())
+        } else {
+            Err(AppError::new(ErrorKind::FORBIDDEN_ROLE).with_message("Anda tidak memiliki akses."))
+        }
+    }
+}
+
+/// Pemanggil `GET /me`: token Bearer (pembeli/penjual) atau cookie sesi admin.
+#[derive(Debug, Clone)]
+pub enum AnyAuth {
+    Token(Authenticated),
+    Admin(AuthAdmin),
+}
+
+impl FromRequestParts<AppState> for AnyAuth {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        if parts
+            .headers
+            .contains_key(axum::http::header::AUTHORIZATION)
+        {
+            Ok(Self::Token(
+                Authenticated::from_request_parts(parts, state).await?,
+            ))
+        } else {
+            Ok(Self::Admin(
+                AuthAdmin::from_request_parts(parts, state).await?,
+            ))
+        }
+    }
+}

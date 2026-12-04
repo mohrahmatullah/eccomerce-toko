@@ -1,5 +1,9 @@
 //! Registrasi dan sesi akun (change auth-rbac-isolation, tugas 2.x). Tugas 2.1: registrasi pembeli.
 
+mod admin;
+pub use admin::{AdminCtx, AdminLoginOutcome, AdminSession, AdminUser, EnrollInfo};
+
+use crate::crypto::Keyring;
 use crate::otp::{OtpError, OtpIssued, OtpPurpose, OtpService};
 use crate::password::{hash_password, verify_password};
 use crate::settings::SettingsService;
@@ -67,6 +71,14 @@ pub enum AuthError {
     WrongCurrentPassword,
     /// Nomor baru sama dengan nomor sekarang.
     SamePhone,
+    /// Kode TOTP/pemulihan salah.
+    InvalidMfaCode,
+    /// Aksi sensitif butuh autentikasi ulang.
+    ReauthRequired,
+    /// Peran admin tidak punya izin.
+    ForbiddenRole,
+    /// Token CSRF hilang atau salah.
+    CsrfInvalid,
     /// Perangkat sudah dipakai oleh `limit` akun pembeli.
     DeviceAccountLimit {
         limit: i64,
@@ -226,6 +238,7 @@ pub struct AuthDeps {
     pub clock: Arc<dyn Clock>,
     pub settings: SettingsService,
     pub redis: Option<RedisCache>,
+    pub keyring: Arc<Keyring>,
     pub pepper: Vec<u8>,
     pub tos_version: String,
 }
@@ -237,6 +250,7 @@ pub struct AuthService {
     clock: Arc<dyn Clock>,
     settings: SettingsService,
     redis: Option<RedisCache>,
+    keyring: Arc<Keyring>,
     pepper: Vec<u8>,
     /// Hash palsu agar login nomor tak dikenal memakan waktu yang sama dengan nomor dikenal.
     dummy_hash: String,
@@ -253,6 +267,7 @@ impl AuthService {
             clock: d.clock,
             settings: d.settings,
             redis: d.redis,
+            keyring: d.keyring,
             pepper: d.pepper,
             dummy_hash,
             tos_version: d.tos_version,

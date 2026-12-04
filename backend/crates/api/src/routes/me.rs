@@ -3,7 +3,7 @@
 use super::ok;
 use crate::error::AppError;
 use crate::error::ErrorKind;
-use crate::extract::{Authenticated, ClientMeta, Validate, ValidatedJson};
+use crate::extract::{AnyAuth, Authenticated, ClientMeta, Validate, ValidatedJson};
 use crate::routes::auth_common::password_problem;
 use crate::state::AppState;
 use axum::extract::Path;
@@ -26,10 +26,21 @@ use utoipa::ToSchema;
 )]
 pub async fn me(
     State(state): State<AppState>,
-    auth: Authenticated,
+    auth: AnyAuth,
 ) -> Result<impl IntoResponse, AppError> {
-    let u = state.auth.me(auth.user_id()).await?;
-    Ok(ok(user_dto(u)))
+    match auth {
+        AnyAuth::Token(a) => Ok(ok(user_dto(state.auth.me(a.user_id()).await?))),
+        AnyAuth::Admin(a) => {
+            let u = state.auth.admin_me(&a.0).await?;
+            Ok(ok(AuthUser {
+                id: u.id,
+                role: "ADMIN".into(),
+                full_name: u.full_name,
+                phone_e164: String::new(),
+                status: "ACTIVE".into(),
+            }))
+        }
+    }
 }
 
 fn user_dto(u: services::auth::UserView) -> AuthUser {

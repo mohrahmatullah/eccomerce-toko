@@ -1,6 +1,6 @@
 import { APIRequestContext, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { createHash, createHmac, randomInt, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import path from 'node:path';
 
 export const API = '/api/v1';
@@ -209,4 +209,93 @@ export async function registerSeller(
 /** Payload JWT (tanpa verifikasi; hanya untuk memeriksa klaim di tes). */
 export function jwtClaims(token: string): Record<string, string | number> {
   return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+}
+
+// ---------------------------------------------------------------- admin (cookie + TOTP + CSRF)
+export const ADMIN_PASSWORD = 'kata-sandi-e2e-1';
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function base32Decode(s: string): Buffer {
+  let bits = 0;
+  let value = 0;
+  const out: number[] = [];
+  for (const c of s.replace(/=+$/, '')) {
+    value = (value << 5) | B32.indexOf(c);
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(out);
+}
+
+/** Kode TOTP RFC 6238 (SHA-1, 6 digit, 30 dtk) untuk `offsetSteps` langkah dari sekarang. */
+export function totp(secretB32: string, offsetSteps = 0): string {
+  const counter = Math.floor(Date.now() / 1000 / 30) + offsetSteps;
+  const buf = Buffer.alloc(8);
+  buf.writeBigUInt64BE(BigInt(counter));
+  const h = createHmac('sha1', base32Decode(secretB32)).update(buf).digest();
+  const off = h[h.length - 1] & 0x0f;
+  const bin = ((h[off] & 0x7f) << 24) | (h[off + 1] << 16) | (h[off + 2] << 8) | h[off + 3];
+  return String(bin % 1_000_000).padStart(6, '0');
+}
+
+export const adminHeaders = (extra: Record<string, string> = {}): Record<string, string> => ({
+  ...clientHeaders({ app: 'web-admin' }),
+  ...extra,
+});
+
+export interface AdminAccount {
+  id: string;
+  email: string;
+  password: string;
+  secret: string;
+  recoveryCodes: string[];
+  /** Header siap pakai: cookie sesi + CSRF + X-App-Id web-admin. */
+  session: Record<string, string>;
+  csrf: string;
+}
+
+export function cookiesFrom(res: { headersArray(): Array<{ name: string; value: string }> }): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const h of res.headersArray()) {
+    if (h.name.toLowerCase() !== 'set-cookie') continue;
+    const [kv] = h.value.split(';');
+    const i = kv.indexOf('=');
+    out[kv.slice(0, i)] = kv.slice(i + 1);
+  }
+  return out;
+}
+
+/** Membuat admin unik lewat CLI, mendaftarkan TOTP pada login pertama, dan mengembalikan sesi aktif. */
+export async function makeAdmin(
+  request: APIRequestContext,
+  role: 'SUPER_ADMIN' | 'OPS_ADMIN' | 'DISPUTE_MEDIATOR' | 'SUPPORT_VIEWER' = 'SUPER_ADMIN',
+): Promise<AdminAccount> {
+  const email = `admin-${randomBytes(6).toString('hex')}@example.test`;
+  cli(['admin:create', '--email', email]);
+  if (role !== 'SUPER_ADMIN') sql(`UPDATE users SET admin_role='${role}' WHERE email='${email}'`);
+  const id = sql(`SELECT id FROM users WHERE email='${email}'`);
+  const headers = adminHeaders();
+  const login = await request.post(`${API}/auth/admin/login`, { headers, data: { email, password: ADMIN_PASSWORD } });
+  expect(login.status(), await login.text()).toBe(200);
+  const l = (await login.json()).data;
+  expect(l.totp_enrollment_required).toBe(true);
+  const verify = await request.post(`${API}/auth/admin/mfa/verify`, {
+    headers,
+    data: { mfa_token: l.mfa_token, code: totp(l.totp_secret) },
+  });
+  expect(verify.status(), await verify.text()).toBe(200);
+  const body = (await verify.json()).data;
+  const c = cookiesFrom(verify);
+  return {
+    id,
+    email,
+    password: ADMIN_PASSWORD,
+    secret: l.totp_secret,
+    recoveryCodes: body.recovery_codes,
+    csrf: body.csrf_token,
+    session: { ...headers, Cookie: `ddk_admin=${c.ddk_admin}; ddk_csrf=${c.ddk_csrf}`, 'X-CSRF-Token': body.csrf_token },
+  };
 }

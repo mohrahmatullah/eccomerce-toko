@@ -118,6 +118,8 @@ fn auth_secrets_are_required_for_http_and_test_code_rejected_in_prod() {
             "k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
         ),
         ("JWT_CURRENT_KID", "k1"),
+        ("KEK_KEYS", "1:BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU="),
+        ("KEK_CURRENT", "1"),
     ]);
     let out = run(&["--mode", "api"], &env);
     assert!(!out.status.success());

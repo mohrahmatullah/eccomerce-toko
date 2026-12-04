@@ -22,6 +22,8 @@ export OTP_HMAC_SECRET="${OTP_HMAC_SECRET:-otp-e2e-bukan-rahasia}"
 export OTP_TEST_CODE=123456               # hanya dev/test; server menolak bila APP_ENV=prod
 export JWT_SIGNING_KEYS="${JWT_SIGNING_KEYS:-e2e-1:CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk=}"   # seed uji, bukan rahasia
 export JWT_CURRENT_KID="${JWT_CURRENT_KID:-e2e-1}"
+export KEK_KEYS="${KEK_KEYS:-1:BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU=}"        # kunci uji, bukan rahasia
+export KEK_CURRENT="${KEK_CURRENT:-1}"
 export ENABLE_TEST_ROUTES=true            # rute /_test/* hanya untuk E2E
 export TRUST_PROXY=true                   # X-Forwarded-For dipakai agar tiap tes punya IP sendiri
 export CORS_ALLOWED_ORIGINS="http://localhost:5173"
