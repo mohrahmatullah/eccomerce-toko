@@ -88,6 +88,8 @@ pub struct AppError {
     pub kind: ErrorKind,
     pub details: Vec<ErrorDetail>,
     pub retry_after_secs: Option<u64>,
+    /// Pesan khusus untuk kode yang sama (mis. OTP salah vs kedaluwarsa); kode tetap stabil.
+    pub message: Option<&'static str>,
 }
 
 impl AppError {
@@ -96,6 +98,7 @@ impl AppError {
             kind,
             details: vec![],
             retry_after_secs: None,
+            message: None,
         }
     }
     pub fn validation(field: &str, issue: &str) -> Self {
@@ -106,6 +109,10 @@ impl AppError {
             field: field.into(),
             issue: issue.into(),
         });
+        self
+    }
+    pub fn with_message(mut self, message: &'static str) -> Self {
+        self.message = Some(message);
         self
     }
     pub fn retry_after(mut self, secs: u64) -> Self {
@@ -136,7 +143,7 @@ impl IntoResponse for AppError {
         let body = ApiError {
             error: ApiErrorBody {
                 code: self.kind.code().into(),
-                message: self.kind.message().into(),
+                message: self.message.unwrap_or_else(|| self.kind.message()).into(),
                 details: self.details,
             },
             meta: ErrorMeta {

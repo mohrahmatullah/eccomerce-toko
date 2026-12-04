@@ -76,9 +76,16 @@ pub async fn count_metrics(State(state): State<AppState>, req: Request, next: Ne
 
 /// IP klien: elemen pertama `X-Forwarded-For` bila `TRUST_PROXY`, selain itu alamat soket.
 pub fn client_ip(state: &AppState, req: &Request) -> String {
+    ip_from(state, req.headers(), req.extensions())
+}
+
+pub fn ip_from(
+    state: &AppState,
+    headers: &axum::http::HeaderMap,
+    extensions: &axum::http::Extensions,
+) -> String {
     if state.config.trust_proxy {
-        if let Some(ip) = req
-            .headers()
+        if let Some(ip) = headers
             .get("x-forwarded-for")
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.split(',').next())
@@ -88,7 +95,7 @@ pub fn client_ip(state: &AppState, req: &Request) -> String {
             return ip.to_owned();
         }
     }
-    req.extensions()
+    extensions
         .get::<ConnectInfo<SocketAddr>>()
         .map_or_else(|| "unknown".into(), |c| c.0.ip().to_string())
 }

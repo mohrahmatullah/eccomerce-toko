@@ -17,6 +17,72 @@ pub struct Config {
     pub enable_test_routes: bool,
     /// [DERIVED] URL ToS dari env (FRD §6.4 menyebut URL ToS tanpa sumbernya).
     pub tos_url: String,
+    pub auth: AuthSettings,
+}
+
+/// Rahasia dan parameter autentikasi (semua dari lingkungan).
+#[derive(Clone)]
+pub struct AuthSettings {
+    /// `OTP_HMAC_SECRET`.
+    pub otp_hmac_secret: String,
+    /// `OTP_TEST_CODE`: kode OTP tetap, hanya dev/test; ditolak bila `APP_ENV=prod`.
+    pub otp_test_code: Option<String>,
+    /// `APP_ENV` (`dev` bila kosong).
+    pub app_env: String,
+    /// `JWT_SIGNING_KEYS`: `kid:base64(seed 32 byte),...`.
+    pub jwt_signing_keys: String,
+    /// `JWT_CURRENT_KID`.
+    pub jwt_current_kid: String,
+    /// `JWT_ISSUER`.
+    pub jwt_issuer: String,
+    /// [DERIVED] versi ToS/Privasi yang disimpan saat registrasi (`TOS_VERSION`).
+    pub tos_version: String,
+}
+
+impl AuthSettings {
+    /// Periksa konfigurasi sebelum server naik (kunci terbaca, `OTP_TEST_CODE` aman).
+    pub fn validate(&self) -> Result<(), String> {
+        services::otp::OtpConfig::from_values(
+            Some(&self.otp_hmac_secret),
+            self.otp_test_code.as_deref(),
+            &self.app_env,
+        )?;
+        services::tokens::TokenService::from_spec(
+            &self.jwt_signing_keys,
+            &self.jwt_current_kid,
+            &self.jwt_issuer,
+        )?;
+        Ok(())
+    }
+
+    /// Placeholder untuk proses tanpa HTTP (worker); tidak valid dan tidak boleh dipakai melayani permintaan.
+    pub fn unused() -> Self {
+        Self {
+            otp_hmac_secret: String::new(),
+            otp_test_code: None,
+            app_env: String::new(),
+            jwt_signing_keys: String::new(),
+            jwt_current_kid: String::new(),
+            jwt_issuer: String::new(),
+            tos_version: String::new(),
+        }
+    }
+
+    /// Nilai tetap untuk tes integrasi; kunci ini bukan rahasia dan tidak pernah dipakai di luar tes.
+    pub fn insecure_for_tests() -> Self {
+        Self {
+            otp_hmac_secret: "otp-rahasia-uji".into(),
+            otp_test_code: Some("123456".into()),
+            app_env: "test".into(),
+            jwt_signing_keys: format!(
+                "k1:{}",
+                base64::Engine::encode(&base64::engine::general_purpose::STANDARD, [7u8; 32])
+            ),
+            jwt_current_kid: "k1".into(),
+            jwt_issuer: "daridanke-test".into(),
+            tos_version: "test-1".into(),
+        }
+    }
 }
 
 fn var(name: &str) -> Option<String> {
@@ -28,7 +94,13 @@ fn flag(name: &str) -> bool {
 }
 
 impl Config {
+    /// Konfigurasi penuh untuk proses yang melayani HTTP (rahasia auth wajib).
     pub fn from_env() -> Result<Self, String> {
+        Self::from_env_with(true)
+    }
+
+    /// `require_auth=false` untuk mode `worker` (tanpa HTTP): rahasia OTP/JWT tidak diwajibkan dan tidak dipakai.
+    pub fn from_env_with(require_auth: bool) -> Result<Self, String> {
         let database_url =
             var("DATABASE_URL").ok_or("variabel lingkungan DATABASE_URL wajib diisi")?;
         let password_pepper =
@@ -37,7 +109,7 @@ impl Config {
             .unwrap_or_else(|| "0.0.0.0:8080".into())
             .parse()
             .map_err(|e| format!("BIND_ADDR tidak valid: {e}"))?;
-        Ok(Self {
+        let config = Self {
             database_url,
             redis_url: var("REDIS_URL"),
             bind_addr,
@@ -55,6 +127,26 @@ impl Config {
             enable_test_routes: flag("ENABLE_TEST_ROUTES"),
             tos_url: var("TOS_URL")
                 .unwrap_or_else(|| "https://daridanke.id/syarat-ketentuan".into()),
-        })
+            auth: if require_auth {
+                AuthSettings {
+                    otp_hmac_secret: var("OTP_HMAC_SECRET")
+                        .ok_or("variabel lingkungan OTP_HMAC_SECRET wajib diisi")?,
+                    otp_test_code: var("OTP_TEST_CODE"),
+                    app_env: var("APP_ENV").unwrap_or_else(|| "dev".into()),
+                    jwt_signing_keys: var("JWT_SIGNING_KEYS")
+                        .ok_or("variabel lingkungan JWT_SIGNING_KEYS wajib diisi")?,
+                    jwt_current_kid: var("JWT_CURRENT_KID")
+                        .ok_or("variabel lingkungan JWT_CURRENT_KID wajib diisi")?,
+                    jwt_issuer: var("JWT_ISSUER").unwrap_or_else(|| "daridanke".into()),
+                    tos_version: var("TOS_VERSION").unwrap_or_else(|| "2026-12-01".into()),
+                }
+            } else {
+                AuthSettings::unused()
+            },
+        };
+        if require_auth {
+            config.auth.validate()?;
+        }
+        Ok(config)
     }
 }

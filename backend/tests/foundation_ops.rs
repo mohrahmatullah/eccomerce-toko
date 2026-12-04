@@ -18,6 +18,7 @@ fn config() -> Config {
         metrics_basic_auth: None,
         enable_test_routes: false,
         tos_url: "https://example.test/tos".into(),
+        auth: api::config::AuthSettings::insecure_for_tests(),
     }
 }
 

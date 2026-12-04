@@ -96,3 +96,30 @@ fn worker_mode_does_not_listen_on_http() {
     child.kill().unwrap();
     child.wait().unwrap();
 }
+
+/// Mode HTTP tanpa rahasia auth berhenti dan menyebut variabelnya; `OTP_TEST_CODE` ditolak di produksi.
+#[test]
+fn auth_secrets_are_required_for_http_and_test_code_rejected_in_prod() {
+    let base = [
+        ("DATABASE_URL", "postgres://x:x@127.0.0.1:1/x"),
+        ("PASSWORD_PEPPER", "x"),
+    ];
+    let out = run(&["--mode", "api"], &base);
+    assert!(!out.status.success());
+    assert!(stderr(&out).contains("OTP_HMAC_SECRET"), "{}", stderr(&out));
+
+    let mut env = base.to_vec();
+    env.extend([
+        ("OTP_HMAC_SECRET", "s"),
+        ("OTP_TEST_CODE", "123456"),
+        ("APP_ENV", "prod"),
+        (
+            "JWT_SIGNING_KEYS",
+            "k1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+        ),
+        ("JWT_CURRENT_KID", "k1"),
+    ]);
+    let out = run(&["--mode", "api"], &env);
+    assert!(!out.status.success());
+    assert!(stderr(&out).contains("OTP_TEST_CODE"), "{}", stderr(&out));
+}

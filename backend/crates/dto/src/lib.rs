@@ -114,3 +114,31 @@ pub struct Readiness {
     pub database: String,
     pub migrations: String,
 }
+
+/// Profil ringkas pada respons autentikasi.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct AuthUser {
+    pub id: uuid::Uuid,
+    /// `BUYER`, `SELLER`, atau `ADMIN`.
+    pub role: String,
+    pub full_name: String,
+    pub phone_e164: String,
+    pub status: String,
+}
+
+/// Sesi baru: access JWT 15 menit dan refresh token opak (FRD §6.3).
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct AuthSession {
+    pub access_token: String,
+    /// Detik; selalu 900.
+    pub access_expires_in: i64,
+    pub refresh_token: String,
+    pub user: AuthUser,
+}
+
+/// Respons permintaan OTP; identik untuk nomor yang ada dan tidak ada.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OtpRequested {
+    pub expires_in_sec: i64,
+    pub resend_after_sec: i64,
+}

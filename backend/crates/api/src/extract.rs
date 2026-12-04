@@ -1,10 +1,13 @@
 //! Extractor: `ValidatedJson` (JSON ketat), `Page` (paginasi), `IdempotencyKey`.
 
 use crate::error::{AppError, ErrorKind};
+use crate::state::AppState;
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{FromRequest, FromRequestParts, Request};
 use axum::http::request::Parts;
 use serde::de::DeserializeOwned;
+use services::auth::ClientCtx;
+use services::tokens::{app_pkg_audience, Audience};
 
 /// Pemeriksaan semantik setelah deserialisasi (panjang, rentang). Mengembalikan daftar `(field, issue)`.
 pub trait Validate {
@@ -122,5 +125,72 @@ impl<S: Send + Sync> FromRequestParts<S> for IdempotencyKey {
         uuid::Uuid::parse_str(raw)
             .map(Self)
             .map_err(|_| AppError::validation("Idempotency-Key", "INVALID_UUID"))
+    }
+}
+
+/// Buang karakter kontrol (kecuali spasi biasa) dan pangkas; FRD SEC-30.
+pub fn sanitize_text(s: &str) -> String {
+    s.chars()
+        .filter(|c| !c.is_control())
+        .collect::<String>()
+        .trim()
+        .to_owned()
+}
+
+/// Header klien (`X-App-Id`, `X-Device-Id`, `X-App-Version`) dan IP, belum diperiksa audience-nya.
+#[derive(Debug, Clone)]
+pub struct ClientMeta {
+    pub ip: String,
+    app_pkg: Option<String>,
+    device_id: Option<String>,
+    app_version: Option<String>,
+}
+
+impl FromRequestParts<AppState> for ClientMeta {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let header = |name: &str| {
+            parts
+                .headers
+                .get(name)
+                .and_then(|v| v.to_str().ok())
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(str::to_owned)
+        };
+        Ok(Self {
+            ip: crate::middleware::misc::ip_from(state, &parts.headers, &parts.extensions),
+            app_pkg: header("x-app-id"),
+            device_id: header("x-device-id"),
+            app_version: header("x-app-version"),
+        })
+    }
+}
+
+impl ClientMeta {
+    /// Konteks untuk grup `/auth/<role>/*`: `X-App-Id` harus berpasangan dengan audience grup itu.
+    pub fn into_ctx(self, expected: Audience) -> Result<ClientCtx, AppError> {
+        let app_pkg = self
+            .app_pkg
+            .ok_or_else(|| AppError::validation("X-App-Id", "REQUIRED"))?;
+        let device_id = self
+            .device_id
+            .ok_or_else(|| AppError::validation("X-Device-Id", "REQUIRED"))?;
+        if device_id.len() > 128 {
+            return Err(AppError::validation("X-Device-Id", "MAX_128"));
+        }
+        if app_pkg_audience(&app_pkg) != Some(expected) {
+            return Err(AppError::new(ErrorKind::AUDIENCE_MISMATCH));
+        }
+        Ok(ClientCtx {
+            ip: self.ip,
+            device_id,
+            app_pkg,
+            app_version: self.app_version,
+        })
     }
 }

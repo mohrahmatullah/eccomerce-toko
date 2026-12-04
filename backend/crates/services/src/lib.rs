@@ -1,5 +1,6 @@
 //! Use case transaksional (FRD §8.1): menggabungkan `db` dan `cache`.
 
+pub mod auth;
 pub mod crypto;
 pub mod otp;
 pub mod password;

@@ -3,7 +3,7 @@
 
 use super::{ok, ok_page};
 use crate::error::AppError;
-use crate::extract::{IdempotencyKey, Page, Validate, ValidatedJson};
+use crate::extract::{sanitize_text, IdempotencyKey, Page, Validate, ValidatedJson};
 use crate::idempotency;
 use crate::state::AppState;
 use axum::extract::{Query, State};
@@ -14,15 +14,6 @@ use serde_json::json;
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use uuid::Uuid;
-
-/// Buang karakter kontrol (kecuali spasi biasa) dan pangkas; FRD SEC-30.
-pub fn sanitize_text(s: &str) -> String {
-    s.chars()
-        .filter(|c| !c.is_control())
-        .collect::<String>()
-        .trim()
-        .to_owned()
-}
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

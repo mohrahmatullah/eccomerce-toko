@@ -4,7 +4,7 @@
 
 use crate::config::Config;
 use crate::middleware::{app_version, maintenance, misc, request_id};
-use crate::routes::{self, ops, public, testing};
+use crate::routes::{self, auth_buyer, ops, public, testing};
 use crate::state::AppState;
 use axum::http::{header, HeaderName, HeaderValue, Method};
 use axum::middleware::{from_fn, from_fn_with_state};
@@ -51,6 +51,8 @@ pub fn router(state: AppState) -> Router {
         .route("/public/config", get(public::config))
         .route("/public/stats", get(public::stats))
         .route("/public/categories", get(public::categories))
+        .route("/auth/buyer/otp/request", post(auth_buyer::otp_request))
+        .route("/auth/buyer/register", post(auth_buyer::register))
         // grup terproteksi: auth belum ada, jadi selalu 401 (tidak ada data bocor)
         .route("/buyer/{*rest}", any(routes::unauthenticated))
         .route("/seller/{*rest}", any(routes::unauthenticated))

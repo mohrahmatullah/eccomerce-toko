@@ -1,6 +1,6 @@
 import { APIRequestContext, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomInt, randomUUID } from 'node:crypto';
 import path from 'node:path';
 
 export const API = '/api/v1';
@@ -97,4 +97,34 @@ export function setSetting(key: string, value: unknown): void {
 export async function effectCount(request: APIRequestContext, label: string): Promise<number> {
   const r = await request.get(`${API}/_test/effects?label=${label}`, { headers: clientHeaders() });
   return (await r.json()).data.count as number;
+}
+
+/** Kode OTP tetap untuk E2E (server dijalankan dengan OTP_TEST_CODE; hanya dev/test). */
+export const OTP_TEST_CODE = '123456';
+export const TEST_PASSWORD = 'Uji-Pass-2026!';
+
+/** Nomor uji unik per skenario: `08` + 10 digit acak (bentuk lokal; server menormalkannya ke +62). */
+export function uniqueLocalPhone(): string {
+  return `08${randomInt(1_000_000_000, 9_999_999_999)}`;
+}
+export const toE164 = (local: string): string => `+62${local.slice(1)}`;
+
+/** Menjalankan SQL ke database E2E (psql); mengembalikan hasil tanpa header/format. */
+export function sql(query: string): string {
+  return execFileSync('psql', [env().DATABASE_URL as string, '-tAqc', query], { encoding: 'utf8' }).trim();
+}
+
+/** Hash blacklist (HMAC-SHA256(pepper, `jenis|nilai`)); sama dengan `services::auth::blacklist_hash`. */
+export function blacklistHash(kind: string, value: string): string {
+  return createHmac('sha256', env().PASSWORD_PEPPER as string).update(`${kind}|${value}`).digest('hex');
+}
+
+/** Minta OTP register untuk nomor; mengembalikan header klien yang dipakai (device sama untuk register). */
+export async function requestRegisterOtp(
+  request: APIRequestContext,
+  phone: string,
+  headers = clientHeaders(),
+) {
+  const res = await request.post(`${API}/auth/buyer/otp/request`, { headers, data: { phone, purpose: 'REGISTER' } });
+  return { res, headers };
 }

@@ -9,6 +9,136 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/auth/buyer/otp/request": {
+      "post": {
+        "tags": [
+          "auth-buyer"
+        ],
+        "operationId": "otp_request",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Permintaan diterima (respons seragam)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_OtpRequested"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED (cooldown atau batas per nomor/IP)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/buyer/register": {
+      "post": {
+        "tags": [
+          "auth-buyer"
+        ],
+        "operationId": "register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterBuyerBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Akun ACTIVE dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AuthSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACCOUNT_BLACKLISTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALREADY_EXISTS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OTP_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "OTP_LOCKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/categories": {
       "get": {
         "tags": [
@@ -203,6 +333,62 @@
           }
         }
       },
+      "AuthSession": {
+        "type": "object",
+        "description": "Sesi baru: access JWT 15 menit dan refresh token opak (FRD §6.3).",
+        "required": [
+          "access_token",
+          "access_expires_in",
+          "refresh_token",
+          "user"
+        ],
+        "properties": {
+          "access_expires_in": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Detik; selalu 900."
+          },
+          "access_token": {
+            "type": "string"
+          },
+          "refresh_token": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          }
+        }
+      },
+      "AuthUser": {
+        "type": "object",
+        "description": "Profil ringkas pada respons autentikasi.",
+        "required": [
+          "id",
+          "role",
+          "full_name",
+          "phone_e164",
+          "status"
+        ],
+        "properties": {
+          "full_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phone_e164": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "description": "`BUYER`, `SELLER`, atau `ADMIN`."
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "CategoryNode": {
         "type": "object",
         "required": [
@@ -233,6 +419,74 @@
           },
           "slug": {
             "type": "string"
+          }
+        }
+      },
+      "Envelope_AuthSession": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Sesi baru: access JWT 15 menit dan refresh token opak (FRD §6.3).",
+            "required": [
+              "access_token",
+              "access_expires_in",
+              "refresh_token",
+              "user"
+            ],
+            "properties": {
+              "access_expires_in": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Detik; selalu 900."
+              },
+              "access_token": {
+                "type": "string"
+              },
+              "refresh_token": {
+                "type": "string"
+              },
+              "user": {
+                "$ref": "#/components/schemas/AuthUser"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_OtpRequested": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Respons permintaan OTP; identik untuk nomor yang ada dan tidak ada.",
+            "required": [
+              "expires_in_sec",
+              "resend_after_sec"
+            ],
+            "properties": {
+              "expires_in_sec": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "resend_after_sec": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
           }
         }
       },
@@ -510,6 +764,48 @@
           "REFUNDED"
         ]
       },
+      "OtpPurposeBody": {
+        "type": "string",
+        "description": "Tujuan OTP yang tersedia di grup ini (tujuan lain ditambah oleh tugas 2.2, 2.4).",
+        "enum": [
+          "REGISTER"
+        ]
+      },
+      "OtpRequestBody": {
+        "type": "object",
+        "required": [
+          "phone",
+          "purpose"
+        ],
+        "properties": {
+          "phone": {
+            "type": "string",
+            "description": "`08…`, `62…`, atau `+62…`; dinormalisasi ke E.164."
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/OtpPurposeBody"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OtpRequested": {
+        "type": "object",
+        "description": "Respons permintaan OTP; identik untuk nomor yang ada dan tidak ada.",
+        "required": [
+          "expires_in_sec",
+          "resend_after_sec"
+        ],
+        "properties": {
+          "expires_in_sec": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resend_after_sec": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "PublicConfig": {
         "type": "object",
         "required": [
@@ -568,6 +864,38 @@
             "type": "string"
           }
         }
+      },
+      "RegisterBuyerBody": {
+        "type": "object",
+        "required": [
+          "phone",
+          "otp_code",
+          "full_name",
+          "password",
+          "accept_tos"
+        ],
+        "properties": {
+          "accept_tos": {
+            "type": "boolean",
+            "description": "Harus `true` (ToS dan Kebijakan Privasi)."
+          },
+          "full_name": {
+            "type": "string",
+            "description": "2–60 karakter."
+          },
+          "otp_code": {
+            "type": "string",
+            "description": "6 digit dari WhatsApp."
+          },
+          "password": {
+            "type": "string",
+            "description": "8–128 karakter, bukan password umum."
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       }
     }
   }
