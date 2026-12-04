@@ -74,3 +74,46 @@ pub fn can(role: AdminRole, perm: Permission) -> bool {
         ManageCatalogMeta => matches!(role, OpsAdmin | SuperAdmin),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Matriks FRD §2.2 ditulis ulang secara eksplisit: urutan SUPER, OPS, DISPUTE, SUPPORT.
+    #[test]
+    fn matrix_matches_frd_2_2_for_every_pair() {
+        use Permission::*;
+        let expect: [(Permission, [bool; 4]); 10] = [
+            (ViewOrders, [true, true, true, true]),
+            (ForceCancelOrder, [true, true, true, false]),
+            (DecideDispute, [true, false, true, false]),
+            (ManageStores, [true, true, false, false]),
+            (ManageUsers, [true, true, true, false]),
+            (SettingsWrite, [true, false, false, false]),
+            (ManageCatalogMeta, [true, true, false, false]),
+            (ManageAdmins, [true, false, false, false]),
+            (ViewAuditLog, [true, false, false, false]),
+            (ViewNotificationLog, [true, true, true, true]),
+        ];
+        assert_eq!(
+            expect.len(),
+            Permission::ALL.len(),
+            "izin baru wajib masuk matriks"
+        );
+        for (perm, row) in expect {
+            for (role, want) in AdminRole::ALL.into_iter().zip(row) {
+                assert_eq!(can(role, perm), want, "{role:?} x {perm:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn support_viewer_never_writes_and_unknown_role_is_rejected() {
+        for p in Permission::ALL {
+            if !matches!(p, Permission::ViewOrders | Permission::ViewNotificationLog) {
+                assert!(!can(AdminRole::SupportViewer, p), "{p:?}");
+            }
+        }
+        assert_eq!(AdminRole::parse("ROOT"), None);
+    }
+}

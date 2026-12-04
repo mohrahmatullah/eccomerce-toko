@@ -41,8 +41,10 @@
   - Bukti: N08 merah (4 gagal) sebelum extractor; M02 sudah lolos karena `Authenticated`. Setelah implementasi N08+M02 hijau; Playwright penuh 2x (113 lulus).
 - [x] 4.2 TEST lint rute tanpa extractor di `backend/tests/auth_route_guard_lint.rs` (M04): see it fail. Then implement `tools/route_guard_lint`
   - Bukti: `auth_route_guard_lint` merah (`unresolved import api::route_guard`), lalu 4/4 hijau; `api lint:routes` OK dan terpasang di `scripts/check.sh` (lolos 2x). Linter berbasis teks, handler tak ditemukan = pelanggaran (gagal tertutup).
-- [ ] 4.3 TEST IDOR repository di `e2e/tests/auth-rbac-isolation/M01.spec.ts`: see it fail. Then implement filter kepemilikan di `crates/db`
-- [ ] 4.4 TEST matriks role × endpoint di `e2e/tests/auth-rbac-isolation/M08.spec.ts`, `C12.spec.ts`: see it fail. Then implement `crates/domain/src/permissions.rs`
+- [x] 4.3 TEST IDOR repository di `e2e/tests/auth-rbac-isolation/M01.spec.ts`: see it fail. Then implement filter kepemilikan di `crates/db`
+  - Bukti: M01 (2 tes) hijau: sesi orang lain -> 404 NOT_FOUND dan sesi tetap aktif; daftar sesi hanya milik sendiri. Repo `sessions` sudah memfilter `user_id`. Repositori alamat/pesanan datang bersama change-nya sendiri (aturan IDOR berlaku di sana); red-first untuk M01 tidak teramati karena filter lahir bersama 2.7.
+- [x] 4.4 TEST matriks role × endpoint di `e2e/tests/auth-rbac-isolation/M08.spec.ts`, `C12.spec.ts`: see it fail. Then implement `crates/domain/src/permissions.rs`
+  - Bukti: C12 dan M08 hijau (buyer, seller, 4 sub-peran admin x GET /me, /buyer, /seller, /admin, PUT /admin/settings; setting tidak berubah) + 2 unit test `domain::permissions` (matriks §2.2 eksplisit, 10 izin x 4 peran). Red-first tidak teramati: matriks lahir di 3.2; tes ini mengunci perilakunya.
 - [ ] 4.5 TEST pemindaian log di `backend/tests/auth_log_hygiene.rs` (M06): see it fail. Then implement redaction `tracing` layer
 
 ## 5. Web
