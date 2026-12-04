@@ -1,8 +1,8 @@
 //! Proses worker: runner job tiap 5 detik (FRD §1.4) + penjadwalan housekeeping harian.
 
-use crate::clock::{Clock, SystemClock};
 use crate::handlers::housekeeping;
 use crate::runner::Runner;
+use domain::clock::{Clock, SystemClock};
 use sqlx::PgPool;
 use std::sync::Arc;
 use std::time::Duration;

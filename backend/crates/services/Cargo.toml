@@ -12,13 +12,17 @@ aes-gcm = "0.11.1"
 argon2 = "0.6.0"
 base64 = "0.23.1"
 cache = { version = "0.1.0", path = "../cache" }
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 db = { version = "0.1.0", path = "../db" }
+domain = { version = "0.1.0", path = "../domain" }
 ed25519-dalek = "3.0.0"
+hmac = "0.13.0"
 rand = "0.10"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.11.3"
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "json"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "json", "chrono"] }
+subtle = "2.6.1"
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["rt", "time"] }
 tracing = "0.1.44"
@@ -27,7 +31,7 @@ uuid = { version = "1.29.3", features = ["v4"] }
 [dev-dependencies]
 base64 = "0.23.1"
 serde_json = "1.0.154"
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid", "json"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid", "json", "chrono"] }
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "time"] }
 uuid = "1.29.3"
 
@@ -46,3 +50,7 @@ path = "../../tests/auth_crypto.rs"
 [[test]]
 name = "auth_tokens"
 path = "../../tests/auth_tokens.rs"
+
+[[test]]
+name = "auth_otp"
+path = "../../tests/auth_otp.rs"

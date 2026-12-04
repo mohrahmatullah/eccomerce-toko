@@ -1,8 +1,8 @@
 //! Runner job (FRD §1.4, G1): ambil batch jatuh tempo dengan `FOR UPDATE SKIP LOCKED`, jalankan handler
 //! idempoten, retry eksponensial maksimal 8 kali, lalu dead-letter `FAILED`.
 
-use crate::clock::{Clock, SystemClock};
 use chrono::{DateTime, Duration, Utc};
+use domain::clock::{Clock, SystemClock};
 use serde_json::Value;
 use sqlx::PgPool;
 use std::collections::HashMap;

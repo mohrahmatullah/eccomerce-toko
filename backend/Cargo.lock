@@ -609,6 +609,7 @@ dependencies = [
 name = "domain"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "serde_json",
  "thiserror",
 ]
@@ -1696,13 +1697,17 @@ dependencies = [
  "argon2",
  "base64 0.23.1",
  "cache",
+ "chrono",
  "db",
+ "domain",
  "ed25519-dalek",
+ "hmac",
  "rand",
  "serde",
  "serde_json",
  "sha2",
  "sqlx",
+ "subtle",
  "thiserror",
  "tokio",
  "tracing",
@@ -2630,6 +2635,7 @@ name = "worker"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "domain",
  "serde_json",
  "sqlx",
  "thiserror",
