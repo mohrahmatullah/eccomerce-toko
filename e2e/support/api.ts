@@ -152,3 +152,35 @@ export async function registerBuyer(request: APIRequestContext, opts: { password
 
 export const sha256hex = (v: string): string => createHash('sha256').update(v).digest('hex');
 export const bearer = (token: string): Record<string, string> => ({ Authorization: `Bearer ${token}` });
+
+/** Login dari perangkat baru (alur OTP 202 -> 200) dan mengembalikan sesi serta header perangkat itu. */
+export async function loginNewDevice(
+  request: APIRequestContext,
+  phone: string,
+  password = TEST_PASSWORD,
+  app: ClientOpts['app'] = 'com.daridanke.buyer',
+  group: 'buyer' | 'seller' = 'buyer',
+) {
+  const headers = clientHeaders({ app });
+  const first = await request.post(`${API}/auth/${group}/login`, { headers, data: { phone, password } });
+  expect(first.status(), await first.text()).toBe(202);
+  const res = await request.post(`${API}/auth/${group}/login`, { headers, data: { phone, password, otp_code: OTP_TEST_CODE } });
+  expect(res.status(), await res.text()).toBe(200);
+  const { data } = await res.json();
+  return { headers, access_token: data.access_token as string, refresh_token: data.refresh_token as string };
+}
+
+/** Menyemai penjual+toko+order langsung ke DB (INSERT tidak memicu trigger transisi). Mengembalikan id order. */
+export function seedOrder(buyerId: string, status = 'PENDING_SELLER'): { orderId: string; sellerId: string; storeId: string } {
+  const sellerId = randomUUID();
+  const storeId = randomUUID();
+  const orderId = randomUUID();
+  const n = randomInt(100000, 999999);
+  sql(`INSERT INTO users (id, role, phone_e164, password_hash, full_name, status) VALUES ('${sellerId}', 'SELLER', '+62${randomInt(100000000, 999999999)}', 'x', 'Penjual Semai', 'ACTIVE')`);
+  sql(`INSERT INTO stores (id, owner_id, name, slug, address_text, location, delivery_radius_m) VALUES ('${storeId}', '${sellerId}', 'Toko Semai', 'toko-${n}', 'Jl. Pasar 1', ST_SetSRID(ST_MakePoint(106.8, -6.2), 4326)::geography, 3000)`);
+  sql(
+    `INSERT INTO orders (id, order_code, short_code, buyer_id, store_id, status, subtotal_amount, delivery_fee, total_amount, recipient_name, recipient_phone, address_text, delivery_point, buyer_gps_point, store_point_snapshot, store_radius_snapshot_m, distance_m, idempotency_key) ` +
+      `VALUES ('${orderId}', 'DDK-20261204-${n}', 's${n}', '${buyerId}', '${storeId}', '${status}', 100000, 10000, 110000, 'Budi', '+6281200000001', 'Jl. Mawar 5', ST_SetSRID(ST_MakePoint(106.81, -6.21), 4326)::geography, ST_SetSRID(ST_MakePoint(106.81, -6.21), 4326)::geography, ST_SetSRID(ST_MakePoint(106.8, -6.2), 4326)::geography, 3000, 1500, gen_random_uuid())`,
+  );
+  return { orderId, sellerId, storeId };
+}

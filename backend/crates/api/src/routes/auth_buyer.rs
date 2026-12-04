@@ -12,7 +12,7 @@ use serde::Deserialize;
 use services::auth::{
     normalize_phone, AuthError, LoginInput, LoginOutcome, RegisterBuyer, Role, Session,
 };
-use services::otp::OtpError;
+use services::otp::{OtpError, OtpPurpose};
 use services::password::{check_policy, PolicyError};
 use services::tokens::Audience;
 use utoipa::ToSchema;
@@ -22,6 +22,7 @@ use utoipa::ToSchema;
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum OtpPurposeBody {
     Register,
+    ResetPassword,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -114,6 +115,14 @@ impl From<AuthError> for AppError {
                 AppError::new(ErrorKind::ACCOUNT_BLACKLISTED).with_message("Akun diblokir.")
             }
             AuthError::AlreadyExists => AppError::new(ErrorKind::ALREADY_EXISTS),
+            AuthError::WrongCurrentPassword => {
+                AppError::validation("current_password", "INCORRECT")
+            }
+            AuthError::HasActiveOrders => AppError::new(ErrorKind::INVALID_STATE_TRANSITION)
+                .with_message(
+                    "Akun tidak dapat dihapus karena masih ada pesanan aktif atau sengketa.",
+                ),
+            AuthError::SamePhone => AppError::validation("new_phone", "SAME_AS_CURRENT"),
             AuthError::Unauthenticated => AppError::unauthenticated(),
             AuthError::TokenExpired => AppError::new(ErrorKind::TOKEN_EXPIRED),
             AuthError::ReuseDetected => AppError::new(ErrorKind::TOKEN_REUSE_DETECTED)
@@ -176,7 +185,14 @@ pub async fn otp_request(
     ValidatedJson(body): ValidatedJson<OtpRequestBody>,
 ) -> Result<impl IntoResponse, AppError> {
     let ctx = meta.into_ctx(Audience::Buyer)?;
-    let issued = state.auth.request_register_otp(&body.phone, &ctx).await?;
+    let purpose = match body.purpose {
+        OtpPurposeBody::Register => OtpPurpose::Register,
+        OtpPurposeBody::ResetPassword => OtpPurpose::ResetPassword,
+    };
+    let issued = state
+        .auth
+        .request_otp(Role::Buyer, purpose, &body.phone, &ctx)
+        .await?;
     Ok(ok(OtpRequested {
         expires_in_sec: issued.expires_in_secs,
         resend_after_sec: issued.resend_after_secs,
@@ -341,5 +357,63 @@ pub async fn logout(
 ) -> Result<impl IntoResponse, AppError> {
     auth.require_audience(Audience::Buyer)?;
     state.auth.logout(&auth.0).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ResetPasswordBody {
+    pub phone: String,
+    pub otp_code: String,
+    pub new_password: String,
+}
+
+/// Aturan password baru yang sama dengan registrasi.
+pub fn password_problem(p: &str) -> Option<&'static str> {
+    match check_policy(p) {
+        Ok(()) => None,
+        Err(PolicyError::TooShort) => Some("MIN_8"),
+        Err(PolicyError::TooLong) => Some("MAX_128"),
+        Err(PolicyError::Common) => Some("TOO_COMMON"),
+    }
+}
+
+impl Validate for ResetPasswordBody {
+    fn validate(&mut self) -> Vec<(&'static str, &'static str)> {
+        let mut problems = vec![];
+        match normalize_phone(&self.phone) {
+            Some(p) => self.phone = p,
+            None => problems.push(("phone", "INVALID_PHONE")),
+        }
+        if self.otp_code.len() != 6 || !self.otp_code.bytes().all(|b| b.is_ascii_digit()) {
+            problems.push(("otp_code", "INVALID_CODE"));
+        }
+        if let Some(issue) = password_problem(&self.new_password) {
+            problems.push(("new_password", issue));
+        }
+        problems
+    }
+}
+
+#[utoipa::path(
+    post, path = "/api/v1/auth/buyer/password/reset", tag = "auth-buyer",
+    request_body = ResetPasswordBody,
+    responses(
+        (status = 204, description = "Password diganti; semua sesi dicabut"),
+        (status = 400, description = "VALIDATION_ERROR", body = dto::ApiError),
+        (status = 422, description = "OTP_INVALID", body = dto::ApiError),
+        (status = 423, description = "OTP_LOCKED", body = dto::ApiError)
+    )
+)]
+pub async fn reset_password(
+    State(state): State<AppState>,
+    meta: ClientMeta,
+    ValidatedJson(body): ValidatedJson<ResetPasswordBody>,
+) -> Result<impl IntoResponse, AppError> {
+    meta.into_ctx(Audience::Buyer)?;
+    state
+        .auth
+        .reset_password(Role::Buyer, &body.phone, &body.otp_code, body.new_password)
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }

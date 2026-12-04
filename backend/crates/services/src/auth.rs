@@ -17,6 +17,9 @@ use sqlx::PgPool;
 use std::sync::Arc;
 use uuid::Uuid;
 
+/// Nomor pengganti pada akun yang dihapus (lolos CHECK `users_phone_fmt`; indeks unik mengabaikan baris terhapus).
+pub const ANON_PHONE: &str = "+620000000000";
+
 /// Umur refresh token (FRD SEC-02: 30 hari).
 pub const REFRESH_TTL_DAYS: i64 = 30;
 
@@ -60,6 +63,12 @@ pub enum AuthError {
     TokenExpired,
     /// Refresh token yang sudah dipakai dikirim lagi; family dicabut.
     ReuseDetected,
+    /// Password saat ini salah pada ganti password.
+    WrongCurrentPassword,
+    /// Nomor baru sama dengan nomor sekarang.
+    SamePhone,
+    /// Hapus akun ditolak: masih ada order aktif atau sengketa terbuka.
+    HasActiveOrders,
     Locked {
         retry_after_secs: u64,
     },
@@ -101,6 +110,13 @@ impl Role {
         match self {
             Self::Buyer => "BUYER",
             Self::Seller => "SELLER",
+        }
+    }
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "BUYER" => Some(Self::Buyer),
+            "SELLER" => Some(Self::Seller),
+            _ => None,
         }
     }
     fn other(self) -> Self {
@@ -355,12 +371,15 @@ impl AuthService {
         }
 
         let fingerprint = hex(&Sha256::digest(ctx.device_id.as_bytes()));
-        let known: Option<Uuid> =
-            sqlx::query_scalar("SELECT id FROM devices WHERE user_id=$1 AND device_fingerprint=$2")
-                .bind(user_id)
-                .bind(&fingerprint)
-                .fetch_optional(&self.pool)
-                .await?;
+        let known_row: Option<(Uuid, DateTime<Utc>)> = sqlx::query_as(
+            "SELECT id, session_valid_after FROM devices WHERE user_id=$1 AND device_fingerprint=$2",
+        )
+        .bind(user_id)
+        .bind(&fingerprint)
+        .fetch_optional(&self.pool)
+        .await?;
+        let known = known_row.map(|r| r.0);
+        let valid_after = known_row.map_or(DateTime::UNIX_EPOCH, |r| r.1);
         let new_device = known.is_none();
         match (&known, &input.otp_code) {
             (None, None) => {
@@ -428,7 +447,7 @@ impl AuthService {
         let (access_token, _) = self
             .tokens
             .issue(
-                now.timestamp(),
+                iat_for(now, valid_after),
                 user_id,
                 aud,
                 role.as_str(),
@@ -489,6 +508,11 @@ impl AuthService {
             .bind(now)
             .execute(&mut *tx)
             .await?;
+            sqlx::query("UPDATE devices SET session_valid_after=$2 WHERE id=$1")
+                .bind(device_id)
+                .bind(ceil_secs(now))
+                .execute(&mut *tx)
+                .await?;
             tx.commit().await?;
             return Err(AuthError::ReuseDetected);
         }
@@ -507,6 +531,11 @@ impl AuthService {
             "SELLER" => "SELLER",
             _ => return Err(AuthError::Unauthenticated),
         };
+        let valid_after: DateTime<Utc> =
+            sqlx::query_scalar("SELECT session_valid_after FROM devices WHERE id = $1")
+                .bind(device_id)
+                .fetch_one(&mut *tx)
+                .await?;
         sqlx::query("UPDATE refresh_tokens SET used_at = $2 WHERE id = $1")
             .bind(id)
             .bind(now)
@@ -523,7 +552,14 @@ impl AuthService {
         tx.commit().await?;
         let (access_token, _) = self
             .tokens
-            .issue(now.timestamp(), user_id, aud, role, &ctx.app_pkg, device_id)
+            .issue(
+                iat_for(now, valid_after),
+                user_id,
+                aud,
+                role,
+                &ctx.app_pkg,
+                device_id,
+            )
             .map_err(|e| AuthError::Internal(format!("{e:?}")))?;
         Ok(Session {
             access_token,
@@ -558,39 +594,28 @@ impl AuthService {
         else {
             return Err(AuthError::Unauthenticated);
         };
-        let redis_verdict = match &self.redis {
-            Some(r) => {
-                let jti = r.get(&keys::session_revoked(&claims.jti, 1)).await;
-                let user = r.get(&keys::user_revoked(&claims.sub, 1)).await;
-                match (jti, user) {
-                    (Ok(j), Ok(u)) => {
-                        let user_cut = u
-                            .and_then(|v| v.parse::<i64>().ok())
-                            .is_some_and(|t| claims.iat <= t);
-                        Some(j.is_none() && !user_cut)
-                    }
-                    _ => None,
-                }
-            }
-            None => None,
-        };
-        match redis_verdict {
-            Some(true) => Ok(claims),
-            Some(false) => Err(AuthError::Unauthenticated),
-            None => {
-                // Degradasi: sesi hidup bila perangkat masih punya refresh token yang belum dicabut.
-                let alive: bool = sqlx::query_scalar(
-                    "SELECT EXISTS (SELECT 1 FROM refresh_tokens WHERE user_id=$1 AND device_id=$2 \
-                     AND revoked_at IS NULL AND expires_at > $3)",
-                )
-                .bind(user_id)
-                .bind(device_id)
-                .bind(now)
-                .fetch_one(&self.pool)
-                .await?;
-                alive.then_some(claims).ok_or(AuthError::Unauthenticated)
+        // jti dicabut (logout): tolak cepat lewat Redis bila tersedia.
+        if let Some(r) = &self.redis {
+            if let Ok(Some(_)) = r.get(&keys::session_revoked(&claims.jti, 1)).await {
+                return Err(AuthError::Unauthenticated);
             }
         }
+        // Sumber kebenaran: perangkat masih punya refresh token hidup dan akun ACTIVE. Ini menutup
+        // logout, reuse, reset/ganti password, dan suspend tanpa membandingkan `iat` (resolusi detik).
+        let alive: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM refresh_tokens r JOIN users u ON u.id = r.user_id \
+             JOIN devices d ON d.id = r.device_id \
+             WHERE r.user_id=$1 AND r.device_id=$2 AND r.revoked_at IS NULL AND r.expires_at > $3 \
+             AND d.session_valid_after <= to_timestamp($4::float8) \
+             AND u.status='ACTIVE' AND u.deleted_at IS NULL)",
+        )
+        .bind(user_id)
+        .bind(device_id)
+        .bind(now)
+        .bind(claims.iat as f64)
+        .fetch_one(&self.pool)
+        .await?;
+        alive.then_some(claims).ok_or(AuthError::Unauthenticated)
     }
 
     /// Logout: cabut refresh token perangkat ini dan catat `jti` access token.
@@ -609,6 +634,11 @@ impl AuthService {
         .bind(now)
         .execute(&self.pool)
         .await?;
+        sqlx::query("UPDATE devices SET session_valid_after=$2 WHERE id=$1")
+            .bind(device_id)
+            .bind(ceil_secs(now))
+            .execute(&self.pool)
+            .await?;
         if let Some(r) = &self.redis {
             let remaining = u64::try_from((claims.exp - now.timestamp()).max(1)).unwrap_or(1);
             if let Err(e) = r
@@ -663,31 +693,285 @@ impl AuthService {
         Ok(hit)
     }
 
-    /// OTP registrasi. Respons seragam (E09): nomor yang sudah punya akun pembeli atau diblokir
-    /// diproses sama persis tetapi tidak dikirimi kode.
-    pub async fn request_register_otp(
+    /// OTP tanpa login (`REGISTER`, `RESET_PASSWORD`). Respons seragam (E09): kasus yang tidak boleh
+    /// (akun sudah ada saat daftar, akun tidak ada saat reset, diblokir) diproses sama persis tetapi tidak dikirimi kode.
+    pub async fn request_otp(
         &self,
+        role: Role,
+        purpose: OtpPurpose,
         phone: &str,
         ctx: &ClientCtx,
     ) -> Result<OtpIssued, AuthError> {
-        let exists: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM users WHERE phone_e164=$1 AND role='BUYER' AND deleted_at IS NULL)",
-        )
-        .bind(phone)
-        .fetch_one(&self.pool)
-        .await?;
-        let deliver = !exists && !self.phone_blacklisted(phone).await?;
+        let exists = self.account_exists(role, phone).await?;
+        let deliver = match purpose {
+            OtpPurpose::Register => !exists && !self.phone_blacklisted(phone).await?,
+            OtpPurpose::ResetPassword => exists,
+            _ => false,
+        };
         Ok(self
             .otp
             .request(
                 phone,
-                "BUYER",
-                OtpPurpose::Register,
+                role.as_str(),
+                purpose,
                 &ctx.ip,
                 &ctx.device_id,
                 deliver,
             )
             .await?)
+    }
+
+    async fn account_exists(&self, role: Role, phone: &str) -> Result<bool, AuthError> {
+        Ok(sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM users WHERE phone_e164=$1 AND role=$2::user_role AND deleted_at IS NULL)",
+        )
+        .bind(phone)
+        .bind(role.as_str())
+        .fetch_one(&self.pool)
+        .await?)
+    }
+
+    /// Cabut refresh token user dan naikkan epoch access token (semua perangkat, atau semua kecuali satu).
+    async fn revoke_sessions(
+        &self,
+        user_id: Uuid,
+        except_device: Option<Uuid>,
+    ) -> Result<(), AuthError> {
+        let now = self.clock.now();
+        let mut tx = self.pool.begin().await?;
+        sqlx::query(
+            "UPDATE refresh_tokens SET revoked_at=$3 WHERE user_id=$1 AND revoked_at IS NULL \
+             AND ($2::uuid IS NULL OR device_id <> $2)",
+        )
+        .bind(user_id)
+        .bind(except_device)
+        .bind(now)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "UPDATE devices SET session_valid_after=$3 WHERE user_id=$1 AND ($2::uuid IS NULL OR id <> $2)",
+        )
+        .bind(user_id)
+        .bind(except_device)
+        .bind(ceil_secs(now))
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    async fn hash_blocking(&self, password: String) -> Result<String, AuthError> {
+        let pepper = self.pepper.clone();
+        tokio::task::spawn_blocking(move || hash_password(&pepper, &password))
+            .await
+            .map_err(|e| AuthError::Internal(e.to_string()))?
+            .map_err(AuthError::Internal)
+    }
+
+    /// Reset password lewat OTP: ganti hash, buka kunci, cabut semua sesi.
+    pub async fn reset_password(
+        &self,
+        role: Role,
+        phone: &str,
+        otp_code: &str,
+        new_password: String,
+    ) -> Result<(), AuthError> {
+        self.otp
+            .verify(phone, OtpPurpose::ResetPassword, otp_code)
+            .await?;
+        let hash = self.hash_blocking(new_password).await?;
+        let id: Option<Uuid> = sqlx::query_scalar(
+            "UPDATE users SET password_hash=$3, failed_login_count=0, last_failed_login_at=NULL, locked_until=NULL \
+             WHERE phone_e164=$1 AND role=$2::user_role AND deleted_at IS NULL RETURNING id",
+        )
+        .bind(phone)
+        .bind(role.as_str())
+        .bind(hash)
+        .fetch_optional(&self.pool)
+        .await?;
+        let id = id.ok_or(AuthError::Unauthenticated)?;
+        self.revoke_sessions(id, None).await
+    }
+
+    fn ids(claims: &Claims) -> Result<(Uuid, Uuid), AuthError> {
+        match (Uuid::parse_str(&claims.sub), Uuid::parse_str(&claims.did)) {
+            (Ok(u), Ok(d)) => Ok((u, d)),
+            _ => Err(AuthError::Unauthenticated),
+        }
+    }
+
+    /// Ganti password (butuh password saat ini); sesi perangkat lain dicabut.
+    pub async fn change_password(
+        &self,
+        claims: &Claims,
+        current: String,
+        new_password: String,
+    ) -> Result<(), AuthError> {
+        let (user_id, device_id) = Self::ids(claims)?;
+        let hash: String = sqlx::query_scalar(
+            "SELECT password_hash FROM users WHERE id=$1 AND deleted_at IS NULL",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await?
+        .ok_or(AuthError::Unauthenticated)?;
+        if !self.verify_pw(hash, current).await? {
+            return Err(AuthError::WrongCurrentPassword);
+        }
+        let new_hash = self.hash_blocking(new_password).await?;
+        sqlx::query("UPDATE users SET password_hash=$2 WHERE id=$1")
+            .bind(user_id)
+            .bind(new_hash)
+            .execute(&self.pool)
+            .await?;
+        self.revoke_sessions(user_id, Some(device_id)).await
+    }
+
+    async fn phone_and_role(&self, user_id: Uuid) -> Result<(String, Role), AuthError> {
+        let (phone, role): (Option<String>, String) = sqlx::query_as(
+            "SELECT phone_e164, role::text FROM users WHERE id=$1 AND deleted_at IS NULL",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await?
+        .ok_or(AuthError::Unauthenticated)?;
+        match (phone, Role::parse(&role)) {
+            (Some(p), Some(r)) => Ok((p, r)),
+            _ => Err(AuthError::Unauthenticated),
+        }
+    }
+
+    /// Hapus akun: tolak bila ada order aktif/sengketa terbuka; selain itu anonimkan (nama, nomor, alamat),
+    /// cabut semua sesi, dan lepaskan nomor agar dapat mendaftar lagi. Data transaksi tetap.
+    pub async fn delete_account(&self, claims: &Claims) -> Result<(), AuthError> {
+        let (user_id, _) = Self::ids(claims)?;
+        let now = self.clock.now();
+        let mut tx = self.pool.begin().await?;
+        let locked: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM users WHERE id=$1 AND deleted_at IS NULL FOR UPDATE",
+        )
+        .bind(user_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        locked.ok_or(AuthError::Unauthenticated)?;
+        let blocked: bool = sqlx::query_scalar(
+            "SELECT EXISTS ( \
+               SELECT 1 FROM orders o \
+               WHERE (o.buyer_id = $1 OR o.store_id IN (SELECT id FROM stores WHERE owner_id = $1)) \
+                 AND o.status NOT IN ('COMPLETED','REJECTED_BY_SELLER','CANCELLED_BY_BUYER','CANCELLED_BY_SELLER','AUTO_CANCELLED','REFUNDED') \
+             ) OR EXISTS ( \
+               SELECT 1 FROM disputes d JOIN orders o ON o.id = d.order_id \
+               WHERE (o.buyer_id = $1 OR o.store_id IN (SELECT id FROM stores WHERE owner_id = $1)) \
+                 AND d.status IN ('OPEN','SELLER_RESPONDED','UNDER_REVIEW') \
+             )",
+        )
+        .bind(user_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if blocked {
+            return Err(AuthError::HasActiveOrders);
+        }
+        sqlx::query(
+            "UPDATE users SET full_name='Pengguna Terhapus', phone_e164=$2, password_hash='!', status='DELETED', \
+             status_reason=NULL, status_until=NULL, deleted_at=$3, locked_until=NULL WHERE id=$1",
+        )
+        .bind(user_id)
+        .bind(ANON_PHONE)
+        .bind(now)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "UPDATE buyer_addresses SET recipient_name='Dihapus', recipient_phone=$2, address_text='Dihapus', \
+             landmark=NULL, deleted_at=COALESCE(deleted_at, $3) WHERE user_id=$1",
+        )
+        .bind(user_id)
+        .bind(ANON_PHONE)
+        .bind(now)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query("UPDATE devices SET fcm_token=NULL, session_valid_after=$2 WHERE user_id=$1")
+            .bind(user_id)
+            .bind(ceil_secs(now))
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query(
+            "UPDATE refresh_tokens SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL",
+        )
+        .bind(user_id)
+        .bind(now)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    /// Ganti nomor, langkah 1: OTP ke nomor lama dan nomor baru.
+    pub async fn request_change_phone_otp(
+        &self,
+        claims: &Claims,
+        new_phone: &str,
+        ctx: &ClientCtx,
+    ) -> Result<OtpIssued, AuthError> {
+        let (user_id, _) = Self::ids(claims)?;
+        let (old_phone, role) = self.phone_and_role(user_id).await?;
+        if old_phone == new_phone {
+            return Err(AuthError::SamePhone);
+        }
+        self.otp
+            .request(
+                &old_phone,
+                role.as_str(),
+                OtpPurpose::ChangePhone,
+                &ctx.ip,
+                &ctx.device_id,
+                true,
+            )
+            .await?;
+        let deliver_new = !self.account_exists(role, new_phone).await?
+            && !self.phone_blacklisted(new_phone).await?;
+        Ok(self
+            .otp
+            .request(
+                new_phone,
+                role.as_str(),
+                OtpPurpose::ChangePhone,
+                &ctx.ip,
+                &ctx.device_id,
+                deliver_new,
+            )
+            .await?)
+    }
+
+    /// Ganti nomor, langkah 2: verifikasi kedua OTP, ubah nomor, cabut sesi lain.
+    pub async fn change_phone(
+        &self,
+        claims: &Claims,
+        new_phone: &str,
+        old_code: &str,
+        new_code: &str,
+    ) -> Result<UserView, AuthError> {
+        let (user_id, device_id) = Self::ids(claims)?;
+        let (old_phone, _) = self.phone_and_role(user_id).await?;
+        if old_phone == new_phone {
+            return Err(AuthError::SamePhone);
+        }
+        if self.phone_blacklisted(new_phone).await? {
+            return Err(AuthError::Blacklisted);
+        }
+        self.otp
+            .verify(&old_phone, OtpPurpose::ChangePhone, old_code)
+            .await?;
+        self.otp
+            .verify(new_phone, OtpPurpose::ChangePhone, new_code)
+            .await?;
+        sqlx::query("UPDATE users SET phone_e164=$2, phone_verified_at=$3 WHERE id=$1")
+            .bind(user_id)
+            .bind(new_phone)
+            .bind(self.clock.now())
+            .execute(&self.pool)
+            .await?;
+        self.revoke_sessions(user_id, Some(device_id)).await?;
+        self.me(user_id).await
     }
 
     /// Registrasi pembeli: blacklist, OTP, lalu akun `ACTIVE` + profil + perangkat + refresh token dalam satu transaksi.
@@ -778,6 +1062,18 @@ impl AuthService {
             },
         })
     }
+}
+
+/// Pembulatan ke atas ke detik penuh (resolusi `iat` JWT adalah detik).
+fn ceil_secs(t: DateTime<Utc>) -> DateTime<Utc> {
+    let s = t.timestamp() + i64::from(t.timestamp_subsec_nanos() > 0);
+    DateTime::from_timestamp(s, 0).unwrap_or(t)
+}
+
+/// `iat` token baru: tidak lebih awal dari epoch perangkat, agar tidak ikut tertolak oleh pencabutan
+/// yang terjadi pada detik yang sama.
+fn iat_for(now: DateTime<Utc>, valid_after: DateTime<Utc>) -> i64 {
+    now.timestamp().max(valid_after.timestamp())
 }
 
 fn hex(bytes: &[u8]) -> String {

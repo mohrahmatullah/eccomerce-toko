@@ -177,6 +177,59 @@
         }
       }
     },
+    "/api/v1/auth/buyer/password/reset": {
+      "post": {
+        "tags": [
+          "auth-buyer"
+        ],
+        "operationId": "reset_password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Password diganti; semua sesi dicabut"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OTP_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "OTP_LOCKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/buyer/refresh": {
       "post": {
         "tags": [
@@ -316,6 +369,220 @@
           },
           "401": {
             "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "me"
+        ],
+        "operationId": "delete_me",
+        "responses": {
+          "204": {
+            "description": "Akun dianonimkan"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVALID_STATE_TRANSITION: masih ada order aktif atau sengketa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/password": {
+      "put": {
+        "tags": [
+          "me"
+        ],
+        "operationId": "change_password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Password diganti; sesi perangkat lain dicabut"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/phone": {
+      "put": {
+        "tags": [
+          "me"
+        ],
+        "operationId": "change_phone",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePhoneBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Nomor diganti; sesi lain dicabut",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AuthUser"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACCOUNT_BLACKLISTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALREADY_EXISTS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OTP_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/phone/otp": {
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "operationId": "phone_otp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneOtpBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OTP dikirim ke nomor lama dan baru (respons seragam)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_OtpRequested"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -614,6 +881,44 @@
             "type": "string"
           }
         }
+      },
+      "ChangePasswordBody": {
+        "type": "object",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "properties": {
+          "current_password": {
+            "type": "string"
+          },
+          "new_password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChangePhoneBody": {
+        "type": "object",
+        "required": [
+          "new_phone",
+          "old_otp_code",
+          "new_otp_code"
+        ],
+        "properties": {
+          "new_otp_code": {
+            "type": "string",
+            "description": "OTP yang dikirim ke nomor baru."
+          },
+          "new_phone": {
+            "type": "string"
+          },
+          "old_otp_code": {
+            "type": "string",
+            "description": "OTP yang dikirim ke nomor lama."
+          }
+        },
+        "additionalProperties": false
       },
       "Envelope_AuthSession": {
         "type": "object",
@@ -1084,7 +1389,8 @@
         "type": "string",
         "description": "Tujuan OTP yang tersedia di grup ini (tujuan lain ditambah oleh tugas 2.2, 2.4).",
         "enum": [
-          "REGISTER"
+          "REGISTER",
+          "RESET_PASSWORD"
         ]
       },
       "OtpRequestBody": {
@@ -1121,6 +1427,18 @@
             "format": "int64"
           }
         }
+      },
+      "PhoneOtpBody": {
+        "type": "object",
+        "required": [
+          "new_phone"
+        ],
+        "properties": {
+          "new_phone": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "PublicConfig": {
         "type": "object",
@@ -1218,6 +1536,26 @@
           "password": {
             "type": "string",
             "description": "8–128 karakter, bukan password umum."
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ResetPasswordBody": {
+        "type": "object",
+        "required": [
+          "phone",
+          "otp_code",
+          "new_password"
+        ],
+        "properties": {
+          "new_password": {
+            "type": "string"
+          },
+          "otp_code": {
+            "type": "string"
           },
           "phone": {
             "type": "string"

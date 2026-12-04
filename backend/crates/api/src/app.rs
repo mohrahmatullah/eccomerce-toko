@@ -8,7 +8,7 @@ use crate::routes::{self, auth_buyer, me, ops, public, testing};
 use crate::state::AppState;
 use axum::http::{header, HeaderName, HeaderValue, Method};
 use axum::middleware::{from_fn, from_fn_with_state};
-use axum::routing::{any, get, post};
+use axum::routing::{any, get, post, put};
 use axum::Router;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::limit::RequestBodyLimitLayer;
@@ -56,7 +56,14 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/buyer/login", post(auth_buyer::login))
         .route("/auth/buyer/refresh", post(auth_buyer::refresh))
         .route("/auth/buyer/logout", post(auth_buyer::logout))
-        .route("/me", get(me::me))
+        .route(
+            "/auth/buyer/password/reset",
+            post(auth_buyer::reset_password),
+        )
+        .route("/me", get(me::me).delete(me::delete_me))
+        .route("/me/password", put(me::change_password))
+        .route("/me/phone", put(me::change_phone))
+        .route("/me/phone/otp", post(me::phone_otp))
         // grup terproteksi: auth belum ada, jadi selalu 401 (tidak ada data bocor)
         .route("/buyer/{*rest}", any(routes::unauthenticated))
         .route("/seller/{*rest}", any(routes::unauthenticated))

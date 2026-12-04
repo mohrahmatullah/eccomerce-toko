@@ -24,6 +24,12 @@ pub enum Audience {
 }
 
 impl Audience {
+    pub fn parse(s: &str) -> Option<Self> {
+        [Self::Buyer, Self::Seller, Self::SellerWeb, Self::AdminWeb]
+            .into_iter()
+            .find(|a| a.as_str() == s)
+    }
+
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Buyer => "daridanke-buyer",
