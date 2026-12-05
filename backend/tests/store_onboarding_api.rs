@@ -26,12 +26,19 @@ struct Seller {
     token: String,
 }
 
-fn rig(pool: &PgPool) -> Rig {
-    rig_with(pool, None)
+/// Redis bersama (db 15) untuk nonce integritas titik toko; kunci per pengguna unik sehingga tes paralel aman.
+async fn rig(pool: &PgPool) -> Rig {
+    let redis = cache::redis::RedisCache::connect(&common::redis_url(15))
+        .await
+        .expect("redis lokal");
+    rig_full(pool, None, Some(redis))
 }
 
-fn rig_with(pool: &PgPool, s3: Option<integrations::s3::S3Config>) -> Rig {
-    rig_full(pool, s3, None)
+async fn rig_with(pool: &PgPool, s3: Option<integrations::s3::S3Config>) -> Rig {
+    let redis = cache::redis::RedisCache::connect(&common::redis_url(15))
+        .await
+        .expect("redis lokal");
+    rig_full(pool, s3, Some(redis))
 }
 
 fn rig_full(
@@ -138,6 +145,7 @@ async fn call(
         .header("authorization", format!("Bearer {token}"))
         .header("x-app-id", "com.daridanke.seller")
         .header("x-app-version", "1.0.0")
+        .header("x-integrity-token", "STUB-OK")
         .header("content-type", "application/json")
         .body(Body::from(body.map(|b| b.to_string()).unwrap_or_default()))
         .unwrap();
@@ -158,10 +166,18 @@ fn msg(v: &Value) -> &str {
     v["error"]["message"].as_str().unwrap_or("")
 }
 
+/// Fix GPS segar untuk titik kritis (gps-integrity).
+fn fix(lat: f64, lng: f64, is_mock: bool) -> Value {
+    json!({
+        "lat": lat, "lng": lng, "accuracy_m": 8.5, "is_mock": is_mock, "provider": "fused",
+        "captured_at": chrono::Utc::now().to_rfc3339(),
+    })
+}
+
 async fn payload(pool: &PgPool, s: &Seller, nik: &str) -> Value {
     json!({
         "name": "Warung Bu Sri", "description": "Sayur segar", "address_text": "Jl. Mawar 5",
-        "location": {"lat": -6.1865, "lng": 106.8341}, "radius_m": 1500, "ktp_nik": nik,
+        "location": fix(-6.1865, 106.8341, false), "radius_m": 1500, "ktp_nik": nik,
         "media": {
             "ktp": media(pool, s.id, "KTP").await,
             "selfie_ktp": media(pool, s.id, "SELFIE").await,
@@ -182,7 +198,7 @@ async fn registered(r: &Rig, pool: &PgPool, nik: &str) -> (Seller, Uuid) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn c01_c03_wizard_selesai_nik_terenkripsi(pool: PgPool) {
-    let r = rig(&pool);
+    let r = rig(&pool).await;
     let (_s, id) = registered(&r, &pool, NIK).await;
     let (status, last4, enc, hash): (String, String, Vec<u8>, Vec<u8>) = sqlx::query_as(
         "SELECT status::text, ktp_last4, ktp_enc, ktp_hash FROM stores WHERE id = $1",
@@ -221,7 +237,7 @@ async fn c01_c03_wizard_selesai_nik_terenkripsi(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn n01_radius_di_luar_batas_draft_tak_berubah(pool: PgPool) {
-    let r = rig(&pool);
+    let r = rig(&pool).await;
     let s = seller(&r, &pool).await;
     let (st, _) = call(
         &r,
@@ -253,7 +269,7 @@ async fn n01_radius_di_luar_batas_draft_tak_berubah(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn n02_ktp_ganda_n03_dokumen_kurang_e01_draft(pool: PgPool) {
-    let r = rig(&pool);
+    let r = rig(&pool).await;
     registered(&r, &pool, NIK).await;
     let s2 = seller(&r, &pool).await;
     let body = payload(&pool, &s2, NIK).await;
@@ -344,7 +360,7 @@ async fn n02_ktp_ganda_n03_dokumen_kurang_e01_draft(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn n04_di_luar_area_layanan(pool: PgPool) {
-    let r = rig(&pool);
+    let r = rig(&pool).await;
     sqlx::query(
         "INSERT INTO service_areas (id, name, area) VALUES (gen_random_uuid(), 'Jakarta Pusat', \
          ST_GeogFromText('MULTIPOLYGON(((106.80 -6.22,106.87 -6.22,106.87 -6.15,106.80 -6.15,106.80 -6.22)))'))",
@@ -354,7 +370,7 @@ async fn n04_di_luar_area_layanan(pool: PgPool) {
     .unwrap();
     let s = seller(&r, &pool).await;
     let mut body = payload(&pool, &s, NIK).await;
-    body["location"] = json!({"lat": -7.2575, "lng": 112.7521});
+    body["location"] = fix(-6.2210, 106.8400, false); // tepat di luar tepi selatan
     let (st, v) = call(&r, "POST", "/seller/store/onboarding", &s.token, Some(body)).await;
     assert_eq!(
         (st, code(&v)),
@@ -366,14 +382,15 @@ async fn n04_di_luar_area_layanan(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(n, 0);
-    let body = payload(&pool, &s, NIK).await; // titik di dalam poligon
+    let mut body = payload(&pool, &s, NIK).await; // titik di dalam poligon, dekat fix sebelumnya
+    body["location"] = fix(-6.2195, 106.8400, false);
     let (st, _) = call(&r, "POST", "/seller/store/onboarding", &s.token, Some(body)).await;
     assert_eq!(st, StatusCode::CREATED);
 }
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn m01_pembeli_dan_anonim_ditolak(pool: PgPool) {
-    let r = rig(&pool);
+    let r = rig(&pool).await;
     let buyer = user(&r, &pool, "BUYER", Audience::Buyer, "com.daridanke.buyer").await;
     for (m, p) in [
         ("POST", "/seller/store/onboarding"),
@@ -413,7 +430,7 @@ async fn m01_pembeli_dan_anonim_ditolak(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn pengaturan_toko_radius_buka_jam_ongkir_heartbeat(pool: PgPool) {
-    let r = rig(&pool);
+    let r = rig(&pool).await;
     let (s, id) = registered(&r, &pool, NIK).await;
     let t = &s.token;
     let (st, v) = call(
@@ -608,7 +625,7 @@ async fn status_of(pool: &PgPool, id: Uuid) -> String {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn admin_approve_reject_suspend_activate_dengan_audit_dan_outbox(pool: PgPool) {
-    let r = rig(&pool);
+    let r = rig(&pool).await;
     let (_s, id) = registered(&r, &pool, NIK).await;
     let (_s2, id2) = registered(&r, &pool, NIK2).await;
     let ops = admin(&r, &pool, "OPS_ADMIN").await;
@@ -733,7 +750,7 @@ async fn admin_dokumen_kyc_signed_url_dengan_audit(pool: PgPool) {
         access_key: "ak".into(),
         secret_key: "sk".into(),
     };
-    let r = rig_with(&pool, Some(s3));
+    let r = rig_with(&pool, Some(s3)).await;
     let (_s, id) = registered(&r, &pool, NIK).await;
     let ops = admin(&r, &pool, "OPS_ADMIN").await;
     let viewer = admin(&r, &pool, "SUPPORT_VIEWER").await;
@@ -763,7 +780,7 @@ async fn admin_dokumen_kyc_signed_url_dengan_audit(pool: PgPool) {
         StatusCode::NOT_FOUND
     );
 
-    let no_s3 = rig(&pool);
+    let no_s3 = rig(&pool).await;
     let ops2 = admin(&no_s3, &pool, "OPS_ADMIN").await;
     let (st, v) = send(&no_s3, admin_req("GET", &path, &ops2, None)).await;
     assert_eq!(
@@ -775,7 +792,7 @@ async fn admin_dokumen_kyc_signed_url_dengan_audit(pool: PgPool) {
 /// store-onboarding-kyc C07/N07/C10: ajukan lokasi, cooldown, setujui/tolak oleh admin.
 #[sqlx::test(migrations = "../../migrations")]
 async fn lokasi_diajukan_cooldown_disetujui_atau_ditolak(pool: PgPool) {
-    let r = rig(&pool);
+    let r = rig(&pool).await;
     let (s, id) = registered(&r, &pool, NIK).await;
     let ops = admin(&r, &pool, "OPS_ADMIN").await;
     let viewer = admin(&r, &pool, "SUPPORT_VIEWER").await;
@@ -805,7 +822,7 @@ async fn lokasi_diajukan_cooldown_disetujui_atau_ditolak(pool: PgPool) {
     let old_lng = lng_of("location").await;
 
     // C07: pending terisi, lokasi lama tetap.
-    let new = json!({"lat": -6.19, "lng": 106.84});
+    let new = fix(-6.1870, 106.8345, false);
     let (st, v) = call(
         &r,
         "PUT",
@@ -818,13 +835,28 @@ async fn lokasi_diajukan_cooldown_disetujui_atau_ditolak(pool: PgPool) {
     assert!(pending().await);
     assert_eq!(lng_of("location").await, old_lng);
 
+    // Mock GPS ditolak di titik toko (SEC-14): 403 MOCK_LOCATION_DETECTED, pending tidak berubah.
+    let (st, v) = call(
+        &r,
+        "PUT",
+        "/seller/store/location",
+        &s.token,
+        Some(fix(-6.1870, 106.8345, true)),
+    )
+    .await;
+    assert_eq!(
+        (st, code(&v)),
+        (StatusCode::FORBIDDEN, "MOCK_LOCATION_DETECTED")
+    );
+    assert_eq!(msg(&v), "Matikan aplikasi lokasi palsu.");
+
     // N07: pengajuan kedua dalam 30 hari ditolak, pending tidak berubah.
     let (st, v) = call(
         &r,
         "PUT",
         "/seller/store/location",
         &s.token,
-        Some(json!({"lat": -6.2, "lng": 106.85})),
+        Some(fix(-6.1871, 106.8346, false)),
     )
     .await;
     assert_eq!(
@@ -835,7 +867,7 @@ async fn lokasi_diajukan_cooldown_disetujui_atau_ditolak(pool: PgPool) {
         msg(&v),
         "Lokasi toko hanya dapat diubah sekali dalam 30 hari."
     );
-    assert!((lng_of("pending_location").await - 106.84).abs() < 1e-6);
+    assert!((lng_of("pending_location").await - 106.8345).abs() < 1e-6);
 
     // Admin tanpa izin 403 (pembeli ditolak di m01).
     let path = |a: &str| format!("/admin/stores/{id}/location/{a}");
@@ -883,7 +915,7 @@ async fn lokasi_diajukan_cooldown_disetujui_atau_ditolak(pool: PgPool) {
         "PUT",
         "/seller/store/location",
         &s.token,
-        Some(json!({"lat": -6.19, "lng": 106.84})),
+        Some(fix(-6.1870, 106.8345, false)),
     )
     .await;
     assert_eq!(st, StatusCode::OK);
@@ -894,7 +926,7 @@ async fn lokasi_diajukan_cooldown_disetujui_atau_ditolak(pool: PgPool) {
     .await;
     assert_eq!(st, StatusCode::OK, "{v}");
     assert!(!pending().await);
-    assert!((lng_of("location").await - 106.84).abs() < 1e-6);
+    assert!((lng_of("location").await - 106.8345).abs() < 1e-6);
     let changed: bool =
         sqlx::query_scalar("SELECT location_changed_at IS NOT NULL FROM stores WHERE id = $1")
             .bind(id)
@@ -915,7 +947,7 @@ async fn lokasi_diajukan_cooldown_disetujui_atau_ditolak(pool: PgPool) {
         "PUT",
         "/seller/store/location",
         &s.token,
-        Some(json!({"lat": -6.2, "lng": 106.85})),
+        Some(fix(-6.1871, 106.8346, false)),
     )
     .await;
     assert_eq!(
@@ -1030,7 +1062,7 @@ async fn staf_notifikasi_maks_dua_dengan_otp(pool: PgPool) {
 /// store-onboarding-kyc 3.2/3.6: GET /seller/store memuat buka efektif dan badge offline; hanya milik sendiri.
 #[sqlx::test(migrations = "../../migrations")]
 async fn status_toko_buka_efektif_dan_offline(pool: PgPool) {
-    let r = rig(&pool);
+    let r = rig(&pool).await;
     let (s, id) = registered(&r, &pool, NIK).await;
     let (st, v) = call(&r, "GET", "/seller/store", &s.token, None).await;
     assert_eq!(st, StatusCode::OK, "{v}");
@@ -1061,7 +1093,7 @@ async fn status_toko_buka_efektif_dan_offline(pool: PgPool) {
 /// store-onboarding-kyc 4.2: matriks izin untuk setiap aksi admin atas toko (FRD §2.2 ManageStores).
 #[sqlx::test(migrations = "../../migrations")]
 async fn matriks_izin_admin_atas_toko(pool: PgPool) {
-    let r = rig(&pool);
+    let r = rig(&pool).await;
     let (_s, id) = registered(&r, &pool, NIK).await;
     let actions: [(&str, String, Option<Value>); 7] = [
         (
@@ -1124,7 +1156,7 @@ async fn matriks_izin_admin_atas_toko(pool: PgPool) {
 /// store-onboarding-kyc 5.3 (API): daftar toko untuk admin, filter status, tanpa data KTP.
 #[sqlx::test(migrations = "../../migrations")]
 async fn admin_daftar_toko_dengan_filter(pool: PgPool) {
-    let r = rig(&pool);
+    let r = rig(&pool).await;
     let (_s, id) = registered(&r, &pool, NIK).await;
     let (_s2, _id2) = registered(&r, &pool, NIK2).await;
     let viewer = admin(&r, &pool, "SUPPORT_VIEWER").await;
@@ -1164,7 +1196,7 @@ async fn admin_daftar_toko_dengan_filter(pool: PgPool) {
 /// store-onboarding-kyc E03 (sisi penjual): menutup otomatis tampil sebagai peringatan; membuka lagi menghapusnya.
 #[sqlx::test(migrations = "../../migrations")]
 async fn auto_tutup_tampil_sebagai_peringatan_sampai_dibuka_lagi(pool: PgPool) {
-    let r = rig(&pool);
+    let r = rig(&pool).await;
     let (s, id) = registered(&r, &pool, NIK).await;
     sqlx::query("UPDATE stores SET status = 'ACTIVE', is_open_manual = false, auto_closed_at = now(), consecutive_missed_orders = 1 WHERE id = $1")
         .bind(id)

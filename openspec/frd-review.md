@@ -63,3 +63,4 @@ Other `[DERIVED]` settings/codes/tables are listed per change in `frd-traceabili
 | A40 | SEC-20 | Guard `PHONE_NOT_VERIFIED` belum punya endpoint order | Extractor `VerifiedPhone` + rute uji `/_test/guard/order`; dipasang pada order oleh change `checkout` | A |
 | A41 | BUY-AUTH-03 | PII snapshot di `orders` setelah hapus akun | Tidak diubah (data transaksi tetap); keputusan retensi PII order milik change `orders` | OPEN [VERIFY] |
 | A42 | §6.7 | Rute admin pertama `PUT /admin/settings/{key}` dibuat di sini agar M05 teruji | `admin-console` memperluas dan memakai `AuthAdmin` | A |
+| A43 | SEC-12/15 | Web penjual (`SellerWeb`) tidak bisa menghasilkan token Play Integrity, tetapi `GpsGuard` menerapkan cek integritas pada audience itu | Klien web mengirim fix tanpa sinyal mock; kebijakan cek integritas untuk web (lewati atau tolak) milik change `gps-integrity` | OPEN [VERIFY] |

@@ -86,6 +86,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/me/phone/otp", post(me::phone_otp))
         // grup terproteksi: extractor per role memeriksa kredensial lebih dulu (tidak ada data bocor)
+        .route("/buyer/location/check", post(routes::location::check))
         .route("/buyer/devices/fcm", put(notifications::buyer_fcm))
         .route(
             "/buyer/notification-preferences",
@@ -203,7 +204,8 @@ pub fn router(state: AppState) -> Router {
             )
             .route("/_test/faults", post(testing::set_faults))
             .route("/_test/discover", get(testing::discover))
-            .route("/_test/guard/order", post(testing::guard_order));
+            .route("/_test/guard/order", post(testing::guard_order))
+            .route("/_test/gps-guarded", post(routes::location::guarded));
     }
 
     let mut root = Router::new();

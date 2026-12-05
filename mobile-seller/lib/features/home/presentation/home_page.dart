@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +36,12 @@ class HomePage extends ConsumerWidget {
                   label: 'Toko saya',
                   onPressed: () => context.go('/store'),
                 ),
+                if (kDebugMode)
+                  AuthLinkButton(
+                    id: 'seller_gps_probe_open_button',
+                    label: 'Uji GPS',
+                    onPressed: () => context.go('/debug/gps-probe'),
+                  ),
                 AuthLinkButton(
                   id: 'auth_go_sessions_button',
                   label: 'Sesi aktif',

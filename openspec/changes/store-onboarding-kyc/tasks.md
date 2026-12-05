@@ -1,4 +1,4 @@
-> Catatan penerapan (2026-12-05): hanya sisi backend sebagian. Diuji lewat `cargo test` (`store_rules`, `store_onboarding_api`), tanpa Playwright (batas sumber daya). Logika ditempatkan di `crates/domain/src/store_rules.rs`, `crates/services/src/onboarding.rs`, `routes/seller_store.rs`, `routes/admin_stores.rs`; migrasi bernomor `0019` (0018 dipakai `gps-integrity`). **Belum**: 1.1 (tes skema khusus), 1.2, 2.1 (tes wizard terpisah), 2.4 (menunggu GpsGuard), 3.2, 3.4, 3.5, 3.6 (badge), 4.2-4.4, seluruh web (5), Flutter (6), E2E (8, 9, 9m), deploy, DoD.
+> Catatan penerapan (2026-12-05): hanya sisi backend sebagian. Diuji lewat `cargo test` (`store_rules`, `store_onboarding_api`), tanpa Playwright (batas sumber daya). Logika ditempatkan di `crates/domain/src/store_rules.rs`, `crates/services/src/onboarding.rs`, `routes/seller_store.rs`, `routes/admin_stores.rs`; migrasi bernomor `0019` (0018 dipakai `gps-integrity`). **Belum**: 1.1 (tes skema khusus), 1.2, 2.1 (tes wizard terpisah), 3.2, 3.4, 3.5, 3.6 (badge), 4.2-4.4, seluruh web (5), Flutter (6), E2E (8, 9, 9m), deploy, DoD.
 
 ## 0. Gate 0
 - [ ] 0.1 Gate 0 decisions complete di design.md; `[VERIFY]` kode provinsi KTP (frd-review A5) dan `seller_offline_after_min` (A10) ditutup
@@ -9,12 +9,12 @@
 - [ ] 2.1 TEST `backend/tests/onboarding_wizard.rs` (draft, resume, submit → PENDING_REVIEW): fail, implement `services/onboarding.rs`
 - [x] 2.2 TEST validasi KYC + NIK 16 digit + `ktp_hash` + enkripsi AES-GCM di `backend/tests/kyc.rs`: fail, implement `domain/validation.rs` + `services/kyc.rs` — *NIK, hash, enkripsi: `store_rules` + `store_onboarding_api` (tanpa `domain/validation.rs`/`services/kyc.rs` terpisah)*
 - [x] 2.3 TEST `service_areas` ST_Covers + `OUT_OF_SERVICE_AREA` di `backend/tests/service_area.rs`: fail, implement `db/geo_queries.rs` — *`store_onboarding_api` n04; query di `services/onboarding.rs`*
-- [ ] 2.4 TEST mock GPS ditolak saat titik toko di `backend/tests/onboarding_gps.rs`: fail, implement pemakaian `GpsFix` extractor
+- [x] 2.4 TEST mock GPS ditolak saat titik toko, implement pemakaian `GpsGuard` — *`run_check_hashed` di onboarding dan `SellerGpsGuard` di `PUT /seller/store/location`; diuji di `store_onboarding_api.rs` (403 `MOCK_LOCATION_DETECTED`)*
 ## 3. Backend pengaturan toko
 - [x] 3.1 TEST radius + batas global di `backend/tests/store_radius.rs`, implement `routes/seller/store.rs` — *`store_onboarding_api`; tanpa `routes/seller/store.rs` terpisah*
 - [x] 3.2 TEST jam, buka efektif, `closed_until`, auto-tutup di `backend/tests/store_open.rs`, implement `domain/store_hours.rs` — *`tests/store_hours.rs` + `GET /seller/store`; auto-tutup setelah pesanan terlewat beruntun selesai di handler timeout pesanan (`tests/seller_auto_close.rs`, migrasi 0022 `auto_closed_at`); penghitung belum di-reset saat penjual menerima pesanan (alur terima milik change orders), hanya saat membuka toko*
 - [x] 3.3 TEST fee tiers valid/invalid + `deny_unknown_fields` di `backend/tests/store_fee.rs`, implement validasi — *`store_rules` + `store_onboarding_api`*
-- [x] 3.4 TEST cooldown lokasi + pending_location di `backend/tests/store_location.rs`, implement — *diuji di `store_onboarding_api.rs` (`lokasi_diajukan_cooldown_...`); cek GPS asli (mock) menunggu `GpsGuard` PR gps-integrity (2.4)*
+- [x] 3.4 TEST cooldown lokasi + pending_location di `backend/tests/store_location.rs`, implement — *diuji di `store_onboarding_api.rs` (`lokasi_diajukan_cooldown_...`); cek GPS (mock, loncat kecepatan) lewat `SellerGpsGuard`*
 - [x] 3.5 TEST staf notifikasi maks 2 + OTP `ADD_STAFF_PHONE` di `backend/tests/store_staff.rs`, implement
 - [x] 3.6 TEST heartbeat Redis→DB 5 menit + badge offline di `backend/tests/heartbeat.rs`, implement `routes/seller/heartbeat`
 ## 4. Backend admin

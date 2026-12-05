@@ -24,6 +24,7 @@ pub struct Inner {
     pub onboarding: services::onboarding::OnboardingService,
     /// Dipakai juga oleh OTP bertujuan lain (mis. `ADD_STAFF_PHONE`).
     pub otp: Arc<OtpService>,
+    pub gps: services::gps::GpsService,
     pub metrics: Metrics,
     /// `None` bila S3 belum dikonfigurasi (endpoint media menjawab 503).
     pub media: Option<MediaService>,
@@ -105,9 +106,23 @@ impl Inner {
             ),
             config.password_pepper.as_bytes().to_vec(),
         );
+        let gps = services::gps::GpsService::new(
+            pool.clone(),
+            redis.clone(),
+            SettingsService::new(pool.clone(), redis.clone()),
+            services::integrity::IntegrityService::new(
+                config
+                    .auth
+                    .integrity_config()
+                    .expect("konfigurasi integritas sudah divalidasi"),
+                redis.clone(),
+            ),
+            Arc::new(SystemClock),
+        );
         Arc::new(Self {
             onboarding,
             otp,
+            gps,
             media,
             auth,
             settings: SettingsService::new(pool.clone(), redis.clone()),

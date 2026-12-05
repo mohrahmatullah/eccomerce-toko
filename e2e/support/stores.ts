@@ -4,6 +4,10 @@ import { randomInt } from 'node:crypto';
 import { API, bearer, registerSeller, type AdminAccount, type Registered } from './api';
 import { uploadValid } from './media';
 import { jpeg } from '../fixtures/media';
+import { fix, STUB } from './gps';
+
+/** Header integritas mode STUB untuk rute yang memakai GpsGuard. */
+export const integrity = { 'X-Integrity-Token': STUB.ok };
 
 /** NIK sah dan unik: provinsi 31, tanggal lahir 01-01-90, 4 digit serial acak. */
 export const uniqueNik = (): string => `317301${'0101' + '90'}${String(randomInt(0, 10000)).padStart(4, '0')}`.slice(0, 16);
@@ -27,7 +31,7 @@ export async function onboardingPayload(request: APIRequestContext, seller: Regi
     name: 'Warung Uji E2E',
     description: 'Sayur segar',
     address_text: 'Jl. Mawar 5',
-    location: { lat: -6.1865, lng: 106.8341 },
+    location: fix({ lat: -6.1865, lng: 106.8341 }),
     radius_m: 1500,
     ktp_nik: nik,
     media: { ktp, selfie_ktp, store_front },
@@ -40,7 +44,7 @@ export async function createStore(request: APIRequestContext): Promise<TestStore
   const seller = await registerSeller(request);
   const nik = uniqueNik();
   const res = await request.post(`${API}/seller/store/onboarding`, {
-    headers: auth(seller),
+    headers: { ...auth(seller), ...integrity },
     data: await onboardingPayload(request, seller, nik),
   });
   expect(res.status(), await res.text()).toBe(201);

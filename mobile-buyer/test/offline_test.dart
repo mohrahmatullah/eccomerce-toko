@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:buyer/app.dart';
 import 'package:buyer/core/network/connectivity.dart';
+import 'package:buyer/core/location/gps_gate_host.dart';
 import 'package:buyer/core/providers.dart';
 import 'package:buyer/features/auth/presentation/auth_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/auth_fakes.dart';
+import 'support/location_fakes.dart';
 
 Finder byId(String id) => find.bySemanticsIdentifier(id);
 
@@ -18,6 +20,7 @@ Future<StreamController<bool>> pump(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        locationServiceProvider.overrideWithValue(FakeLocationService()),
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
         secureStoreProvider.overrideWithValue(MemStore()),
         onlineProvider.overrideWith((ref) => online.stream),

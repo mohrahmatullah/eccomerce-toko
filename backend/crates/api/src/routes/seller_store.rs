@@ -148,19 +148,30 @@ pub async fn get_draft(
 
 #[utoipa::path(
     post, path = "/api/v1/seller/store/onboarding", tag = "store",
-    request_body(content = String, description = "name, description?, address_text, location{lat,lng}, radius_m, ktp_nik, media{ktp,selfie_ktp,store_front}, accept_partner_terms"),
-    responses((status = 201, description = "Toko PENDING_REVIEW"), (status = 400, body = dto::ApiError), (status = 403, description = "FORBIDDEN_ROLE", body = dto::ApiError),
+    request_body(content = String, description = "name, description?, address_text, location{lat,lng,accuracy_m,captured_at,is_mock} (fix GPS, header X-Integrity-Token), radius_m, ktp_nik, media{ktp,selfie_ktp,store_front}, accept_partner_terms"),
+    responses((status = 201, description = "Toko PENDING_REVIEW"), (status = 400, body = dto::ApiError), (status = 403, description = "FORBIDDEN_ROLE / MOCK_LOCATION_DETECTED / INTEGRITY_FAILED", body = dto::ApiError),
               (status = 409, description = "ALREADY_EXISTS (KTP/toko)", body = dto::ApiError), (status = 422, description = "OUT_OF_SERVICE_AREA", body = dto::ApiError)),
     security(("bearer" = []))
 )]
 pub async fn onboarding(
     State(state): State<AppState>,
     auth: Result<AuthSeller, AppError>,
+    headers: axum::http::HeaderMap,
     body: axum::body::Bytes,
 ) -> Result<impl IntoResponse, AppError> {
     let auth = seller(auth)?;
-    let input: OnboardingInput =
-        serde_json::from_slice(&body).map_err(|_| AppError::validation("body", "INVALID_BODY"))?;
+    let invalid_body = || AppError::validation("body", "INVALID_BODY");
+    let mut doc: Value = serde_json::from_slice(&body).map_err(|_| invalid_body())?;
+    // Titik toko wajib fix GPS asli dan lolos integritas (SEC-14); sub-objek `location` memuat fix.
+    let fix = doc
+        .get("location")
+        .filter(|l| l.is_object())
+        .ok_or_else(|| AppError::validation("location", "REQUIRED"))?;
+    let fix_bytes = serde_json::to_vec(fix).map_err(|_| invalid_body())?;
+    super::location::run_check_hashed(&state, &auth.0, &headers, &fix_bytes, &body).await?;
+    let (lat, lng) = (fix["lat"].clone(), fix["lng"].clone());
+    doc["location"] = json!({ "lat": lat, "lng": lng });
+    let input: OnboardingInput = serde_json::from_value(doc).map_err(|_| invalid_body())?;
     let id = state
         .onboarding
         .submit(owner_id(&auth), &input)
@@ -222,22 +233,11 @@ pub async fn put_radius(
 
 // ---------- lokasi ----------
 
-#[derive(Deserialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub struct LocationBody {
-    pub lat: f64,
-    pub lng: f64,
-}
-impl Validate for LocationBody {
-    fn validate(&mut self) -> Vec<(&'static str, &'static str)> {
-        vec![]
-    }
-}
-
 #[utoipa::path(
-    put, path = "/api/v1/seller/store/location", tag = "store", request_body = LocationBody,
+    put, path = "/api/v1/seller/store/location", tag = "store", request_body = super::location::LocationCheckBody,
     responses(
         (status = 200, description = "Menunggu persetujuan; lokasi lama tetap dipakai discovery"),
+        (status = 403, description = "MOCK_LOCATION_DETECTED / INTEGRITY_FAILED / FORBIDDEN_ROLE", body = dto::ApiError),
         (status = 409, description = "LOCATION_CHANGE_COOLDOWN", body = dto::ApiError),
         (status = 422, description = "OUT_OF_SERVICE_AREA", body = dto::ApiError)
     ),
@@ -245,18 +245,18 @@ impl Validate for LocationBody {
 )]
 pub async fn put_location(
     State(state): State<AppState>,
-    auth: Result<AuthSeller, AppError>,
-    body: Result<ValidatedJson<LocationBody>, AppError>,
+    guard: super::location::SellerGpsGuard,
 ) -> Result<impl IntoResponse, AppError> {
-    let auth = seller(auth)?;
-    let ValidatedJson(b) = body?;
+    // Titik toko harus fix GPS asli (bukan mock) dan lolos integritas perangkat (SEC-14).
+    let g = guard.0;
+    let owner = Uuid::parse_str(&g.claims.sub).unwrap_or_default();
     let id = state
         .onboarding
         .request_location_change(
-            owner_id(&auth),
+            owner,
             &services::onboarding::Point {
-                lat: b.lat,
-                lng: b.lng,
+                lat: g.lat,
+                lng: g.lng,
             },
         )
         .await

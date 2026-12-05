@@ -23,3 +23,11 @@ path = "../../tests/store_rules.rs"
 [[test]]
 name = "store_hours"
 path = "../../tests/store_hours.rs"
+
+[[test]]
+name = "gps_validate"
+path = "../../tests/gps_validate.rs"
+
+[[test]]
+name = "gps_risk"
+path = "../../tests/gps_risk.rs"

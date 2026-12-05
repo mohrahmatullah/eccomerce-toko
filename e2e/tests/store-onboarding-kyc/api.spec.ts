@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { API, expectError, makeAdmin, registerBuyer, registerSeller, sql, uniqueLocalPhone } from '../../support/api';
-import { auth, createActiveStore, createStore, onboardingPayload } from '../../support/stores';
+import { auth, createActiveStore, createStore, integrity, onboardingPayload } from '../../support/stores';
+import { fix } from '../../support/gps';
 
 const get = (r: { json(): Promise<any> }) => r.json().then((j) => j.data);
 
@@ -33,14 +34,14 @@ test('C07/C10/N07 lokasi: diajukan, cooldown 409, disetujui admin', async ({ req
   const admin = await makeAdmin(request, 'OPS_ADMIN');
   const s = await createActiveStore(request, admin);
   const put = (lat: number, lng: number) =>
-    request.put(`${API}/seller/store/location`, { headers: auth(s.seller), data: { lat, lng } });
-  expect((await put(-6.19, 106.84)).status()).toBe(200);
+    request.put(`${API}/seller/store/location`, { headers: { ...auth(s.seller), ...integrity }, data: fix({ lat, lng }) });
+  expect((await put(-6.1867, 106.8343)).status()).toBe(200);
   expect(sql(`SELECT pending_location IS NOT NULL FROM stores WHERE id='${s.storeId}'`)).toBe('t');
-  await expectError(await put(-6.2, 106.85), 409, 'LOCATION_CHANGE_COOLDOWN');
+  await expectError(await put(-6.1868, 106.8344), 409, 'LOCATION_CHANGE_COOLDOWN');
   const ok = await request.post(`${API}/admin/stores/${s.storeId}/location/approve`, { headers: admin.session, data: {} });
   expect(ok.status()).toBe(200);
   expect(sql(`SELECT pending_location IS NULL FROM stores WHERE id='${s.storeId}'`)).toBe('t');
-  expect(sql(`SELECT round(ST_X(location::geometry)::numeric, 2) FROM stores WHERE id='${s.storeId}'`)).toBe('106.84');
+  expect(sql(`SELECT round(ST_X(location::geometry)::numeric, 2) FROM stores WHERE id='${s.storeId}'`)).toBe('106.83');
 });
 
 // store-onboarding-kyc-N01 dan N05
@@ -60,7 +61,7 @@ test('N02 KTP duplikat: 409 ALREADY_EXISTS dan tidak ada toko baru', async ({ re
   const first = await createStore(request);
   const other = await registerSeller(request);
   const res = await request.post(`${API}/seller/store/onboarding`, {
-    headers: auth(other),
+    headers: { ...auth(other), ...integrity },
     data: await onboardingPayload(request, other, first.nik),
   });
   await expectError(res, 409, 'ALREADY_EXISTS');
@@ -72,7 +73,7 @@ test('N03 tanpa selfie: ditolak dan tidak ada toko', async ({ request }) => {
   const seller = await registerSeller(request);
   const body: any = await onboardingPayload(request, seller);
   delete body.media.selfie_ktp;
-  const res = await request.post(`${API}/seller/store/onboarding`, { headers: auth(seller), data: body });
+  const res = await request.post(`${API}/seller/store/onboarding`, { headers: { ...auth(seller), ...integrity }, data: body });
   expect(res.status()).toBe(400);
   expect(sql(`SELECT count(*) FROM stores WHERE owner_id='${seller.user.id}'`)).toBe('0');
 });

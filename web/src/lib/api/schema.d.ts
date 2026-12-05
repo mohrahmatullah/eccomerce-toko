@@ -532,6 +532,22 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/buyer/location/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['check'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/buyer/media/presign': {
 		parameters: {
 			query?: never;
@@ -1505,11 +1521,23 @@ export interface components {
 		HoursBody: {
 			hours: components['schemas']['HourItem'][];
 		};
-		LocationBody: {
+		LocationCheckBody: {
+			/** Format: double */
+			accuracy_m: number;
+			/** Format: date-time */
+			captured_at: string;
+			/** @description Sinyal informatif klien (emulator, root, hook); bukan dasar blokir tunggal (SEC-11). */
+			client_signals?: unknown;
+			is_mock: boolean;
 			/** Format: double */
 			lat: number;
 			/** Format: double */
 			lng: number;
+			provider?: string | null;
+		};
+		LocationCheckResult: {
+			ok: boolean;
+			reason?: string | null;
 		};
 		LoginBody: {
 			/** @description Wajib pada perangkat baru setelah respons 202. */
@@ -3233,6 +3261,51 @@ export interface operations {
 			};
 		};
 	};
+	check: {
+		parameters: {
+			query?: never;
+			header?: {
+				/** @description Token Play Integrity (dev: token uji) */
+				'X-Integrity-Token'?: string | null;
+			};
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['LocationCheckBody'];
+			};
+		};
+		responses: {
+			/** @description ok true, atau ok false dengan reason ACCURACY_LOW / ok true MOCK_WARN */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LocationCheckResult'];
+				};
+			};
+			/** @description VALIDATION_ERROR: Data lokasi tidak valid. (STALE_FIX, FUTURE_FIX, OUT_OF_RANGE) */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description MOCK_LOCATION_DETECTED, INTEGRITY_FAILED, AUDIENCE_MISMATCH */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	buyer_presign: {
 		parameters: {
 			query?: never;
@@ -4058,7 +4131,7 @@ export interface operations {
 		};
 		requestBody: {
 			content: {
-				'application/json': components['schemas']['LocationBody'];
+				'application/json': components['schemas']['LocationCheckBody'];
 			};
 		};
 		responses: {
@@ -4068,6 +4141,15 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+			/** @description MOCK_LOCATION_DETECTED / INTEGRITY_FAILED / FORBIDDEN_ROLE */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
 			};
 			/** @description LOCATION_CHANGE_COOLDOWN */
 			409: {
@@ -4096,7 +4178,7 @@ export interface operations {
 			path?: never;
 			cookie?: never;
 		};
-		/** @description name, description?, address_text, location{lat,lng}, radius_m, ktp_nik, media{ktp,selfie_ktp,store_front}, accept_partner_terms */
+		/** @description name, description?, address_text, location{lat,lng,accuracy_m,captured_at,is_mock} (fix GPS, header X-Integrity-Token), radius_m, ktp_nik, media{ktp,selfie_ktp,store_front}, accept_partner_terms */
 		requestBody: {
 			content: {
 				'text/plain': string;
@@ -4118,7 +4200,7 @@ export interface operations {
 					'application/json': components['schemas']['ApiError'];
 				};
 			};
-			/** @description FORBIDDEN_ROLE */
+			/** @description FORBIDDEN_ROLE / MOCK_LOCATION_DETECTED / INTEGRITY_FAILED */
 			403: {
 				headers: {
 					[name: string]: unknown;

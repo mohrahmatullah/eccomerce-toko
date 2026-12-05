@@ -1,0 +1,35 @@
+# gps-integrity-N08: izin ditolak permanen -> tombol "Buka Pengaturan Aplikasi" (teks id-ID).
+# Android baru menandai penolakan permanen setelah beberapa kali ditolak: tiga siklus meminta lalu menolak.
+appId: com.daridanke.buyer
+tags:
+  - gps-integrity
+  - negative
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: deny
+- assertVisible:
+    id: gps_gate_root
+- assertVisible: "Aktifkan Lokasi"
+- tapOn:
+    id: gps_gate_enable_button
+    optional: true
+- tapOn:
+    text: "(?i)(don.t allow|jangan izinkan|deny)"
+    optional: true
+- tapOn:
+    id: gps_gate_enable_button
+    optional: true
+- tapOn:
+    text: "(?i)(don.t allow|jangan izinkan|deny)"
+    optional: true
+- tapOn:
+    id: gps_gate_enable_button
+    optional: true
+- tapOn:
+    text: "(?i)(don.t allow|jangan izinkan|deny)"
+    optional: true
+- assertVisible:
+    id: gps_gate_settings_button
+- assertVisible: "Buka Pengaturan Aplikasi"

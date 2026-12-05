@@ -63,6 +63,9 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         ("media_presign_ttl_sec", json!(300)),
         ("media_signed_url_ttl_sec", json!(60)),
         ("store_location_change_cooldown_days", json!(30)),
+        // gps-integrity (migrasi 0018) [DERIVED]
+        ("gps_risk_challenge_min", json!(30)),
+        ("gps_risk_block_min", json!(70)),
     ]
 }
 

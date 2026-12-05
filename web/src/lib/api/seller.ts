@@ -132,14 +132,27 @@ export interface Draft {
 export const getMyStore = () => authed<MyStore>('/seller/store');
 export const getDraft = () => authed<Draft | null>('/seller/store/onboarding/draft');
 export const saveDraft = (d: Draft) => authed<unknown>('/seller/store/onboarding/draft', 'PUT', d);
+/** Titik + sinyal fix yang dinilai server (web tidak punya sinyal mock: `is_mock` false). */
+const gpsFix = (lat: number, lng: number) => ({
+	lat,
+	lng,
+	accuracy_m: 10,
+	is_mock: false,
+	provider: 'web',
+	captured_at: new Date().toISOString()
+});
+
 export const submitOnboarding = (p: OnboardingPayload) =>
-	authed<{ store_id: string }>('/seller/store/onboarding', 'POST', p);
+	authed<{ store_id: string }>('/seller/store/onboarding', 'POST', {
+		...p,
+		location: gpsFix(p.location.lat, p.location.lng)
+	});
 export const setOpen = (open: boolean, closed_until?: string) =>
 	authed<unknown>('/seller/store/open', 'PUT', closed_until ? { open, closed_until } : { open });
 export const setRadius = (radius_m: number) =>
 	authed<unknown>('/seller/store/radius', 'PUT', { radius_m });
 export const requestLocationChange = (lat: number, lng: number) =>
-	authed<{ status: string }>('/seller/store/location', 'PUT', { lat, lng });
+	authed<{ status: string }>('/seller/store/location', 'PUT', gpsFix(lat, lng));
 
 /** SHA-256 hex isi berkas (diminta server pada presign untuk memastikan berkas yang diunggah sama). */
 export async function sha256Hex(file: Blob): Promise<string> {

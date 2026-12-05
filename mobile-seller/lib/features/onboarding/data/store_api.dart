@@ -4,6 +4,8 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/location/gps_gate_host.dart';
+import '../../../core/location/location_service.dart';
 import '../../../core/network/error_mapper.dart';
 import '../../../core/providers.dart';
 
@@ -77,9 +79,24 @@ abstract class StoreApi {
 }
 
 class DioStoreApi implements StoreApi {
-  DioStoreApi(this._dio);
+  DioStoreApi(this._dio, this._location);
   final Dio _dio;
+  final LocationService _location;
   static final _auth = Options(extra: {'auth': true});
+  static final _gps = Options(extra: {'auth': true, 'integrity': true});
+
+  /// Titik toko + sinyal perangkat (akurasi, mock) agar server menolak lokasi palsu (SEC-12/15).
+  Future<Map<String, dynamic>> _fix(double lat, double lng) async {
+    final d = await _location.currentFix();
+    return {
+      'lat': lat,
+      'lng': lng,
+      'accuracy_m': d?.accuracyM ?? 10.0,
+      'is_mock': d?.isMock ?? false,
+      'provider': 'fused',
+      'captured_at': DateTime.now().toUtc().toIso8601String(),
+    };
+  }
 
   Future<T> _guard<T>(Future<T> Function() f) async {
     try {
@@ -163,13 +180,21 @@ class DioStoreApi implements StoreApi {
   });
 
   @override
-  Future<void> submit(Map<String, dynamic> payload) => _guard(
-    () => _dio.post<void>(
+  Future<void> submit(Map<String, dynamic> payload) => _guard(() async {
+    final loc = payload['location'] as Map<String, dynamic>;
+    final body = {
+      ...payload,
+      'location': await _fix(
+        (loc['lat'] as num).toDouble(),
+        (loc['lng'] as num).toDouble(),
+      ),
+    };
+    await _dio.post<void>(
       '/seller/store/onboarding',
-      data: payload,
-      options: _auth,
-    ),
-  );
+      data: body,
+      options: _gps,
+    );
+  });
 
   @override
   Future<void> setOpen(bool open) => _guard(
@@ -191,10 +216,10 @@ class DioStoreApi implements StoreApi {
 
   @override
   Future<void> requestLocation(double lat, double lng) => _guard(
-    () => _dio.put<void>(
+    () async => _dio.put<void>(
       '/seller/store/location',
-      data: {'lat': lat, 'lng': lng},
-      options: _auth,
+      data: await _fix(lat, lng),
+      options: _gps,
     ),
   );
 
@@ -205,7 +230,7 @@ class DioStoreApi implements StoreApi {
 }
 
 final storeApiProvider = Provider<StoreApi>(
-  (ref) => DioStoreApi(ref.watch(dioProvider)),
+  (ref) => DioStoreApi(ref.watch(dioProvider), ref.watch(locationServiceProvider)),
 );
 
 /// Pemilih foto (kamera/galeri); diganti fake di tes.
