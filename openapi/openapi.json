@@ -9,6 +9,167 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/admin/notifications": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_list",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "query",
+            "description": "WHATSAPP|FCM|WEBPUSH|SMS",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Status outbox",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order_code",
+            "in": "query",
+            "description": "Kode pesanan",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maksimal 50",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Kursor halaman berikutnya",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Log notifikasi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Vec_NotificationItem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/notifications/health": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_health",
+        "responses": {
+          "200": {
+            "description": "Kesehatan antrean notifikasi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_NotificationHealth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/notifications/{id}/retry": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_retry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id baris outbox",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dijadwalkan ulang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_NotificationRetried"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVALID_STATE_TRANSITION (bukan FAILED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/settings/{key}": {
       "put": {
         "tags": [
@@ -79,6 +240,158 @@
           },
           "404": {
             "description": "NOT_FOUND (key tidak dikenal)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/wa-templates": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "templates_list",
+        "responses": {
+          "200": {
+            "description": "Daftar template",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Vec_WaTemplate"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/wa-templates/{name}": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "template_update",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Nama template",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateUpdateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Template diubah",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_WaTemplate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: Variabel template tidak sesuai.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/wa-templates/{name}/test": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "template_test",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Nama template",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uji kirim terkirim",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_TemplateTestResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE (provider gagal)",
             "content": {
               "application/json": {
                 "schema": {
@@ -948,6 +1261,72 @@
         }
       }
     },
+    "/api/v1/buyer/devices/fcm": {
+      "put": {
+        "tags": [
+          "notifications"
+        ],
+        "operationId": "buyer_fcm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FcmTokenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Token tersimpan"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: Token FCM tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/buyer/notification-preferences": {
+      "put": {
+        "tags": [
+          "notifications"
+        ],
+        "operationId": "buyer_preferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaNotifyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Preferensi tersimpan"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -1352,6 +1731,128 @@
         }
       }
     },
+    "/api/v1/seller/devices/fcm": {
+      "put": {
+        "tags": [
+          "notifications"
+        ],
+        "operationId": "seller_fcm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FcmTokenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Token tersimpan"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: Token FCM tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/seller/orders/resolve/{short_code}": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "operationId": "resolve_order",
+        "parameters": [
+          {
+            "name": "short_code",
+            "in": "path",
+            "description": "Kode pendek pesanan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pesanan milik toko penjual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ResolvedOrder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pesanan tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/seller/web-push/subscribe": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "operationId": "web_push_subscribe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSubscribeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Langganan tersimpan"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/healthz": {
       "get": {
         "tags": [
@@ -1423,6 +1924,53 @@
           },
           "503": {
             "description": "DB tidak terjangkau atau migrasi belum head",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/whatsapp": {
+      "get": {
+        "tags": [
+          "webhooks"
+        ],
+        "operationId": "wa_verify",
+        "responses": {
+          "200": {
+            "description": "hub.challenge",
+            "content": {
+              "text/plain": {}
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE: Verifikasi webhook gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "operationId": "wa_webhook",
+        "responses": {
+          "200": {
+            "description": "Diterima (idempoten)"
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: Tanda tangan tidak valid.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1868,6 +2416,72 @@
           }
         }
       },
+      "Envelope_NotificationHealth": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "queue_depth",
+              "failed_count",
+              "wa_failure_ratio",
+              "degraded"
+            ],
+            "properties": {
+              "degraded": {
+                "type": "boolean"
+              },
+              "failed_count": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "queue_depth": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "wa_failure_ratio": {
+                "type": "number",
+                "format": "double"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_NotificationRetried": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "id",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
       "Envelope_OtpChallenge": {
         "type": "object",
         "required": [
@@ -2028,6 +2642,38 @@
           }
         }
       },
+      "Envelope_ResolvedOrder": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "order_id",
+              "short_code",
+              "status"
+            ],
+            "properties": {
+              "order_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "short_code": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
       "Envelope_SettingValue": {
         "type": "object",
         "required": [
@@ -2046,6 +2692,33 @@
                 "type": "string"
               },
               "value": {}
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_TemplateTestResult": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "status",
+              "message"
+            ],
+            "properties": {
+              "message": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
             }
           },
           "meta": {
@@ -2092,6 +2765,96 @@
                 },
                 "slug": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_Vec_NotificationItem": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "channel",
+                "to_address",
+                "template",
+                "status",
+                "attempts",
+                "created_at"
+              ],
+              "properties": {
+                "attempts": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "channel": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "delivered_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "error_code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "error_detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "order_code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "order_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "sent_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                },
+                "template": {
+                  "type": "string"
+                },
+                "to_address": {
+                  "type": "string",
+                  "description": "Alamat tujuan tersamar (nomor/token/endpoint tidak pernah utuh)."
                 }
               }
             }
@@ -2159,6 +2922,117 @@
           }
         }
       },
+      "Envelope_Vec_WaTemplate": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "language",
+                "category",
+                "body_preview",
+                "variables",
+                "meta_status",
+                "is_active",
+                "updated_at"
+              ],
+              "properties": {
+                "body_preview": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "is_active": {
+                  "type": "boolean"
+                },
+                "language": {
+                  "type": "string"
+                },
+                "meta_status": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "updated_at": {
+                  "type": "string"
+                },
+                "variables": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TemplateVariable"
+                  }
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_WaTemplate": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "name",
+              "language",
+              "category",
+              "body_preview",
+              "variables",
+              "meta_status",
+              "is_active",
+              "updated_at"
+            ],
+            "properties": {
+              "body_preview": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "is_active": {
+                "type": "boolean"
+              },
+              "language": {
+                "type": "string"
+              },
+              "meta_status": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "updated_at": {
+                "type": "string"
+              },
+              "variables": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TemplateVariable"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
       "ErrorDetail": {
         "type": "object",
         "required": [
@@ -2185,6 +3059,18 @@
             "format": "uuid"
           }
         }
+      },
+      "FcmTokenBody": {
+        "type": "object",
+        "required": [
+          "fcm_token"
+        ],
+        "properties": {
+          "fcm_token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "GeoPoint": {
         "type": "object",
@@ -2316,6 +3202,123 @@
             "type": "string"
           },
           "seller": {
+            "type": "string"
+          }
+        }
+      },
+      "NotificationHealth": {
+        "type": "object",
+        "required": [
+          "queue_depth",
+          "failed_count",
+          "wa_failure_ratio",
+          "degraded"
+        ],
+        "properties": {
+          "degraded": {
+            "type": "boolean"
+          },
+          "failed_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "queue_depth": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "wa_failure_ratio": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "NotificationItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "channel",
+          "to_address",
+          "template",
+          "status",
+          "attempts",
+          "created_at"
+        ],
+        "properties": {
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "delivered_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error_detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "order_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "sent_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "to_address": {
+            "type": "string",
+            "description": "Alamat tujuan tersamar (nomor/token/endpoint tidak pernah utuh)."
+          }
+        }
+      },
+      "NotificationRetried": {
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
             "type": "string"
           }
         }
@@ -2461,6 +3464,38 @@
           }
         }
       },
+      "PushKeys": {
+        "type": "object",
+        "required": [
+          "p256dh",
+          "auth"
+        ],
+        "properties": {
+          "auth": {
+            "type": "string"
+          },
+          "p256dh": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PushSubscribeBody": {
+        "type": "object",
+        "required": [
+          "endpoint",
+          "keys"
+        ],
+        "properties": {
+          "endpoint": {
+            "type": "string"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/PushKeys"
+          }
+        },
+        "additionalProperties": false
+      },
       "Readiness": {
         "type": "object",
         "required": [
@@ -2552,6 +3587,26 @@
         },
         "additionalProperties": false
       },
+      "ResolvedOrder": {
+        "type": "object",
+        "required": [
+          "order_id",
+          "short_code",
+          "status"
+        ],
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "short_code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "SessionItem": {
         "type": "object",
         "description": "Sesi aktif (satu per perangkat); `id` dipakai di `DELETE /me/sessions/{id}`.",
@@ -2618,6 +3673,135 @@
             "type": "string"
           },
           "value": {}
+        }
+      },
+      "TemplateTestResult": {
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "TemplateUpdateBody": {
+        "type": "object",
+        "required": [
+          "body_preview",
+          "variables",
+          "is_active"
+        ],
+        "properties": {
+          "body_preview": {
+            "type": "string"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "meta_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateVariableBody"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "TemplateVariable": {
+        "type": "object",
+        "required": [
+          "name",
+          "example"
+        ],
+        "properties": {
+          "example": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "TemplateVariableBody": {
+        "type": "object",
+        "required": [
+          "name",
+          "example"
+        ],
+        "properties": {
+          "example": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WaNotifyBody": {
+        "type": "object",
+        "required": [
+          "wa_notify"
+        ],
+        "properties": {
+          "wa_notify": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WaTemplate": {
+        "type": "object",
+        "required": [
+          "name",
+          "language",
+          "category",
+          "body_preview",
+          "variables",
+          "meta_status",
+          "is_active",
+          "updated_at"
+        ],
+        "properties": {
+          "body_preview": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string"
+          },
+          "meta_status": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateVariable"
+            }
+          }
         }
       }
     }

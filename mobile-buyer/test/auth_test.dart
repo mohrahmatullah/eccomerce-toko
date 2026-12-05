@@ -1,4 +1,5 @@
 import 'package:buyer/app.dart';
+import 'package:buyer/core/push/push_providers.dart';
 import 'package:buyer/core/providers.dart';
 import 'package:buyer/features/auth/presentation/auth_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,8 @@ Future<void> pumpApp(
       overrides: [
         authRepositoryProvider.overrideWithValue(repo),
         secureStoreProvider.overrideWithValue(store ?? MemStore()),
+        // push tidak diuji di sini (butuh Firebase/Dio nyata)
+        pushLifecycleProvider.overrideWith((ref) {}),
       ],
       child: const App(),
     ),

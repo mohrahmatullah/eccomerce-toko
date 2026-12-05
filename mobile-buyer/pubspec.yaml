@@ -40,6 +40,9 @@ dependencies:
   dio: ^5.11.1
   flutter_secure_storage: ^11.2.0
   uuid: ^4.6.0
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
+  flutter_local_notifications: ^23.0.4
   connectivity_plus: ^7.3.2
 
 dev_dependencies:

@@ -55,6 +55,10 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         ("admin_session_ttl_hours", json!(8)),
         ("admin_reauth_window_sec", json!(300)),
         ("admin_mfa_token_ttl_sec", json!(300)),
+        // notifications-worker (migrasi 0016) [DERIVED]
+        ("seller_notify_extension_sec", json!(300)),
+        ("seller_notify_last_seen_sec", json!(60)),
+        ("strike_seller_auto_cancel_days", json!(30)),
     ]
 }
 

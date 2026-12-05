@@ -3,3 +3,4 @@
 pub mod clock;
 pub mod permissions;
 pub mod settings_schema;
+pub mod wa_template;

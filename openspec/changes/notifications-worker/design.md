@@ -102,3 +102,18 @@ Layar alarm dan pengaturan notifikasi dimiliki `order-lifecycle-handover-C03` da
 
 ### Open questions
 None.
+
+## Implementation notes (2026-12-05)
+
+Keputusan yang diambil saat implementasi (tidak mengubah kontrak FRD):
+
+- **Token salah-aplikasi di `/admin/*`** tetap `403 AUDIENCE_MISMATCH` (perilaku auth-rbac-isolation), bukan `FORBIDDEN_ROLE` seperti tertulis pada skenario M01. Peran admin yang kurang izin memang `FORBIDDEN_ROLE`.
+- **Izin baru** `Permission::RetryNotification` (OPS_ADMIN, SUPER_ADMIN); daftar template memakai `ViewNotificationLog`, ubah/uji template memakai `ManageCatalogMeta`.
+- **Setting [DERIVED]** (migrasi `0016`, skema `settings_schema`): `seller_notify_extension_sec=300`, `seller_notify_last_seen_sec=60`, `strike_seller_auto_cancel_days=30`.
+- **Sinyal admin pada pengecualian adil** = counter `platform_notify_failure_total` + log peringatan, bukan notifikasi terpisah.
+- **FCM**: token akses OAuth2 statis dari env (`FCM_ACCESS_TOKEN`); penukaran akun layanan `TODO(verify)` saat deploy (10.x). **Web Push**: VAPID ES256 tanpa payload.
+- **Hook jam**: `OffsetClock` (offset proses-lebar) bersama oleh API dan worker mode `all`; aktif hanya dengan `E2E_TEST_HOOKS=1`, ditolak bila `APP_ENV=prod`.
+- **Opt-out STOP** disimpan sebagai `sha256` nomor E.164 (`wa_opt_outs.phone_hash`); template kategori AUTHENTICATION (OTP) tidak ditahan.
+- **Webhook**: HMAC dihitung atas body mentah, pemrosesan di task terpisah (200 segera), status hanya maju dan idempoten; balasan bantuan memakai teks bebas dalam jendela layanan.
+- **Kontrak ke change order**: order baru memanggil `db::order_notify::order_created` dan `worker::timers::schedule_seller_timers` di dalam transaksi pembuatan order; transisi sistem lewat `db::orders::apply_system_transition` (diperluas oleh `OrderStateMachine` penuh nanti).
+- **Preferensi WA pembeli**: `PUT /buyer/notification-preferences` [DERIVED].

@@ -21,6 +21,12 @@ export default defineConfig({
   // Menaikkan API terhadap database baru (migrasi + seed) dan Redis bersih.
   webServer: [
     {
+      command: 'node infra/stubs/meta-fcm.mjs',
+      url: 'http://127.0.0.1:9100/__stub/requests',
+      timeout: 30_000,
+      reuseExistingServer: false,
+    },
+    {
       command: 'bash e2e/support/start-api.sh',
       url: `${API_URL}/healthz`,
       timeout: 240_000,

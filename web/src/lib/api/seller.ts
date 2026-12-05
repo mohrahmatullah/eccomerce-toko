@@ -78,6 +78,10 @@ async function authed<T>(path: string, method = 'GET'): Promise<T> {
 	}
 }
 
+/** Tautan WA `/o/{short_code}`: 200 `{order_id}` bila pesanan milik toko ini; 404 NOT_FOUND selain itu. */
+export const resolveOrder = (shortCode: string) =>
+	authed<{ order_id: string }>(`/seller/orders/resolve/${encodeURIComponent(shortCode)}`);
+
 export const listSessions = () => authed<SessionItem[]>('/me/sessions');
 export const revokeSession = (id: string) =>
 	authed<unknown>(`/me/sessions/${encodeURIComponent(id)}`, 'DELETE');

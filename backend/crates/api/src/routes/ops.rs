@@ -80,7 +80,11 @@ pub async fn metrics(
         _ => return Err(AppError::unauthenticated()),
     }
     let m = &state.metrics;
-    let body = format!(
+    let worker_metrics = worker::metrics::snapshot(&state.pool)
+        .await
+        .map(|s| s.render())
+        .unwrap_or_default();
+    let mut body = format!(
         "# TYPE http_requests_total counter\nhttp_requests_total {}\n\
          # TYPE http_responses_total counter\nhttp_responses_total{{class=\"4xx\"}} {}\nhttp_responses_total{{class=\"5xx\"}} {}\n\
          # TYPE rate_limited_total counter\nrate_limited_total {}\n",
@@ -89,6 +93,7 @@ pub async fn metrics(
         m.responses_5xx.load(Ordering::Relaxed),
         m.rate_limited.load(Ordering::Relaxed),
     );
+    body.push_str(&worker_metrics);
     Ok((
         StatusCode::OK,
         [(header::CONTENT_TYPE, "text/plain; version=0.0.4")],
