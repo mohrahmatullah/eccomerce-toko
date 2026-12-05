@@ -1,4 +1,5 @@
 import 'package:buyer/app.dart';
+import 'package:buyer/core/push/push_providers.dart';
 import 'package:buyer/core/providers.dart';
 import 'package:buyer/features/auth/presentation/auth_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,8 @@ Future<void> pumpApp(
       overrides: [
         authRepositoryProvider.overrideWithValue(repo),
         secureStoreProvider.overrideWithValue(store ?? MemStore()),
+        // push tidak diuji di sini (butuh Firebase/Dio nyata)
+        pushLifecycleProvider.overrideWith((ref) {}),
       ],
       child: const App(),
     ),
@@ -271,6 +274,20 @@ void main() {
       await pumpApp(tester, repo);
       await tapId(tester, 'auth_logout_button');
       expect(repo.calls, ['logout']);
+      expect(byId('home_buyer'), findsNothing);
+      expect(byId('auth_submit_button'), findsOneWidget);
+    });
+
+    testWidgets('refresh token gagal (sesi habis) mengembalikan ke login', (
+      tester,
+    ) async {
+      final repo = FakeAuthRepository()..restored = buyerSession;
+      await pumpApp(tester, repo);
+      expect(byId('home_buyer'), findsOneWidget);
+      ProviderScope.containerOf(tester.element(find.byType(App)))
+          .read(sessionExpiredProvider.notifier)
+          .signal();
+      await tester.pumpAndSettle();
       expect(byId('home_buyer'), findsNothing);
       expect(byId('auth_submit_button'), findsOneWidget);
     });

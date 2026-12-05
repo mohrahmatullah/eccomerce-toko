@@ -90,3 +90,75 @@ pub fn redis_url(db: u8) -> String {
     let base = std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://localhost:6379".into());
     format!("{}/{db}", base.trim_end_matches('/'))
 }
+
+pub const SELLER_DEVICE: &str = "00000000-0000-0000-0000-0000000000d1";
+pub const SELLER_FCM: &str = "fcm-token-seller-1";
+pub const SELLER_PUSH_ENDPOINT: &str = "https://push.example.test/sub/seller-1";
+
+/// Penjual dengan satu perangkat Android ber-token FCM dan satu langganan Web Push.
+pub async fn seed_seller_channels(pool: &PgPool) {
+    exec(
+        pool,
+        &format!(
+            "INSERT INTO devices (id, user_id, device_fingerprint, platform, app_pkg, fcm_token) \
+             VALUES ('{SELLER_DEVICE}', '{SELLER}', 'fp-1', 'android', 'com.daridanke.seller', '{SELLER_FCM}')"
+        ),
+    )
+    .await
+    .unwrap();
+    exec(
+        pool,
+        &format!(
+            "INSERT INTO web_push_subscriptions (id, user_id, endpoint, p256dh, auth) \
+             VALUES (gen_random_uuid(), '{SELLER}', '{SELLER_PUSH_ENDPOINT}', 'k', 'a')"
+        ),
+    )
+    .await
+    .unwrap();
+}
+
+/// Order `n` berstatus `status` dengan `items` baris item (subtotal 30000, ongkir 0, jarak 1200 m).
+pub async fn seed_order_with_items(pool: &PgPool, n: u32, status: &str, items: u32) {
+    exec(
+        pool,
+        "INSERT INTO categories (id, name, slug) VALUES ('00000000-0000-0000-0000-0000000000c1', 'Sayur', 'sayur') ON CONFLICT DO NOTHING",
+    )
+    .await
+    .unwrap();
+    exec(
+        pool,
+        &format!(
+            "INSERT INTO products (id, store_id, category_id, name, price, unit) \
+             VALUES ('00000000-0000-0000-0000-0000000000f1', '{STORE}', '00000000-0000-0000-0000-0000000000c1', 'Bayam', 10000, 'kg') ON CONFLICT DO NOTHING"
+        ),
+    )
+    .await
+    .unwrap();
+    exec(
+        pool,
+        &order_sql_with(n, status, "30000", "0", "30000")
+            .replace("1500, gen_random_uuid()", "1200, gen_random_uuid()"),
+    )
+    .await
+    .unwrap();
+    let oid = order_id(n);
+    exec(
+        pool,
+        &format!(
+            "UPDATE orders SET expires_at = created_at + interval '600 seconds' WHERE id='{oid}'"
+        ),
+    )
+    .await
+    .unwrap();
+    for _ in 0..items {
+        exec(
+            pool,
+            &format!(
+                "INSERT INTO order_items (id, order_id, product_id, product_name, unit, unit_price, qty, line_total) \
+                 VALUES (gen_random_uuid(), '{oid}', '00000000-0000-0000-0000-0000000000f1', 'Bayam', 'kg', 10000, 1, 10000)"
+            ),
+        )
+        .await
+        .unwrap();
+    }
+}

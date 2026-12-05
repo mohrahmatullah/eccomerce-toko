@@ -6,12 +6,18 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Plugin google-services hanya dipasang bila berkas konfigurasi Firebase ada (berkas rahasia,
+// tidak di-commit; dari CI). Tanpa itu push nonaktif tetapi build dan aplikasi tetap jalan.
+val hasGoogleServices = projectDir.walkTopDown().maxDepth(3).any { it.name == "google-services.json" }
+if (hasGoogleServices) apply(plugin = "com.google.gms.google-services")
+
 android {
     namespace = "com.daridanke.seller"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // flutter_local_notifications dan androidx.core 1.19 butuh >= 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true // flutter_local_notifications
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -67,6 +73,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
 
 flutter {

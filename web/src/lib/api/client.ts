@@ -21,6 +21,8 @@ export class ApiError extends Error {
 export interface Result<T> {
 	status: number;
 	data: T;
+	/** Metadata envelope (mis. `next_cursor` pada daftar berhalaman). */
+	meta?: Record<string, unknown>;
 }
 
 const DEVICE_KEY = 'ddk_device';
@@ -78,5 +80,5 @@ export async function request<T>(path: string, o: RequestOptions): Promise<Resul
 			e.details
 		);
 	}
-	return { status: res.status, data: json.data as T };
+	return { status: res.status, data: json.data as T, meta: json.meta };
 }

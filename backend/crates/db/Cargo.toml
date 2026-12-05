@@ -8,6 +8,7 @@ publish.workspace = true
 workspace = true
 
 [dev-dependencies]
+domain = { version = "0.1.0", path = "../domain" }
 serde_json = "1.0.154"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
 uuid = "1.29.3"
@@ -34,12 +35,33 @@ name = "foundation_geo"
 path = "../../tests/foundation_geo.rs"
 
 [dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 domain = { version = "0.1.0", path = "../domain" }
 serde_json = "1.0.154"
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid", "json"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid", "json", "chrono"] }
 thiserror = "2.0.21"
 uuid = { version = "1.29.3", features = ["v4"] }
 
 [[test]]
 name = "foundation_settings"
 path = "../../tests/foundation_settings.rs"
+
+[[test]]
+name = "migrations_notifications"
+path = "../../tests/migrations_notifications.rs"
+
+[[test]]
+name = "db_job_indexes"
+path = "../../tests/db_job_indexes.rs"
+
+[[test]]
+name = "outbox_tx"
+path = "../../tests/outbox_tx.rs"
+
+[[test]]
+name = "template_render"
+path = "../../tests/template_render.rs"
+
+[[test]]
+name = "wa_preferences"
+path = "../../tests/wa_preferences.rs"

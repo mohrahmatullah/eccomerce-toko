@@ -18,7 +18,7 @@
 		"format": "prettier --write .",
 		"test": "vitest run",
 		"test:watch": "vitest",
-		"gen:api": "npx --yes openapi-typescript@7 ../openapi/openapi.json -o src/lib/api/schema.d.ts"
+		"gen:api": "npx --yes openapi-typescript@7 ../openapi/openapi.json -o src/lib/api/schema.d.ts && npx prettier --write src/lib/api/schema.d.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

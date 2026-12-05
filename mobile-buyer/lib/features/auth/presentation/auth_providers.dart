@@ -24,6 +24,10 @@ class AuthState {
 class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
+    ref.listen(
+      sessionExpiredProvider,
+      (_, _) => state = const AuthState(AuthStatus.signedOut),
+    );
     Future.microtask(restore);
     return const AuthState(AuthStatus.unknown);
   }

@@ -136,7 +136,8 @@ async fn n09_eight_failures_go_to_dead_letter(pool: PgPool) {
     assert_eq!(r.run_once().await.unwrap(), Default::default());
 }
 
-/// Jenis job tanpa handler diperlakukan sebagai kegagalan yang tercatat (bukan hilang diam-diam).
+/// Jenis job tanpa handler langsung FAILED dengan `UNKNOWN_JOB_TYPE` (notifications-worker N05 menggantikan
+/// perilaku retry lama): tercatat, bukan hilang diam-diam.
 #[sqlx::test(migrations = "../../migrations")]
 async fn unknown_job_type_is_recorded_as_failure(pool: PgPool) {
     let r = Runner::new(pool.clone());
@@ -150,9 +151,10 @@ async fn unknown_job_type_is_recorded_as_failure(pool: PgPool) {
     .await
     .unwrap()
     .unwrap();
-    assert_eq!(r.run_once().await.unwrap().retried, 1);
-    let (_, _, err) = status(&pool, id).await;
-    assert!(err.unwrap().contains("TAK_DIKENAL"));
+    assert_eq!(r.run_once().await.unwrap().failed, 1);
+    let (st, _, err) = status(&pool, id).await;
+    assert_eq!(st, "FAILED");
+    assert_eq!(err.as_deref(), Some("UNKNOWN_JOB_TYPE"));
 }
 
 /// Job RUNNING yang macet (worker mati) dikembalikan ke antrean lalu diproses.

@@ -1,0 +1,66 @@
+//! Registri tipe job (SYS-01). Handler milik change lain didaftarkan sebagai kontrak: sampai pemiliknya
+//! menimpa dengan `Runner::register`, job tipe itu gagal terlihat (`OWNER_HANDLER_PENDING`) dan akhirnya
+//! dead-letter dengan alert, bukan selesai diam-diam.
+
+use crate::runner::Runner;
+
+pub mod job_type {
+    pub const AUTO_CANCEL_SELLER_TIMEOUT: &str = "AUTO_CANCEL_SELLER_TIMEOUT";
+    pub const SELLER_REMINDER_1: &str = "SELLER_REMINDER_1";
+    pub const SELLER_REMINDER_2: &str = "SELLER_REMINDER_2";
+    pub const AUTO_CANCEL_NOT_DISPATCHED: &str = "AUTO_CANCEL_NOT_DISPATCHED";
+    pub const OUT_FOR_DELIVERY_OVERDUE: &str = "OUT_FOR_DELIVERY_OVERDUE";
+    pub const COMPLETE_ORDER: &str = "COMPLETE_ORDER";
+    pub const DISPUTE_SELLER_DEADLINE: &str = "DISPUTE_SELLER_DEADLINE";
+    pub const DISPUTE_ADMIN_SLA_ALERT: &str = "DISPUTE_ADMIN_SLA_ALERT";
+    pub const REFUND_SETTLEMENT_CHECK: &str = "REFUND_SETTLEMENT_CHECK";
+    pub const PURGE_EXPIRED_OTP: &str = "PURGE_EXPIRED_OTP";
+    pub const PURGE_EXPIRED_TOKENS: &str = "PURGE_EXPIRED_TOKENS";
+    pub const RELEASE_COD_BAN: &str = "RELEASE_COD_BAN";
+    pub const STRIKE_DECAY: &str = "STRIKE_DECAY";
+    /// `[DERIVED]` (T21).
+    pub const FINALIZE_DELIVERY_FAILED: &str = "FINALIZE_DELIVERY_FAILED";
+}
+
+pub const KNOWN_JOB_TYPES: [&str; 14] = [
+    job_type::AUTO_CANCEL_SELLER_TIMEOUT,
+    job_type::SELLER_REMINDER_1,
+    job_type::SELLER_REMINDER_2,
+    job_type::AUTO_CANCEL_NOT_DISPATCHED,
+    job_type::OUT_FOR_DELIVERY_OVERDUE,
+    job_type::COMPLETE_ORDER,
+    job_type::DISPUTE_SELLER_DEADLINE,
+    job_type::DISPUTE_ADMIN_SLA_ALERT,
+    job_type::REFUND_SETTLEMENT_CHECK,
+    job_type::PURGE_EXPIRED_OTP,
+    job_type::PURGE_EXPIRED_TOKENS,
+    job_type::RELEASE_COD_BAN,
+    job_type::STRIKE_DECAY,
+    job_type::FINALIZE_DELIVERY_FAILED,
+];
+
+pub fn is_known(job_type: &str) -> bool {
+    KNOWN_JOB_TYPES.contains(&job_type)
+}
+
+/// Tipe yang logikanya dimiliki change lain (lihat proposal Non-goals). Dipanggil sebelum handler
+/// nyata didaftarkan, sehingga pemilik cukup memanggil `register` untuk tipenya.
+const OWNED_ELSEWHERE: [&str; 11] = [
+    job_type::AUTO_CANCEL_NOT_DISPATCHED,
+    job_type::OUT_FOR_DELIVERY_OVERDUE,
+    job_type::COMPLETE_ORDER,
+    job_type::DISPUTE_SELLER_DEADLINE,
+    job_type::DISPUTE_ADMIN_SLA_ALERT,
+    job_type::REFUND_SETTLEMENT_CHECK,
+    job_type::PURGE_EXPIRED_OTP,
+    job_type::PURGE_EXPIRED_TOKENS,
+    job_type::RELEASE_COD_BAN,
+    job_type::STRIKE_DECAY,
+    job_type::FINALIZE_DELIVERY_FAILED,
+];
+
+pub fn register_owner_placeholders(runner: &mut Runner) {
+    for t in OWNED_ELSEWHERE {
+        runner.register(t, |_| async { Err("OWNER_HANDLER_PENDING".to_owned()) });
+    }
+}

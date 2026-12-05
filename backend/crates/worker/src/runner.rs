@@ -22,12 +22,20 @@ pub const MAX_BACKOFF_SECS: i64 = 3600;
 /// Job `RUNNING` lebih lama dari ini dianggap macet (worker mati) dan dikembalikan ke antrean.
 pub const STALE_AFTER_SECS: i64 = 300;
 
-pub type HandlerFuture = Pin<Box<dyn Future<Output = Result<(), String>> + Send>>;
+/// Hasil handler yang sukses: `Skipped` = status order sudah berubah, tanpa efek samping (SYS-01).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    Done,
+    Skipped,
+}
+
+pub type HandlerFuture = Pin<Box<dyn Future<Output = Result<Outcome, String>> + Send>>;
 pub type HandlerFn = Arc<dyn Fn(Value) -> HandlerFuture + Send + Sync>;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct RunReport {
     pub done: usize,
+    pub skipped: usize,
     pub retried: usize,
     /// Job yang masuk dead-letter pada putaran ini.
     pub failed: usize,
@@ -67,6 +75,18 @@ impl Runner {
         F: Fn(Value) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<(), String>> + Send + 'static,
     {
+        self.register_outcome(job_type, move |p| {
+            let fut = f(p);
+            async move { fut.await.map(|()| Outcome::Done) }
+        });
+    }
+
+    /// Handler yang dapat melaporkan `Outcome::Skipped`.
+    pub fn register_outcome<F, Fut>(&mut self, job_type: &str, f: F)
+    where
+        F: Fn(Value) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<Outcome, String>> + Send + 'static,
+    {
         self.handlers
             .insert(job_type.to_owned(), Arc::new(move |p| Box::pin(f(p))));
     }
@@ -79,20 +99,42 @@ impl Runner {
     pub async fn run_once(&self) -> Result<RunReport, sqlx::Error> {
         let now = self.clock.now();
         self.reclaim_stale(now).await?;
+        self.record_lag(now).await?;
         let claimed = self.claim(now).await?;
         let mut report = RunReport::default();
         for (id, job_type, payload, attempts) in claimed {
             let result = match self.handlers.get(&job_type) {
                 Some(h) => h(payload).await,
-                None => Err(format!("tidak ada handler untuk job_type {job_type}")),
-            };
-            match result {
-                Ok(()) => {
-                    sqlx::query("UPDATE jobs SET status='DONE', locked_at=NULL, last_error=NULL WHERE id=$1")
+                None => {
+                    // Tipe tak dikenal tidak akan pernah sukses: dead-letter langsung, job lain jalan terus.
+                    sqlx::query("UPDATE jobs SET status='FAILED', locked_at=NULL, last_error='UNKNOWN_JOB_TYPE' WHERE id=$1")
                         .bind(id)
                         .execute(&self.pool)
                         .await?;
-                    report.done += 1;
+                    self.dead_letters.fetch_add(1, Ordering::Relaxed);
+                    crate::metrics::inc_job_failed();
+                    tracing::error!(%id, job_type, "tipe job tidak dikenal");
+                    report.failed += 1;
+                    continue;
+                }
+            };
+            match result {
+                Ok(outcome) => {
+                    let status = if outcome == Outcome::Skipped {
+                        "SKIPPED"
+                    } else {
+                        "DONE"
+                    };
+                    sqlx::query("UPDATE jobs SET status=$2::job_status, locked_at=NULL, last_error=NULL WHERE id=$1")
+                        .bind(id)
+                        .bind(status)
+                        .execute(&self.pool)
+                        .await?;
+                    if outcome == Outcome::Skipped {
+                        report.skipped += 1;
+                    } else {
+                        report.done += 1;
+                    }
                 }
                 Err(err) if attempts >= MAX_ATTEMPTS => {
                     sqlx::query("UPDATE jobs SET status='FAILED', locked_at=NULL, last_error=$2 WHERE id=$1")
@@ -101,6 +143,7 @@ impl Runner {
                         .execute(&self.pool)
                         .await?;
                     self.dead_letters.fetch_add(1, Ordering::Relaxed);
+                    crate::metrics::inc_job_failed();
                     tracing::error!(%id, job_type, attempts, error = %err, "job masuk dead-letter");
                     report.failed += 1;
                 }
@@ -138,6 +181,17 @@ impl Runner {
         .bind(BATCH_SIZE)
         .fetch_all(&self.pool)
         .await
+    }
+
+    async fn record_lag(&self, now: DateTime<Utc>) -> Result<(), sqlx::Error> {
+        let oldest: Option<DateTime<Utc>> = sqlx::query_scalar(
+            "SELECT min(run_at) FROM jobs WHERE status='PENDING' AND run_at <= $1",
+        )
+        .bind(now)
+        .fetch_one(&self.pool)
+        .await?;
+        crate::metrics::set_job_lag(oldest.map_or(0, |t| (now - t).num_seconds()));
+        Ok(())
     }
 
     async fn reclaim_stale(&self, now: DateTime<Utc>) -> Result<(), sqlx::Error> {

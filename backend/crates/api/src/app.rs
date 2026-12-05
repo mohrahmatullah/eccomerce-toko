@@ -4,7 +4,9 @@
 
 use crate::config::Config;
 use crate::middleware::{app_version, maintenance, misc, request_id};
-use crate::routes::{self, auth_admin, auth_buyer, auth_seller, me, ops, public, testing};
+use crate::routes::{
+    self, auth_admin, auth_buyer, auth_seller, me, notifications, ops, public, testing,
+};
 use crate::state::AppState;
 use axum::http::{header, HeaderName, HeaderValue, Method};
 use axum::middleware::{from_fn, from_fn_with_state};
@@ -84,6 +86,38 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/me/phone/otp", post(me::phone_otp))
         // grup terproteksi: extractor per role memeriksa kredensial lebih dulu (tidak ada data bocor)
+        .route("/buyer/devices/fcm", put(notifications::buyer_fcm))
+        .route(
+            "/buyer/notification-preferences",
+            put(notifications::buyer_preferences),
+        )
+        .route("/seller/devices/fcm", put(notifications::seller_fcm))
+        .route(
+            "/seller/web-push/subscribe",
+            post(notifications::web_push_subscribe),
+        )
+        .route(
+            "/seller/orders/resolve/{short_code}",
+            get(notifications::resolve_order),
+        )
+        .route("/admin/notifications", get(notifications::admin_list))
+        .route(
+            "/admin/notifications/health",
+            get(notifications::admin_health),
+        )
+        .route(
+            "/admin/notifications/{id}/retry",
+            post(notifications::admin_retry),
+        )
+        .route("/admin/wa-templates", get(notifications::templates_list))
+        .route(
+            "/admin/wa-templates/{name}",
+            put(notifications::template_update),
+        )
+        .route(
+            "/admin/wa-templates/{name}/test",
+            post(notifications::template_test),
+        )
         .route("/buyer/{*rest}", any(routes::buyer_group))
         .route("/seller/{*rest}", any(routes::seller_group))
         .route("/admin/{*rest}", any(routes::admin_group));
@@ -100,23 +134,30 @@ pub fn router(state: AppState) -> Router {
             .route("/_test/guard/order", post(testing::guard_order));
     }
 
-    Router::new()
-        .route("/healthz", get(ops::healthz))
-        .route("/readyz", get(ops::readyz))
-        .route("/metrics", get(ops::metrics))
-        .route("/openapi.json", get(ops::openapi))
-        .nest("/api/v1", v1)
-        .fallback(routes::not_found)
-        .method_not_allowed_fallback(routes::not_found)
-        .layer(from_fn_with_state(state.clone(), app_version::layer))
-        .layer(from_fn_with_state(state.clone(), maintenance::layer))
-        .layer(from_fn_with_state(state.clone(), misc::ip_rate_limit))
-        .layer(RequestBodyLimitLayer::new(misc::MAX_BODY_BYTES))
-        .layer(from_fn(misc::body_too_large))
-        .layer(from_fn(misc::timeout))
-        .layer(cors(&state.config))
-        .layer(from_fn_with_state(state.clone(), misc::count_metrics))
-        .layer(from_fn(misc::security_headers))
-        .layer(from_fn(request_id::layer))
-        .with_state(state)
+    let mut root = Router::new();
+    if state.config.notify.e2e_test_hooks {
+        root = root.route("/__test__/clock/advance", post(testing::advance_clock));
+    }
+    root.route(
+        "/webhooks/whatsapp",
+        get(notifications::wa_verify).post(notifications::wa_webhook),
+    )
+    .route("/healthz", get(ops::healthz))
+    .route("/readyz", get(ops::readyz))
+    .route("/metrics", get(ops::metrics))
+    .route("/openapi.json", get(ops::openapi))
+    .nest("/api/v1", v1)
+    .fallback(routes::not_found)
+    .method_not_allowed_fallback(routes::not_found)
+    .layer(from_fn_with_state(state.clone(), app_version::layer))
+    .layer(from_fn_with_state(state.clone(), maintenance::layer))
+    .layer(from_fn_with_state(state.clone(), misc::ip_rate_limit))
+    .layer(RequestBodyLimitLayer::new(misc::MAX_BODY_BYTES))
+    .layer(from_fn(misc::body_too_large))
+    .layer(from_fn(misc::timeout))
+    .layer(cors(&state.config))
+    .layer(from_fn_with_state(state.clone(), misc::count_metrics))
+    .layer(from_fn(misc::security_headers))
+    .layer(from_fn(request_id::layer))
+    .with_state(state)
 }

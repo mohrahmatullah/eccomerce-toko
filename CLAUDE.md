@@ -45,7 +45,7 @@ npx playwright test e2e/tests/<change>/<id>.spec.ts --headed   # one scenario
 - Mobile E2E: **Maestro** (`.maestro/`); Playwright is never used to drive a native app. Scaffold smoke flows: `maestro test --include-tags=scaffold .maestro/` (verified 2026-12-05, 2x)
 - Flutter 3.50 template uses `package:material_ui/material_ui.dart` (not `flutter/material.dart`); find Semantics ids in widget tests with `find.bySemanticsIdentifier`. `applicationId` is the same in every flavor (no suffix); only `dev` allows cleartext HTTP (`src/dev/AndroidManifest.xml`). Release builds need `android/key.properties` from CI and fail without it (no debug-key fallback)
 - Dart API models: `source ~/development/env.sh && python3 openapi/gen_dart_api.py mobile-buyer mobile-seller` after any `openapi.json` change (`--check` verifies; never hand-edit `lib/core/api/api_models.dart`; add schema names to `MODELS` in the script). The OpenAPI Generator jar is not used (needs a download)
-- Dart design tokens: `python3 design-system/daridanke/scripts/gen_dart_tokens.py mobile-buyer mobile-seller` (from `tokens.css`; never hand-edit `app_tokens.dart`). Inter font is not bundled yet (`TODO(font)` in `app_theme.dart`)
+- Dart design tokens: `python3 design-system/daridanke/scripts/gen_dart_tokens.py mobile-buyer mobile-seller` (from `tokens.css`; never hand-edit `app_tokens.dart`). Inter is bundled in `assets/fonts/` (400/500/600/700, SIL OFL licence next to the files; source: npm `@expo-google-fonts/inter`)
 ```bash
 (cd mobile-buyer && flutter pub get) && (cd mobile-seller && flutter pub get)
 (cd mobile-buyer && flutter build apk --debug --flavor dev --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1)   # APK 1; the app needs API_BASE_URL at runtime (10.0.2.2 = host from the emulator) -> build/app/outputs/flutter-apk/app-dev-debug.apk (first build ~12 min: Gradle downloads)
@@ -100,6 +100,6 @@ maestro test --include-tags=<change> .maestro/          # one change (auth flows
 - Spec-driven: `openspec/` holds the rules; one change per feature `<area>-<feature>` (16 planned, see `openspec/frd-traceability.md`).
 - Lifecycle: propose → Gate 0 decisions in `design.md` → apply (test first, see it fail, then code) → verify → archive (`openspec validate --strict`, `openspec archive`).
 - Every spec requirement has a WHEN/THEN scenario; every user-facing scenario has an E2E test (Playwright web/API, Maestro mobile). Scenario ids `<change>-<C|N|E|M><nn>`.
-- Branches: `feature/<change>` → `main`. Commits: Conventional Commits. Tasks ≤ 2 h; PRs small.
+- Branches: `feature/<change>` → `develop` → `main` (every feature PR targets `develop`; CI runs only on the `develop` → `main` PR, on push to `main`, and nightly). Commits: Conventional Commits. Tasks ≤ 2 h; PRs small.
 - Done means `openspec/definition-of-done.md` passes with evidence ("no evidence = not done").
 - Open FRD questions and decisions: `openspec/frd-review.md`.

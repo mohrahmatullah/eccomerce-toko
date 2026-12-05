@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:seller/app.dart';
+import 'package:seller/core/push/push_providers.dart';
 import 'package:seller/core/providers.dart';
 import 'package:seller/features/auth/presentation/auth_providers.dart';
 
@@ -17,6 +18,8 @@ Future<void> pumpApp(WidgetTester tester, FakeAuthRepository repo) async {
       overrides: [
         authRepositoryProvider.overrideWithValue(repo),
         secureStoreProvider.overrideWithValue(MemStore()),
+        // push tidak diuji di sini (butuh Firebase/Dio nyata)
+        pushLifecycleProvider.overrideWith((ref) {}),
       ],
       child: const App(),
     ),
