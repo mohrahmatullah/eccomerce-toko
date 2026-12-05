@@ -221,10 +221,43 @@ async fn cancel(
         .execute(&mut *tx)
         .await
         .map_err(db_err)?;
+        close_if_missed_too_often(&mut tx, seller, now, c).await?;
     }
     order_notify::order_cancelled(&mut tx, id, text)
         .await
         .map_err(db_err)?;
     tx.commit().await.map_err(db_err)?;
     Ok(Outcome::Done)
+}
+
+/// Hitung pesanan terlewat beruntun milik toko penjual; mencapai `auto_close_after_missed_orders` menutup
+/// toko (saklar manual mati, `auto_closed_at` terisi) dan mengosongkan penghitung. Dibuka lagi oleh penjual.
+async fn close_if_missed_too_often(
+    tx: &mut sqlx::PgConnection,
+    seller: Uuid,
+    now: DateTime<Utc>,
+    c: &OrderCtx,
+) -> Result<(), String> {
+    let limit = setting(&c.pool, "auto_close_after_missed_orders").await?;
+    let count: Option<i32> = sqlx::query_scalar(
+        "UPDATE stores SET consecutive_missed_orders = consecutive_missed_orders + 1 \
+         WHERE owner_id = $1 RETURNING consecutive_missed_orders",
+    )
+    .bind(seller)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db_err)?;
+    if count.is_some_and(|n| i64::from(n) >= limit) {
+        sqlx::query(
+            "UPDATE stores SET is_open_manual = false, auto_closed_at = $2, consecutive_missed_orders = 0 \
+             WHERE owner_id = $1",
+        )
+        .bind(seller)
+        .bind(now)
+        .execute(&mut *tx)
+        .await
+        .map_err(db_err)?;
+        tracing::warn!(seller = %seller, "toko ditutup otomatis: pesanan terlewat beruntun");
+    }
+    Ok(())
 }

@@ -65,9 +65,13 @@ catalog! {
     PRICE_CHANGED => (StatusCode::CONFLICT, "Harga berubah. Periksa kembali pesanan Anda."),
     STORE_CLOSED => (StatusCode::CONFLICT, "Toko sedang tutup."),
     VERSION_CONFLICT => (StatusCode::CONFLICT, "Data telah berubah. Muat ulang lalu coba lagi."),
+    // [DERIVED] store-onboarding-kyc (design.md Gate 0).
+    LOCATION_CHANGE_COOLDOWN => (StatusCode::CONFLICT, "Lokasi toko hanya dapat diubah sekali dalam 30 hari."),
     ALREADY_EXISTS => (StatusCode::CONFLICT, "Data sudah ada."),
     QUOTE_EXPIRED => (StatusCode::GONE, "Penawaran telah kedaluwarsa."),
     PIN_EXPIRED => (StatusCode::GONE, "PIN telah kedaluwarsa."),
+    // [DERIVED] store-onboarding-kyc: titik toko di luar poligon `service_areas` aktif.
+    OUT_OF_SERVICE_AREA => (StatusCode::UNPROCESSABLE_ENTITY, "Lokasi toko di luar wilayah layanan."),
     OUT_OF_RADIUS => (StatusCode::UNPROCESSABLE_ENTITY, "Lokasi di luar jangkauan toko."),
     BELOW_MIN_ORDER => (StatusCode::UNPROCESSABLE_ENTITY, "Pesanan di bawah minimum."),
     COD_LIMIT_EXCEEDED => (StatusCode::UNPROCESSABLE_ENTITY, "Nilai pesanan melebihi batas pembayaran di tempat."),
@@ -177,8 +181,8 @@ mod tests {
         codes.sort_unstable();
         codes.dedup();
         assert_eq!(codes.len(), n, "kode ganda");
-        // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED]
-        assert_eq!(n, 40);
+        // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED] + OUT_OF_SERVICE_AREA + LOCATION_CHANGE_COOLDOWN
+        assert_eq!(n, 42);
         for k in ErrorKind::ALL {
             assert!(!k.message().is_empty());
         }

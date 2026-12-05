@@ -21,6 +21,9 @@ pub struct Inner {
     pub settings: SettingsService,
     pub limiter: RateLimiter,
     pub auth: AuthService,
+    pub onboarding: services::onboarding::OnboardingService,
+    /// Dipakai juga oleh OTP bertujuan lain (mis. `ADD_STAFF_PHONE`).
+    pub otp: Arc<OtpService>,
     pub gps: services::gps::GpsService,
     pub metrics: Metrics,
     /// `None` bila S3 belum dikonfigurasi (endpoint media menjawab 503).
@@ -73,7 +76,7 @@ impl Inner {
         );
         let auth = AuthService::new(AuthDeps {
             pool: pool.clone(),
-            otp,
+            otp: otp.clone(),
             tokens,
             clock,
             settings: SettingsService::new(pool.clone(), redis.clone()),
@@ -95,6 +98,14 @@ impl Inner {
             settings: SettingsService::new(pool.clone(), redis.clone()),
             clock: media_clock,
         });
+        let onboarding = services::onboarding::OnboardingService::new(
+            pool.clone(),
+            SettingsService::new(pool.clone(), redis.clone()),
+            Arc::new(
+                Keyring::from_spec(&a.kek_keys, &a.kek_current).expect("KEK sudah divalidasi"),
+            ),
+            config.password_pepper.as_bytes().to_vec(),
+        );
         let gps = services::gps::GpsService::new(
             pool.clone(),
             redis.clone(),
@@ -109,6 +120,8 @@ impl Inner {
             Arc::new(SystemClock),
         );
         Arc::new(Self {
+            onboarding,
+            otp,
             gps,
             media,
             auth,

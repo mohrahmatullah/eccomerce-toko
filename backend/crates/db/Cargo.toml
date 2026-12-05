@@ -65,3 +65,11 @@ path = "../../tests/template_render.rs"
 [[test]]
 name = "wa_preferences"
 path = "../../tests/wa_preferences.rs"
+
+[[test]]
+name = "store_schema"
+path = "../../tests/store_schema.rs"
+
+[[test]]
+name = "settings_seed"
+path = "../../tests/settings_seed.rs"

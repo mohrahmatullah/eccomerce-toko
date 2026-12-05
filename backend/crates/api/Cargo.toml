@@ -80,5 +80,13 @@ name = "notifications_api"
 path = "../../tests/notifications_api.rs"
 
 [[test]]
+name = "store_onboarding_api"
+path = "../../tests/store_onboarding_api.rs"
+
+[[test]]
 name = "gps_api"
 path = "../../tests/gps_api.rs"
+
+[[test]]
+name = "onboarding_wizard"
+path = "../../tests/onboarding_wizard.rs"

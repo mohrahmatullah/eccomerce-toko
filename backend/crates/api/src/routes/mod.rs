@@ -1,3 +1,4 @@
+pub mod admin_stores;
 pub mod auth_admin;
 pub mod auth_buyer;
 pub mod auth_common;
@@ -8,6 +9,7 @@ pub mod media;
 pub mod notifications;
 pub mod ops;
 pub mod public;
+pub mod seller_store;
 pub mod testing;
 
 use crate::error::{current_request_id, AppError};

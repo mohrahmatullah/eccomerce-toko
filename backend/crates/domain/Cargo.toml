@@ -17,6 +17,14 @@ name = "media_policy"
 path = "../../tests/media_policy.rs"
 
 [[test]]
+name = "store_rules"
+path = "../../tests/store_rules.rs"
+
+[[test]]
+name = "store_hours"
+path = "../../tests/store_hours.rs"
+
+[[test]]
 name = "gps_validate"
 path = "../../tests/gps_validate.rs"
 

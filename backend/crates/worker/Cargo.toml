@@ -66,3 +66,7 @@ path = "../../tests/wa_down.rs"
 [[test]]
 name = "metrics_jobs"
 path = "../../tests/metrics_jobs.rs"
+
+[[test]]
+name = "seller_auto_close"
+path = "../../tests/seller_auto_close.rs"

@@ -5,13 +5,14 @@
 use std::fmt;
 
 /// Nama extractor yang dianggap guard.
-pub const GUARDS: [&str; 6] = [
+pub const GUARDS: [&str; 7] = [
     "Authenticated",
     "AnyAuth",
     "AuthBuyer",
     "AuthSeller",
     "AuthAdmin",
     "VerifiedPhone",
+    "SellerGpsGuard",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

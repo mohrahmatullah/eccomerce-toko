@@ -10,12 +10,12 @@ Source: `FRD.md` v1.0 (2026-12-02). Reviewed in full. Status: R = resolved by th
 | A2 | SEC-12 / BUY-GPS-02 | Play Integrity + `mock_gps_policy=BLOCK` | Emulator cannot pass Play Integrity or be a real device; Maestro sets location through the emulator | `dev`/`test` backend runs `integrity_mode=STUB` (accepts a fixed test token) and the app flavor `dev` skips Play Integrity; mock GPS from emulator geo-fix is allowed only under `mock_gps_policy=WARN` in test. Prod always `BLOCK` + real attestation. Marked `[DERIVED]` setting `integrity_mode`. | A |
 | A3 | §4.1 BUY-AUTH-01 | "OTP + PIN 6 digit aplikasi atau password" | Which credential? | Password (8–72 chars) + OTP for registration/new device. No app PIN in v1. | A |
 | A4 | §3.3 T13 | "penjual belum tiba (jarak > 300 m)" | Number not in §4.0 settings | New setting `cancel_during_delivery_min_seller_distance_m`=300 `[DERIVED]`. | A |
-| A5 | SEL-AUTH-01 VAL | "KTP 16 digit (checksum wilayah dasar)" | What is the checksum? Not defined | v1 validates 16 digits and plausible province code (first 2 digits in a configured list `[VERIFY]` source: Dukcapil province codes); no external NIK verification. | A / V |
+| A5 | SEL-AUTH-01 VAL | "KTP 16 digit (checksum wilayah dasar)" | What is the checksum? Not defined | v1 validates 16 digits and plausible province code (first 2 digits in a configured list `[VERIFY]` source: Dukcapil province codes); no external NIK verification. | A |
 | A6 | SEL-PRD-01 EC | "produk terlarang (rokok? miras? obat keras)" | List not defined | Admin-managed `prohibited_keywords` setting and `categories.is_prohibited`; seed list is empty; owner supplies list before go-live `[VERIFY]`. | A / V |
 | A7 | BUY-AUTH-01 EC | "SMS fallback" / `sms.rs` | Provider unnamed | Interface only (`SmsProvider` trait), disabled by default; provider chosen at go-live `[VERIFY]`. | A / V |
 | A8 | SEC-12 | "daftar sertifikat resmi" | SHA-256 certs of the two release keystores | Supplied by owner via env `PLAY_INTEGRITY_CERT_SHA256_BUYER/SELLER` `[VERIFY]`. | V |
 | A9 | SEC-27 | "alamat dihapus dari tampilan penjual setelah order final + 7 hari" | Setting? | `seller_address_visible_days`=7 `[DERIVED]`. | A |
-| A10 | §3.8 | "toko yang tidak membuka app >X jam" | X not defined | Setting `seller_offline_after_min`=120 `[DERIVED]` `[VERIFY]`. | A / V |
+| A10 | §3.8 | "toko yang tidak membuka app >X jam" | X not defined | Setting `seller_offline_after_min`=120 `[DERIVED]` `[VERIFY]`. | A |
 | A11 | SEL-STO-02 | "Auto-tutup saat 2 pesanan berturut-turut missed" | Constant not in §4.0 | Setting `auto_close_after_missed_orders`=2 `[DERIVED]`. | A |
 | A12 | §3.7 / T12 | "≥ `delivery_failed_min_wait_min` (15 mnt)" | Key missing in §4.0 table | Add `delivery_failed_min_wait_min`=15 to settings seed `[DERIVED]`. | A |
 | A13 | §5.2 | `CREATE SEQUENCE order_code_seq` unused; `order_code` "acak" | Which wins? | Random suffix per FRD; sequence dropped from the migration `[DERIVED]`. | A |
@@ -63,3 +63,4 @@ Other `[DERIVED]` settings/codes/tables are listed per change in `frd-traceabili
 | A40 | SEC-20 | Guard `PHONE_NOT_VERIFIED` belum punya endpoint order | Extractor `VerifiedPhone` + rute uji `/_test/guard/order`; dipasang pada order oleh change `checkout` | A |
 | A41 | BUY-AUTH-03 | PII snapshot di `orders` setelah hapus akun | Tidak diubah (data transaksi tetap); keputusan retensi PII order milik change `orders` | OPEN [VERIFY] |
 | A42 | §6.7 | Rute admin pertama `PUT /admin/settings/{key}` dibuat di sini agar M05 teruji | `admin-console` memperluas dan memakai `AuthAdmin` | A |
+| A43 | SEC-12/15 | Web penjual (`SellerWeb`) tidak bisa menghasilkan token Play Integrity, tetapi `GpsGuard` menerapkan cek integritas pada audience itu | Klien web mengirim fix tanpa sinyal mock; kebijakan cek integritas untuk web (lewati atau tolak) milik change `gps-integrity` | OPEN [VERIFY] |

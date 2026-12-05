@@ -85,8 +85,20 @@ pub async fn run_check(
     headers: &HeaderMap,
     bytes: &[u8],
 ) -> Result<GpsOutcome, AppError> {
-    let body = parse_body(bytes)?;
-    let hash: String = Sha256::digest(bytes)
+    run_check_hashed(state, claims, headers, bytes, bytes).await
+}
+
+/// Seperti `run_check` untuk body bisnis yang memuat fix sebagai sub-objek: `fix_bytes` = sub-objek,
+/// `hash_bytes` = seluruh body permintaan (dasar nonce integritas).
+pub async fn run_check_hashed(
+    state: &AppState,
+    claims: &services::tokens::Claims,
+    headers: &HeaderMap,
+    fix_bytes: &[u8],
+    hash_bytes: &[u8],
+) -> Result<GpsOutcome, AppError> {
+    let body = parse_body(fix_bytes)?;
+    let hash: String = Sha256::digest(hash_bytes)
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect();
@@ -148,30 +160,75 @@ pub async fn check(
 pub struct GpsGuard {
     pub claims: services::tokens::Claims,
     pub outcome: GpsOutcome,
+    /// Titik yang baru saja lolos pemeriksaan (untuk handler yang menyimpan lokasi).
+    pub lat: f64,
+    pub lng: f64,
+}
+
+async fn guard(
+    req: Request,
+    state: &AppState,
+    allowed: &[services::tokens::Audience],
+) -> Result<GpsGuard, AppError> {
+    let (mut parts, body) = req.into_parts();
+    let auth = <Authenticated as axum::extract::FromRequestParts<AppState>>::from_request_parts(
+        &mut parts, state,
+    )
+    .await?;
+    auth.require_one_of(allowed)?;
+    let bytes = axum::body::to_bytes(body, BODY_LIMIT)
+        .await
+        .map_err(|_| AppError::validation("body", "BODY_TOO_LARGE"))?;
+    let outcome = run_check(state, &auth.0, &parts.headers, &bytes).await?;
+    let b = parse_body(&bytes)?;
+    Ok(GpsGuard {
+        claims: auth.0,
+        outcome,
+        lat: b.lat,
+        lng: b.lng,
+    })
 }
 
 impl FromRequest<AppState> for GpsGuard {
     type Rejection = AppError;
 
     async fn from_request(req: Request, state: &AppState) -> Result<Self, Self::Rejection> {
-        let (mut parts, body) = req.into_parts();
-        let auth =
-            <Authenticated as axum::extract::FromRequestParts<AppState>>::from_request_parts(
-                &mut parts, state,
-            )
-            .await?;
-        auth.require_one_of(&[
-            services::tokens::Audience::Buyer,
-            services::tokens::Audience::Seller,
-            services::tokens::Audience::SellerWeb,
-        ])?;
-        let bytes = axum::body::to_bytes(body, BODY_LIMIT)
-            .await
-            .map_err(|_| AppError::validation("body", "BODY_TOO_LARGE"))?;
-        let outcome = run_check(state, &auth.0, &parts.headers, &bytes).await?;
-        Ok(Self {
-            claims: auth.0,
-            outcome,
+        guard(
+            req,
+            state,
+            &[
+                services::tokens::Audience::Buyer,
+                services::tokens::Audience::Seller,
+                services::tokens::Audience::SellerWeb,
+            ],
+        )
+        .await
+    }
+}
+
+/// Seperti `GpsGuard` tetapi hanya penjual; pembeli mendapat `FORBIDDEN_ROLE` sebelum body dibaca.
+pub struct SellerGpsGuard(pub GpsGuard);
+
+impl FromRequest<AppState> for SellerGpsGuard {
+    type Rejection = AppError;
+
+    async fn from_request(req: Request, state: &AppState) -> Result<Self, Self::Rejection> {
+        guard(
+            req,
+            state,
+            &[
+                services::tokens::Audience::Seller,
+                services::tokens::Audience::SellerWeb,
+            ],
+        )
+        .await
+        .map(Self)
+        .map_err(|e| {
+            if e.kind == ErrorKind::AUDIENCE_MISMATCH {
+                AppError::new(ErrorKind::FORBIDDEN_ROLE).with_message("Anda tidak memiliki akses.")
+            } else {
+                e
+            }
         })
     }
 }

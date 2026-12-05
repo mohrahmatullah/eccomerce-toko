@@ -6,4 +6,6 @@ pub mod gps_risk;
 pub mod media_policy;
 pub mod permissions;
 pub mod settings_schema;
+pub mod store_hours;
+pub mod store_rules;
 pub mod wa_template;

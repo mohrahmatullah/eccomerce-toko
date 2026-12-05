@@ -155,3 +155,65 @@ export const testWaTemplate = async (name: string): Promise<{ status: 'SENT'; me
 /** Pratinjau di klien: `{{i}}` diganti contoh variabel ke-i (mulai 1). Penanda di luar jumlah variabel dibiarkan. */
 export const renderPreview = (body: string, variables: WaVariable[]): string =>
 	body.replace(/\{\{(\d+)\}\}/g, (m, n: string) => variables[Number(n) - 1]?.example ?? m);
+
+// ---- Toko (store-onboarding-kyc 5.3) ----
+export type StoreStatus = 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED';
+
+export interface StoreRow {
+	id: string;
+	name: string;
+	status: StoreStatus;
+	created_at: string;
+	location_pending: boolean;
+}
+
+export interface StoreDetail {
+	id: string;
+	name: string;
+	status: StoreStatus;
+	status_reason: string | null;
+	/** Hanya 4 digit terakhir; NIK utuh tidak pernah dikirim ke peramban. */
+	ktp_last4: string | null;
+	delivery_radius_m: number;
+	documents: Array<{ doc_type: 'KTP' | 'SELFIE_KTP' | 'STORE_FRONT'; media_id: string }>;
+}
+
+export type StoreDecision = 'approve' | 'reject' | 'suspend' | 'activate';
+
+export const listStores = async (status?: StoreStatus): Promise<StoreRow[]> =>
+	(await request<StoreRow[]>(`/admin/stores${status ? `?status=${status}` : ''}`, { app })).data;
+
+export const getStore = async (id: string): Promise<StoreDetail> =>
+	(await request<StoreDetail>(`/admin/stores/${encodeURIComponent(id)}`, { app })).data;
+
+export const decideStore = async (id: string, action: StoreDecision, reason?: string) =>
+	(
+		await request<{ id: string; status: StoreStatus }>(
+			`/admin/stores/${encodeURIComponent(id)}/${action}`,
+			{ app, method: 'POST', csrf: true, body: reason ? { reason } : {} }
+		)
+	).data;
+
+export const decideStoreLocation = async (
+	id: string,
+	action: 'approve' | 'reject',
+	reason?: string
+) =>
+	(
+		await request<{ id: string; location: 'APPROVED' | 'REJECTED' }>(
+			`/admin/stores/${encodeURIComponent(id)}/location/${action}`,
+			{ app, method: 'POST', csrf: true, body: reason ? { reason } : {} }
+		)
+	).data;
+
+/** URL baca dokumen KYC berumur <= 60 detik; setiap permintaan tercatat di audit server. */
+export const kycDocumentUrl = async (id: string, docType: string) =>
+	(
+		await request<{ url: string; expires_in: number }>(
+			`/admin/stores/${encodeURIComponent(id)}/documents/${encodeURIComponent(docType)}/url`,
+			{ app }
+		)
+	).data;
+
+/** Peran yang boleh memutuskan toko (FRD §2.2 ManageStores); API tetap menolak peran lain. */
+export const canManageStores = (role: string | null): boolean => !!role && OPS_ROLES.includes(role);

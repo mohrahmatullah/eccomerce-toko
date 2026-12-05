@@ -9,8 +9,12 @@
 | SYSTEM | auto-tutup toko, penanda offline | Grant |
 
 ### Data model
-Tabel dari FRD §5.2: `stores` (termasuk `pending_location`, `location_changed_at`, `ktp_hash`, `ktp_last4`, `ktp_enc`, `last_seen_at`, `status`, `status_reason`, `approved_by`, `approved_at`, kolom fee), `store_hours`, `store_documents`, `media_files`, `service_areas`. Tambahan `[DERIVED]`: `store_onboarding_drafts(owner_id PK, step SMALLINT, data JSONB, updated_at)` untuk draft wizard; `stores.consecutive_missed_orders INT` untuk auto-tutup; setting `store_location_change_cooldown_days`=30, `seller_offline_after_min`=120 [VERIFY], `auto_close_after_missed_orders`=2.
-Migrasi: `0030_store_onboarding.sql` (drafts, kolom tambahan, seed setting).
+Tabel dari FRD §5.2: `stores` (termasuk `pending_location`, `location_changed_at`, `ktp_hash`, `ktp_last4`, `ktp_enc`, `last_seen_at`, `status`, `status_reason`, `approved_by`, `approved_at`, kolom fee), `store_hours`, `store_documents`, `media_files`, `service_areas`. Tambahan `[DERIVED]`: `store_onboarding_drafts(owner_id PK, step SMALLINT, data JSONB, updated_at)` untuk draft wizard; `stores.consecutive_missed_orders INT` untuk auto-tutup; setting `store_location_change_cooldown_days`=30, `seller_offline_after_min`=120 (ditutup, A10), `auto_close_after_missed_orders`=2.
+Migrasi: `0019_store_onboarding.sql` (drafts, `consecutive_missed_orders`), `0020_store_location_change.sql` (setting cooldown, `location_requested_at`), `0021_store_notify_phones.sql`, `0022_store_auto_close.sql` (`auto_closed_at`); nomor 0030 di rencana awal tidak dipakai karena urutan migrasi berjalan.
+
+### Keputusan `[VERIFY]` yang ditutup (Gate 0)
+- **A5 kode provinsi NIK:** v1 memvalidasi 16 digit, kode provinsi dikenal (11-19, 21, 31-36, 51-53, 61-65, 71-76, 81-82, 91-96; sumber: kode wilayah Dukcapil), tanggal lahir 01-31 (perempuan +40) dan bulan 01-12. Tanpa verifikasi eksternal. Dikunci di `domain/store_rules.rs` dan `tests/store_rules.rs`.
+- **A10 `seller_offline_after_min`:** 120 menit, `[DERIVED]` di `system_settings` (seed `9000_seed`), dibaca dari setting, bukan literal.
 
 ### API / contract table
 | Route | Operation | Permission | Notes |
