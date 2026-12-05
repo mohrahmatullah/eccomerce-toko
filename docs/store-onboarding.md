@@ -1,0 +1,34 @@
+# Onboarding toko dan KYC (store-onboarding-kyc)
+
+Rujukan: FRD SEL-AUTH-01, G11, §2.2, `openspec/changes/store-onboarding-kyc/`. Cakupan yang sudah ada: backend. Web, Flutter, dan E2E belum (lihat bagian 4).
+
+## 1. Endpoint
+
+| Route | Peran | Catatan |
+|---|---|---|
+| `PUT/GET /seller/store/onboarding/draft` | SELLER | draft per langkah (1-4); `ktp_nik` dan `password` ditolak di draft |
+| `POST /seller/store/onboarding` | SELLER | hasil `201` toko `PENDING_REVIEW`; draft dihapus |
+| `PUT /seller/store/radius` | SELLER | batas `radius_global_min_m`/`max_m` dari `system_settings` |
+| `PUT /seller/store/open` | SELLER | `open`, `closed_until` (hanya saat tutup) |
+| `PUT /seller/store/hours` | SELLER | mengganti seluruh jam; tanpa tumpang tindih; atomik |
+| `PUT /seller/store/delivery-fee` | SELLER | `FREE`/`FLAT`/`TIERED`, `min_order_amount`, `est_prep_minutes` 1-240 [DERIVED] |
+| `POST /seller/heartbeat` | SELLER | Redis dulu, DB maksimal tiap 5 menit |
+| `GET /admin/stores/{id}` | semua admin | KTP hanya 4 digit terakhir |
+| `POST /admin/stores/{id}/approve｜reject｜suspend｜activate` | OPS_ADMIN, SUPER_ADMIN (`ManageStores`) | reject/suspend wajib `reason`; audit + outbox WA dalam satu transaksi |
+
+Token pembeli atau aplikasi lain di rute penjual: `403 FORBIDDEN_ROLE` "Anda tidak memiliki akses." (dicek sebelum body). Penjual hanya menyentuh toko miliknya (`owner_id`); tanpa toko: 404.
+
+## 2. KYC
+
+- NIK: 16 digit, kode provinsi dikenal [VERIFY A5], tanggal 01-31 (perempuan +40), bulan 01-12 (`domain/src/store_rules.rs`).
+- Disimpan: `ktp_hash = sha256(pepper‖nik)` (unik: satu KTP satu toko, `409 ALREADY_EXISTS` "KTP sudah terdaftar pada toko lain."), `ktp_last4`, `ktp_enc` (AES-GCM, `Keyring`, AAD `stores.ktp_enc`). NIK polos tidak pernah disimpan maupun dikembalikan.
+- Dokumen wajib: KTP, selfie KTP, foto toko; milik pemanggil, `purpose` sesuai, dan `verified_at` terisi. Kurang: `400` "Lengkapi semua dokumen KYC.".
+- Titik toko di luar semua `service_areas` aktif: `422 OUT_OF_SERVICE_AREA` (bila tidak ada poligon aktif, area bebas).
+
+## 3. Migrasi dan kode galat
+
+`0019_store_onboarding.sql`: `store_onboarding_drafts`, `stores.consecutive_missed_orders`. Kode baru `OUT_OF_SERVICE_AREA` (422) [DERIVED].
+
+## 4. Belum dikerjakan
+
+Pemeriksaan mock GPS pada titik toko (menunggu `GpsGuard` dari `gps-integrity`, PR #18), cooldown dan persetujuan perubahan lokasi (3.4, 4.4), staf notifikasi + OTP (3.5), auto-tutup dan badge offline (3.2, 3.6 sisi worker), URL bertanda tangan dokumen KYC untuk admin (4.3), daftar admin toko, web wizard dan halaman admin, Flutter, fixture/Playwright/Maestro, deploy, DoD.

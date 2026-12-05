@@ -1,7 +1,8 @@
 //! Kontrak OpenAPI (utoipa). `api openapi > openapi/openapi.json` meregenerasi berkasnya.
 
 use crate::routes::{
-    auth_admin, auth_buyer, auth_common, auth_seller, me, media, notifications as nt, ops, public,
+    admin_stores, auth_admin, auth_buyer, auth_common, auth_seller, me, media, notifications as nt,
+    ops, public, seller_store,
 };
 use dto::*;
 use utoipa::OpenApi;
@@ -14,10 +15,12 @@ use utoipa::OpenApi;
         auth_buyer::otp_request, auth_seller::otp_request, auth_buyer::register, auth_seller::register, auth_buyer::login, auth_seller::login, auth_buyer::refresh, auth_seller::refresh, auth_buyer::logout, auth_seller::logout, me::me, auth_admin::login, auth_admin::mfa_verify, auth_admin::logout, auth_admin::reauth, auth_admin::put_setting, me::sessions, me::revoke_session, me::delete_me, me::change_password, me::phone_otp, me::change_phone, auth_buyer::reset_password, auth_seller::reset_password,
         nt::buyer_fcm, nt::seller_fcm, nt::web_push_subscribe, nt::buyer_preferences, nt::resolve_order, nt::wa_verify, nt::wa_webhook, nt::admin_list, nt::admin_health, nt::admin_retry, nt::templates_list, nt::template_update, nt::template_test,
         media::buyer_presign, media::seller_presign, media::buyer_complete, media::seller_complete, media::buyer_url, media::seller_url,
+        seller_store::put_draft, seller_store::get_draft, seller_store::onboarding, seller_store::put_radius, seller_store::put_open, seller_store::put_hours, seller_store::put_fee, seller_store::heartbeat,
+        admin_stores::detail, admin_stores::approve, admin_stores::reject, admin_stores::suspend, admin_stores::activate,
         ops::healthz, ops::readyz, ops::metrics, ops::openapi
     ),
     components(schemas(
-        GeoPoint, GpsFix, OrderStatus, Meta, ApiError, ApiErrorBody, ErrorDetail, ErrorMeta,
+        GeoPoint, GpsFix, seller_store::DraftBody, seller_store::RadiusBody, seller_store::OpenBody, seller_store::HourItem, seller_store::HoursBody, seller_store::FeeBody, admin_stores::DecisionBody, OrderStatus, Meta, ApiError, ApiErrorBody, ErrorDetail, ErrorMeta,
         PublicConfig, MinAppVersion, PublicStats, CategoryNode, Readiness,
         AuthUser, AuthSession, AdminLoginResult, AdminSessionData, AdminUserData, SettingValue, auth_admin::AdminLoginBody, auth_admin::MfaVerifyBody, auth_admin::ReauthBody, auth_admin::SettingBody, Envelope<AdminLoginResult>, Envelope<AdminSessionData>, Envelope<SettingValue>, SessionItem, Envelope<Vec<SessionItem>>, OtpRequested, auth_common::OtpRequestBody, auth_common::OtpPurposeBody,
         auth_common::RegisterBody, auth_common::LoginBody, auth_common::RefreshBody, auth_common::ResetPasswordBody, me::ChangePasswordBody, me::PhoneOtpBody, me::ChangePhoneBody, Envelope<AuthUser>, OtpChallenge, Envelope<OtpChallenge>, Envelope<AuthSession>, Envelope<OtpRequested>,

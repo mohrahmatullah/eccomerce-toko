@@ -68,6 +68,8 @@ catalog! {
     ALREADY_EXISTS => (StatusCode::CONFLICT, "Data sudah ada."),
     QUOTE_EXPIRED => (StatusCode::GONE, "Penawaran telah kedaluwarsa."),
     PIN_EXPIRED => (StatusCode::GONE, "PIN telah kedaluwarsa."),
+    // [DERIVED] store-onboarding-kyc: titik toko di luar poligon `service_areas` aktif.
+    OUT_OF_SERVICE_AREA => (StatusCode::UNPROCESSABLE_ENTITY, "Lokasi toko di luar wilayah layanan."),
     OUT_OF_RADIUS => (StatusCode::UNPROCESSABLE_ENTITY, "Lokasi di luar jangkauan toko."),
     BELOW_MIN_ORDER => (StatusCode::UNPROCESSABLE_ENTITY, "Pesanan di bawah minimum."),
     COD_LIMIT_EXCEEDED => (StatusCode::UNPROCESSABLE_ENTITY, "Nilai pesanan melebihi batas pembayaran di tempat."),
@@ -177,8 +179,8 @@ mod tests {
         codes.sort_unstable();
         codes.dedup();
         assert_eq!(codes.len(), n, "kode ganda");
-        // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED]
-        assert_eq!(n, 40);
+        // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED] + OUT_OF_SERVICE_AREA
+        assert_eq!(n, 41);
         for k in ErrorKind::ALL {
             assert!(!k.message().is_empty());
         }

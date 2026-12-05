@@ -1,3 +1,5 @@
+> Catatan penerapan (2026-12-05): hanya sisi backend sebagian. Diuji lewat `cargo test` (`store_rules`, `store_onboarding_api`), tanpa Playwright (batas sumber daya). Logika ditempatkan di `crates/domain/src/store_rules.rs`, `crates/services/src/onboarding.rs`, `routes/seller_store.rs`, `routes/admin_stores.rs`; migrasi bernomor `0019` (0018 dipakai `gps-integrity`). **Belum**: 1.1 (tes skema khusus), 1.2, 2.1 (tes wizard terpisah), 2.4 (menunggu GpsGuard), 3.2, 3.4, 3.5, 3.6 (badge), 4.2-4.4, seluruh web (5), Flutter (6), E2E (8, 9, 9m), deploy, DoD.
+
 ## 0. Gate 0
 - [ ] 0.1 Gate 0 decisions complete di design.md; `[VERIFY]` kode provinsi KTP (frd-review A5) dan `seller_offline_after_min` (A10) ditutup
 ## 1. Data model dan migrasi
@@ -5,18 +7,18 @@
 - [ ] 1.2 TEST seed setting baru di `backend/tests/settings_seed.rs`: fail. Lalu seed 3 setting derived
 ## 2. Backend onboarding
 - [ ] 2.1 TEST `backend/tests/onboarding_wizard.rs` (draft, resume, submit → PENDING_REVIEW): fail, implement `services/onboarding.rs`
-- [ ] 2.2 TEST validasi KYC + NIK 16 digit + `ktp_hash` + enkripsi AES-GCM di `backend/tests/kyc.rs`: fail, implement `domain/validation.rs` + `services/kyc.rs`
-- [ ] 2.3 TEST `service_areas` ST_Covers + `OUT_OF_SERVICE_AREA` di `backend/tests/service_area.rs`: fail, implement `db/geo_queries.rs`
+- [x] 2.2 TEST validasi KYC + NIK 16 digit + `ktp_hash` + enkripsi AES-GCM di `backend/tests/kyc.rs`: fail, implement `domain/validation.rs` + `services/kyc.rs` — *NIK, hash, enkripsi: `store_rules` + `store_onboarding_api` (tanpa `domain/validation.rs`/`services/kyc.rs` terpisah)*
+- [x] 2.3 TEST `service_areas` ST_Covers + `OUT_OF_SERVICE_AREA` di `backend/tests/service_area.rs`: fail, implement `db/geo_queries.rs` — *`store_onboarding_api` n04; query di `services/onboarding.rs`*
 - [ ] 2.4 TEST mock GPS ditolak saat titik toko di `backend/tests/onboarding_gps.rs`: fail, implement pemakaian `GpsFix` extractor
 ## 3. Backend pengaturan toko
-- [ ] 3.1 TEST radius + batas global di `backend/tests/store_radius.rs`, implement `routes/seller/store.rs`
+- [x] 3.1 TEST radius + batas global di `backend/tests/store_radius.rs`, implement `routes/seller/store.rs` — *`store_onboarding_api`; tanpa `routes/seller/store.rs` terpisah*
 - [ ] 3.2 TEST jam, buka efektif, `closed_until`, auto-tutup di `backend/tests/store_open.rs`, implement `domain/store_hours.rs`
-- [ ] 3.3 TEST fee tiers valid/invalid + `deny_unknown_fields` di `backend/tests/store_fee.rs`, implement validasi
+- [x] 3.3 TEST fee tiers valid/invalid + `deny_unknown_fields` di `backend/tests/store_fee.rs`, implement validasi — *`store_rules` + `store_onboarding_api`*
 - [ ] 3.4 TEST cooldown lokasi + pending_location di `backend/tests/store_location.rs`, implement
 - [ ] 3.5 TEST staf notifikasi maks 2 + OTP `ADD_STAFF_PHONE` di `backend/tests/store_staff.rs`, implement
 - [ ] 3.6 TEST heartbeat Redis→DB 5 menit + badge offline di `backend/tests/heartbeat.rs`, implement `routes/seller/heartbeat`
 ## 4. Backend admin
-- [ ] 4.1 TEST approve/reject/suspend/activate + audit + outbox di `backend/tests/admin_stores.rs`, implement `routes/admin/stores.rs`
+- [x] 4.1 TEST approve/reject/suspend/activate + audit + outbox di `backend/tests/admin_stores.rs`, implement `routes/admin/stores.rs` — *`store_onboarding_api` (approve, reject, suspend, activate, audit, outbox)*
 - [ ] 4.2 TEST matriks izin (SUPPORT_VIEWER, MEDIATOR 403) di `backend/tests/idor_matrix.rs` (baris toko)
 - [ ] 4.3 TEST signed URL 60 dtk + audit akses di `backend/tests/admin_kyc_url.rs`, implement
 - [ ] 4.4 TEST approve/reject lokasi + invalidasi cache di `backend/tests/admin_store_location.rs`, implement

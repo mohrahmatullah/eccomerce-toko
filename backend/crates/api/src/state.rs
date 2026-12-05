@@ -21,6 +21,7 @@ pub struct Inner {
     pub settings: SettingsService,
     pub limiter: RateLimiter,
     pub auth: AuthService,
+    pub onboarding: services::onboarding::OnboardingService,
     pub metrics: Metrics,
     /// `None` bila S3 belum dikonfigurasi (endpoint media menjawab 503).
     pub media: Option<MediaService>,
@@ -94,7 +95,16 @@ impl Inner {
             settings: SettingsService::new(pool.clone(), redis.clone()),
             clock: media_clock,
         });
+        let onboarding = services::onboarding::OnboardingService::new(
+            pool.clone(),
+            SettingsService::new(pool.clone(), redis.clone()),
+            Arc::new(
+                Keyring::from_spec(&a.kek_keys, &a.kek_current).expect("KEK sudah divalidasi"),
+            ),
+            config.password_pepper.as_bytes().to_vec(),
+        );
         Arc::new(Self {
+            onboarding,
             media,
             auth,
             settings: SettingsService::new(pool.clone(), redis.clone()),

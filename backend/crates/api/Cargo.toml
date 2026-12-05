@@ -78,3 +78,7 @@ path = "../../tests/e2e_hooks.rs"
 [[test]]
 name = "notifications_api"
 path = "../../tests/notifications_api.rs"
+
+[[test]]
+name = "store_onboarding_api"
+path = "../../tests/store_onboarding_api.rs"

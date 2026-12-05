@@ -124,6 +124,42 @@ pub fn router(state: AppState) -> Router {
         .route("/seller/media/presign", post(media::seller_presign))
         .route("/seller/media/{id}/complete", post(media::seller_complete))
         .route("/seller/media/{id}/url", get(media::seller_url))
+        .route(
+            "/seller/store/onboarding/draft",
+            get(routes::seller_store::get_draft).put(routes::seller_store::put_draft),
+        )
+        .route(
+            "/seller/store/onboarding",
+            post(routes::seller_store::onboarding),
+        )
+        .route(
+            "/seller/store/radius",
+            put(routes::seller_store::put_radius),
+        )
+        .route("/seller/store/open", put(routes::seller_store::put_open))
+        .route("/seller/store/hours", put(routes::seller_store::put_hours))
+        .route(
+            "/seller/store/delivery-fee",
+            put(routes::seller_store::put_fee),
+        )
+        .route("/seller/heartbeat", post(routes::seller_store::heartbeat))
+        .route("/admin/stores/{id}", get(routes::admin_stores::detail))
+        .route(
+            "/admin/stores/{id}/approve",
+            post(routes::admin_stores::approve),
+        )
+        .route(
+            "/admin/stores/{id}/reject",
+            post(routes::admin_stores::reject),
+        )
+        .route(
+            "/admin/stores/{id}/suspend",
+            post(routes::admin_stores::suspend),
+        )
+        .route(
+            "/admin/stores/{id}/activate",
+            post(routes::admin_stores::activate),
+        )
         .route("/buyer/{*rest}", any(routes::buyer_group))
         .route("/seller/{*rest}", any(routes::seller_group))
         .route("/admin/{*rest}", any(routes::admin_group));
