@@ -83,5 +83,11 @@ pub fn is_platform_code(code: &str) -> bool {
 }
 
 pub(crate) fn s3_net(e: &reqwest::Error) -> s3::S3Error {
-    s3::S3Error::Network(e.to_string().split(" for url").next().unwrap_or("error").to_owned())
+    s3::S3Error::Network(
+        e.to_string()
+            .split(" for url")
+            .next()
+            .unwrap_or("error")
+            .to_owned(),
+    )
 }

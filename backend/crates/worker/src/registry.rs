@@ -20,9 +20,11 @@ pub mod job_type {
     pub const STRIKE_DECAY: &str = "STRIKE_DECAY";
     /// `[DERIVED]` (T21).
     pub const FINALIZE_DELIVERY_FAILED: &str = "FINALIZE_DELIVERY_FAILED";
+    /// media-upload-pipeline 1.9 (SYS-05).
+    pub const PURGE_ORPHAN_MEDIA: &str = "PURGE_ORPHAN_MEDIA";
 }
 
-pub const KNOWN_JOB_TYPES: [&str; 14] = [
+pub const KNOWN_JOB_TYPES: [&str; 15] = [
     job_type::AUTO_CANCEL_SELLER_TIMEOUT,
     job_type::SELLER_REMINDER_1,
     job_type::SELLER_REMINDER_2,
@@ -37,6 +39,7 @@ pub const KNOWN_JOB_TYPES: [&str; 14] = [
     job_type::RELEASE_COD_BAN,
     job_type::STRIKE_DECAY,
     job_type::FINALIZE_DELIVERY_FAILED,
+    job_type::PURGE_ORPHAN_MEDIA,
 ];
 
 pub fn is_known(job_type: &str) -> bool {

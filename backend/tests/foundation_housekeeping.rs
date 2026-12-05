@@ -133,12 +133,12 @@ async fn daily_schedule_is_deduplicated(pool: PgPool) {
     let again = housekeeping::ensure_scheduled(&pool, t0() + Duration::hours(3))
         .await
         .unwrap();
-    assert_eq!(first, 3, "OTP, token, arsip log");
+    assert_eq!(first, 4, "OTP, token, media yatim, arsip log");
     assert_eq!(again, 0);
     let next_day = housekeeping::ensure_scheduled(&pool, t0() + Duration::days(1))
         .await
         .unwrap();
-    assert_eq!(next_day, 3);
+    assert_eq!(next_day, 4);
 }
 
 /// platform-foundation-E10: arsip log memajukan jam 13 bulan: log lama terarsip, bukti sengketa 23 bulan tetap.

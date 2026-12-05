@@ -161,7 +161,10 @@ mod tests {
     #[test]
     fn buyer_only_gets_dispute_and_avatar() {
         for p in Purpose::ALL {
-            let want = matches!(p, Purpose::DisputePhoto | Purpose::DisputeVideo | Purpose::Avatar);
+            let want = matches!(
+                p,
+                Purpose::DisputePhoto | Purpose::DisputeVideo | Purpose::Avatar
+            );
             assert_eq!(p.allowed_for(Role::Buyer), want, "{p:?}");
             assert!(p.allowed_for(Role::Seller), "{p:?}");
         }
@@ -169,8 +172,22 @@ mod tests {
 
     #[test]
     fn privacy_matches_gate0() {
-        let private: Vec<_> = Purpose::ALL.into_iter().filter(|p| p.is_private()).map(Purpose::as_str).collect();
-        assert_eq!(private, ["KTP", "SELFIE", "DISPUTE_PHOTO", "DISPUTE_VIDEO", "HANDOVER", "DELIVERY_FAIL"]);
+        let private: Vec<_> = Purpose::ALL
+            .into_iter()
+            .filter(|p| p.is_private())
+            .map(Purpose::as_str)
+            .collect();
+        assert_eq!(
+            private,
+            [
+                "KTP",
+                "SELFIE",
+                "DISPUTE_PHOTO",
+                "DISPUTE_VIDEO",
+                "HANDOVER",
+                "DELIVERY_FAIL"
+            ]
+        );
     }
 
     #[test]
@@ -184,22 +201,52 @@ mod tests {
     #[test]
     fn presign_limits() {
         let mb = 1024 * 1024;
-        assert_eq!(check_presign(Purpose::Product, "image/webp", mb), Ok(Kind::Webp));
-        assert_eq!(check_presign(Purpose::Product, "image/gif", mb), Err(Issue::MimeNotAllowed));
-        assert_eq!(check_presign(Purpose::Product, "image/jpeg", 6 * mb), Err(Issue::SizeExceeded));
-        assert_eq!(check_presign(Purpose::Product, "image/jpeg", 5 * mb), Ok(Kind::Jpeg));
-        assert_eq!(check_presign(Purpose::DisputeVideo, "video/mp4", 31 * mb), Err(Issue::SizeExceeded));
-        assert_eq!(check_presign(Purpose::DisputeVideo, "video/mp4", 20 * mb), Ok(Kind::Mp4));
+        assert_eq!(
+            check_presign(Purpose::Product, "image/webp", mb),
+            Ok(Kind::Webp)
+        );
+        assert_eq!(
+            check_presign(Purpose::Product, "image/gif", mb),
+            Err(Issue::MimeNotAllowed)
+        );
+        assert_eq!(
+            check_presign(Purpose::Product, "image/jpeg", 6 * mb),
+            Err(Issue::SizeExceeded)
+        );
+        assert_eq!(
+            check_presign(Purpose::Product, "image/jpeg", 5 * mb),
+            Ok(Kind::Jpeg)
+        );
+        assert_eq!(
+            check_presign(Purpose::DisputeVideo, "video/mp4", 31 * mb),
+            Err(Issue::SizeExceeded)
+        );
+        assert_eq!(
+            check_presign(Purpose::DisputeVideo, "video/mp4", 20 * mb),
+            Ok(Kind::Mp4)
+        );
         // video untuk purpose foto dan sebaliknya ditolak
-        assert_eq!(check_presign(Purpose::Product, "video/mp4", mb), Err(Issue::MimeNotAllowed));
-        assert_eq!(check_presign(Purpose::DisputeVideo, "image/jpeg", mb), Err(Issue::MimeNotAllowed));
-        assert_eq!(check_presign(Purpose::Product, "image/jpeg", 0), Err(Issue::SizeExceeded));
+        assert_eq!(
+            check_presign(Purpose::Product, "video/mp4", mb),
+            Err(Issue::MimeNotAllowed)
+        );
+        assert_eq!(
+            check_presign(Purpose::DisputeVideo, "image/jpeg", mb),
+            Err(Issue::MimeNotAllowed)
+        );
+        assert_eq!(
+            check_presign(Purpose::Product, "image/jpeg", 0),
+            Err(Issue::SizeExceeded)
+        );
     }
 
     #[test]
     fn only_handover_proofs_keep_gps() {
         for p in Purpose::ALL {
-            assert_eq!(p.keeps_gps_as_evidence(), matches!(p, Purpose::Handover | Purpose::DeliveryFail));
+            assert_eq!(
+                p.keeps_gps_as_evidence(),
+                matches!(p, Purpose::Handover | Purpose::DeliveryFail)
+            );
         }
     }
 }

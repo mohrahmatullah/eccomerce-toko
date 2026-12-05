@@ -2,6 +2,7 @@
 
 pub mod auth;
 pub mod crypto;
+pub mod media;
 pub mod media_exif;
 pub mod media_verify;
 pub mod otp;

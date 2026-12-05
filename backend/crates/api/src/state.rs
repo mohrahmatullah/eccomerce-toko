@@ -5,6 +5,7 @@ use domain::clock::SystemClock;
 use dto::PublicStats;
 use services::auth::{AuthDeps, AuthService};
 use services::crypto::Keyring;
+use services::media::MediaService;
 use services::otp::{OtpConfig, OtpService};
 use services::settings::SettingsService;
 use services::tokens::TokenService;
@@ -21,6 +22,8 @@ pub struct Inner {
     pub limiter: RateLimiter,
     pub auth: AuthService,
     pub metrics: Metrics,
+    /// `None` bila S3 belum dikonfigurasi (endpoint media menjawab 503).
+    pub media: Option<MediaService>,
     /// Cache statistik publik 10 menit (in-process).
     pub stats_cache: Mutex<Option<(Instant, PublicStats)>>,
     /// Injeksi galat untuk E2E; hanya dibaca bila `enable_test_routes`.
@@ -40,6 +43,15 @@ pub type AppState = Arc<Inner>;
 impl Inner {
     /// `config.auth` harus lolos `AuthSettings::validate` (dijamin `Config::from_env`).
     pub fn new(config: Config, pool: PgPool, redis: Option<RedisCache>) -> AppState {
+        Self::new_with_s3(config, pool, redis, integrations::s3::S3Config::from_env())
+    }
+
+    pub fn new_with_s3(
+        config: Config,
+        pool: PgPool,
+        redis: Option<RedisCache>,
+        s3: Option<integrations::s3::S3Config>,
+    ) -> AppState {
         let a = &config.auth;
         let clock: Arc<dyn domain::clock::Clock> = Arc::new(SystemClock);
         let otp = Arc::new(OtpService::new(
@@ -71,7 +83,19 @@ impl Inner {
             pepper: config.password_pepper.as_bytes().to_vec(),
             tos_version: a.tos_version.clone(),
         });
+        let media_clock: Arc<dyn domain::clock::Clock> = if config.notify.e2e_test_hooks {
+            Arc::new(domain::clock::OffsetClock)
+        } else {
+            Arc::new(SystemClock)
+        };
+        let media = s3.map(|cfg| MediaService {
+            pool: pool.clone(),
+            s3: Arc::new(integrations::s3::S3Client::new(cfg)),
+            settings: SettingsService::new(pool.clone(), redis.clone()),
+            clock: media_clock,
+        });
         Arc::new(Self {
+            media,
             auth,
             settings: SettingsService::new(pool.clone(), redis.clone()),
             limiter: RateLimiter::new(redis.clone()),

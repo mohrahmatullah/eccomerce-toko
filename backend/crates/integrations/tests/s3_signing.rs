@@ -23,7 +23,10 @@ fn multipart(post: &PresignedPost, body: &[u8]) -> (String, Vec<u8>) {
     let boundary = "----ddk-test-boundary";
     let mut out = Vec::new();
     for (k, v) in &post.fields {
-        out.extend(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").into_bytes());
+        out.extend(
+            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n")
+                .into_bytes(),
+        );
     }
     out.extend(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"x\"\r\nContent-Type: application/octet-stream\r\n\r\n").into_bytes());
     out.extend(body);
@@ -33,7 +36,15 @@ fn multipart(post: &PresignedPost, body: &[u8]) -> (String, Vec<u8>) {
 
 async fn upload(post: &PresignedPost, body: &[u8]) -> u16 {
     let (ct, bytes) = multipart(post, body);
-    reqwest::Client::new().post(&post.url).header("content-type", ct).body(bytes).send().await.unwrap().status().as_u16()
+    reqwest::Client::new()
+        .post(&post.url)
+        .header("content-type", ct)
+        .body(bytes)
+        .send()
+        .await
+        .unwrap()
+        .status()
+        .as_u16()
 }
 
 #[tokio::test]
@@ -45,10 +56,18 @@ async fn presigned_post_enforces_size_range_and_roundtrips_get_and_delete() {
     }
     let key = format!("private/test-{}.bin", std::process::id());
     let post = c.presign_post(&key, "image/jpeg", 1000, 300, Utc::now());
-    assert_eq!(upload(&post, &vec![7u8; 5000]).await / 100, 4, "di atas content-length-range ditolak storage");
+    assert_eq!(
+        upload(&post, &vec![7u8; 5000]).await / 100,
+        4,
+        "di atas content-length-range ditolak storage"
+    );
     assert_eq!(c.get_object(&key).await.unwrap(), None);
 
-    assert_eq!(upload(&post, &vec![7u8; 500]).await / 100, 2, "dalam rentang diterima");
+    assert_eq!(
+        upload(&post, &vec![7u8; 500]).await / 100,
+        2,
+        "dalam rentang diterima"
+    );
     assert_eq!(c.get_object(&key).await.unwrap().unwrap().len(), 500);
 
     let url = c.presign_get(&key, 60, Utc::now());
@@ -68,13 +87,23 @@ async fn signed_get_url_is_refused_after_expiry_and_when_tampered() {
         return;
     }
     let key = format!("private/exp-{}.bin", std::process::id());
-    c.put_object(&key, "image/jpeg", vec![1, 2, 3]).await.unwrap();
+    c.put_object(&key, "image/jpeg", vec![1, 2, 3])
+        .await
+        .unwrap();
     // diterbitkan 2 menit lalu dengan TTL 60 dtk -> sudah kedaluwarsa
     let old = c.presign_get(&key, 60, Utc::now() - Duration::seconds(120));
     assert_eq!(reqwest::get(&old).await.unwrap().status().as_u16(), 403);
     let fresh = c.presign_get(&key, 60, Utc::now());
     assert_eq!(reqwest::get(&fresh).await.unwrap().status().as_u16(), 200);
-    assert_eq!(reqwest::get(fresh.replace(&key, "private/lain.bin")).await.unwrap().status().as_u16() / 100, 4);
+    assert_eq!(
+        reqwest::get(fresh.replace(&key, "private/lain.bin"))
+            .await
+            .unwrap()
+            .status()
+            .as_u16()
+            / 100,
+        4
+    );
     c.delete_object(&key).await.unwrap();
 }
 
@@ -85,6 +114,13 @@ fn m05_presigned_fields_carry_the_exact_key_and_policy() {
     assert_eq!(p.fields["key"], "private/abc.jpg");
     assert_eq!(p.fields["Content-Type"], "image/jpeg");
     assert!(p.url.ends_with("/daridanke-media"));
-    let policy = String::from_utf8(base64::Engine::decode(&base64::engine::general_purpose::STANDARD, &p.fields["policy"]).unwrap()).unwrap();
+    let policy = String::from_utf8(
+        base64::Engine::decode(
+            &base64::engine::general_purpose::STANDARD,
+            &p.fields["policy"],
+        )
+        .unwrap(),
+    )
+    .unwrap();
     assert!(policy.contains("content-length-range"));
 }
