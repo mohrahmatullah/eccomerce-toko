@@ -1160,3 +1160,34 @@ async fn admin_daftar_toko_dengan_filter(pool: PgPool) {
         (StatusCode::BAD_REQUEST, "VALIDATION_ERROR")
     );
 }
+
+/// store-onboarding-kyc E03 (sisi penjual): menutup otomatis tampil sebagai peringatan; membuka lagi menghapusnya.
+#[sqlx::test(migrations = "../../migrations")]
+async fn auto_tutup_tampil_sebagai_peringatan_sampai_dibuka_lagi(pool: PgPool) {
+    let r = rig(&pool);
+    let (s, id) = registered(&r, &pool, NIK).await;
+    sqlx::query("UPDATE stores SET status = 'ACTIVE', is_open_manual = false, auto_closed_at = now(), consecutive_missed_orders = 1 WHERE id = $1")
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (_, v) = call(&r, "GET", "/seller/store", &s.token, None).await;
+    assert_eq!(v["data"]["auto_closed"], json!(true));
+    let (st, _) = call(
+        &r,
+        "PUT",
+        "/seller/store/open",
+        &s.token,
+        Some(json!({"open": true})),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK);
+    let (_, v) = call(&r, "GET", "/seller/store", &s.token, None).await;
+    assert_eq!(v["data"]["auto_closed"], json!(false));
+    let n: i32 = sqlx::query_scalar("SELECT consecutive_missed_orders FROM stores WHERE id = $1")
+        .bind(id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(n, 0);
+}

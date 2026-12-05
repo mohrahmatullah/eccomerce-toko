@@ -115,11 +115,28 @@ async fn to_seller(
         template: template.to_owned(),
         params,
     };
+    let wa_params_for_staff = wa_params.clone();
     enqueue(
         conn,
         &base(Channel::Whatsapp, o.seller_phone.clone(), wa_params),
     )
     .await?;
+    // Staf yang diverifikasi OTP (SEL-STO-05) menerima WA yang sama; parameter tanpa data pembeli.
+    let staff: Vec<String> = sqlx::query_scalar(
+        "SELECT n.phone_e164 FROM store_notify_phones n JOIN stores s ON s.id = n.store_id \
+         WHERE s.owner_id = $1 AND n.phone_e164 <> $2 ORDER BY n.verified_at, n.id",
+    )
+    .bind(o.seller_id)
+    .bind(&o.seller_phone)
+    .fetch_all(&mut *conn)
+    .await?;
+    for phone in staff {
+        enqueue(
+            conn,
+            &base(Channel::Whatsapp, phone, wa_params_for_staff.clone()),
+        )
+        .await?;
+    }
     for token in device_tokens(conn, o.seller_id).await? {
         enqueue(conn, &base(Channel::Fcm, token, push_params(o, order_id))).await?;
     }

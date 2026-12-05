@@ -79,4 +79,10 @@ describe('toko saya', () => {
 		expect(await screen.findByTestId('store-location-pending')).toBeTruthy();
 		expect(screen.queryByTestId('store-location-submit')).toBeNull();
 	});
+
+	it('peringatan tutup otomatis tampil', async () => {
+		vi.mocked(api.getMyStore).mockResolvedValue({ ...base, auto_closed: true });
+		render(Page);
+		expect(await screen.findByTestId('store-auto-closed')).toBeTruthy();
+	});
 });

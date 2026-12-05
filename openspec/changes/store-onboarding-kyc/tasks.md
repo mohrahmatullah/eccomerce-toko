@@ -12,7 +12,7 @@
 - [ ] 2.4 TEST mock GPS ditolak saat titik toko di `backend/tests/onboarding_gps.rs`: fail, implement pemakaian `GpsFix` extractor
 ## 3. Backend pengaturan toko
 - [x] 3.1 TEST radius + batas global di `backend/tests/store_radius.rs`, implement `routes/seller/store.rs` — *`store_onboarding_api`; tanpa `routes/seller/store.rs` terpisah*
-- [x] 3.2 TEST jam, buka efektif, `closed_until`, auto-tutup di `backend/tests/store_open.rs`, implement `domain/store_hours.rs` — *`tests/store_hours.rs` + `GET /seller/store`; auto-tutup setelah pesanan terlewat belum (kolom `consecutive_missed_orders` ada, penghitung ikut handler timeout pesanan)*
+- [x] 3.2 TEST jam, buka efektif, `closed_until`, auto-tutup di `backend/tests/store_open.rs`, implement `domain/store_hours.rs` — *`tests/store_hours.rs` + `GET /seller/store`; auto-tutup setelah pesanan terlewat beruntun selesai di handler timeout pesanan (`tests/seller_auto_close.rs`, migrasi 0022 `auto_closed_at`); penghitung belum di-reset saat penjual menerima pesanan (alur terima milik change orders), hanya saat membuka toko*
 - [x] 3.3 TEST fee tiers valid/invalid + `deny_unknown_fields` di `backend/tests/store_fee.rs`, implement validasi — *`store_rules` + `store_onboarding_api`*
 - [x] 3.4 TEST cooldown lokasi + pending_location di `backend/tests/store_location.rs`, implement — *diuji di `store_onboarding_api.rs` (`lokasi_diajukan_cooldown_...`); cek GPS asli (mock) menunggu `GpsGuard` PR gps-integrity (2.4)*
 - [x] 3.5 TEST staf notifikasi maks 2 + OTP `ADD_STAFF_PHONE` di `backend/tests/store_staff.rs`, implement
@@ -28,7 +28,7 @@
 - [x] 5.3 Implement `web/src/routes/(admin)/admin/stores/` daftar, detail, penampil KYC watermark, aksi — *daftar (`GET /admin/stores`), detail, keputusan, lokasi, dokumen via URL bertanda tangan; watermark pada gambar belum*
 ## 6. Flutter Penjual
 - [x] 6.1 TEST `mobile-seller/test/onboarding_test.dart`, implement `features/onboarding/` (wizard, draft lokal, MapPicker, upload KYC) — *wizard 4 langkah, draft di server tanpa NIK/berkas, unggah KYC lewat presign, pilih foto dari galeri (`image_picker`); koordinat diisi manual (MapPicker belum)*
-- [x] 6.2 TEST `mobile-seller/test/store_settings_test.dart`, implement `features/store/` + heartbeat 60 dtk — *halaman status toko (menunggu/ditolak+alasan/aktif/offline/lokasi menunggu); kontrol buka-tutup/radius/lokasi dan heartbeat 60 dtk di aplikasi belum*
+- [x] 6.2 TEST `mobile-seller/test/store_settings_test.dart`, implement `features/store/` + heartbeat 60 dtk — *halaman status toko (menunggu/ditolak+alasan/aktif/offline/lokasi menunggu); kontrol buka-tutup, radius, ajukan lokasi, peringatan tutup otomatis, dan heartbeat 60 dtk (`HeartbeatHost`) tersedia*
 ## 7. After code
 - [x] 7.1 Regenerate `openapi/openapi.json`, klien TS dan Dart; update dokumen izin (matriks §2.2)
 ## 8. Test data

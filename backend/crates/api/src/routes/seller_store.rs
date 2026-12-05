@@ -280,7 +280,8 @@ pub async fn get_store(
     let auth = seller(auth)?;
     let row = sqlx::query(
         "SELECT id, name, status::text AS status, status_reason, delivery_radius_m, is_open_manual, closed_until, \
-                last_seen_at, timezone, pending_location IS NOT NULL AS location_pending \
+                last_seen_at, timezone, pending_location IS NOT NULL AS location_pending, \
+                auto_closed_at IS NOT NULL AS auto_closed \
          FROM stores WHERE owner_id = $1",
     )
     .bind(owner_id(&auth))
@@ -328,6 +329,7 @@ pub async fn get_store(
         "open_effective": domain::store_hours::effective_open(manual, until, &slots, &tz, now),
         "offline": domain::store_hours::is_offline(last_seen, after, now),
         "location_pending": row.get::<bool, _>("location_pending"),
+        "auto_closed": row.get::<bool, _>("auto_closed"),
     })))
 }
 
@@ -556,7 +558,12 @@ pub async fn put_open(
     let auth = seller(auth)?;
     let ValidatedJson(b) = body?;
     let (store, _) = my_store(&state, owner_id(&auth)).await?;
-    sqlx::query("UPDATE stores SET is_open_manual = $2, closed_until = $3 WHERE id = $1")
+    sqlx::query(
+        "UPDATE stores SET is_open_manual = $2, closed_until = $3, \
+                consecutive_missed_orders = CASE WHEN $2 THEN 0 ELSE consecutive_missed_orders END, \
+                auto_closed_at = CASE WHEN $2 THEN NULL ELSE auto_closed_at END \
+         WHERE id = $1",
+    )
         .bind(store)
         .bind(b.open)
         .bind(b.closed_until)

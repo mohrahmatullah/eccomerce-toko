@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:seller/core/network/error_mapper.dart';
 import 'package:seller/features/onboarding/data/store_api.dart';
 import 'package:seller/features/onboarding/presentation/onboarding_page.dart';
+import 'package:seller/features/store/presentation/heartbeat_host.dart';
 import 'package:seller/features/store/presentation/store_page.dart';
 
 Finder byId(String id) => find.bySemanticsIdentifier(id);
@@ -19,7 +20,9 @@ class FakeStoreApi implements StoreApi {
   final saved = <(int, Map<String, dynamic>)>[];
   final uploads = <String>[];
   Map<String, dynamic>? submitted;
+  final calls = <String>[];
   Object? submitError;
+  Object? locationError;
 
   @override
   Future<MyStore?> myStore() async => store;
@@ -33,6 +36,19 @@ class FakeStoreApi implements StoreApi {
     uploads.add(purpose);
     return 'media-$purpose';
   }
+
+  @override
+  Future<void> setOpen(bool open) async => calls.add('open:$open');
+  @override
+  Future<void> setRadius(int radiusM) async => calls.add('radius:$radiusM');
+  @override
+  Future<void> requestLocation(double lat, double lng) async {
+    if (locationError != null) throw locationError!;
+    calls.add('location:$lat,$lng');
+  }
+
+  @override
+  Future<void> heartbeat() async => calls.add('beat');
 
   @override
   Future<void> submit(Map<String, dynamic> payload) async {
@@ -50,17 +66,19 @@ class FakePicker implements FilePicker {
   );
 }
 
-MyStore storeWith(String status, {String? reason}) => MyStore(
-  id: 's1',
-  name: 'Warung Bu Sri',
-  status: status,
-  statusReason: reason,
-  radiusM: 1500,
-  openManual: false,
-  openEffective: false,
-  offline: false,
-  locationPending: false,
-);
+MyStore storeWith(String status, {String? reason, bool autoClosed = false}) =>
+    MyStore(
+      id: 's1',
+      name: 'Warung Bu Sri',
+      status: status,
+      statusReason: reason,
+      radiusM: 1500,
+      openManual: false,
+      openEffective: false,
+      offline: false,
+      locationPending: false,
+      autoClosed: autoClosed,
+    );
 
 Future<void> pump(WidgetTester t, Widget page, FakeStoreApi api) async {
   await t.pumpWidget(
@@ -213,5 +231,61 @@ void main() {
     await pump(t, const StorePage(), rejected);
     expect(byId('review_status_rejected'), findsOneWidget);
     expect(find.text('Alasan: Foto KTP buram'), findsOneWidget);
+  });
+
+  testWidgets('toko aktif: buka toko, simpan radius, ajukan lokasi', (t) async {
+    final api = FakeStoreApi()..store = storeWith('ACTIVE');
+    await pump(t, const StorePage(), api);
+    await tapId(t, 'store_toggle_open_button');
+    await typeId(t, 'store_radius_input', '2000');
+    await tapId(t, 'store_radius_save_button');
+    await typeId(t, 'store_lat_input', '-6.19');
+    await typeId(t, 'store_lng_input', '106.84');
+    await tapId(t, 'store_location_submit_button');
+    expect(api.calls, ['open:true', 'radius:2000', 'location:-6.19,106.84']);
+  });
+
+  testWidgets('cooldown lokasi menampilkan pesan server', (t) async {
+    final api = FakeStoreApi()
+      ..store = storeWith('ACTIVE')
+      ..locationError = const ApiException(
+        status: 409,
+        code: 'LOCATION_CHANGE_COOLDOWN',
+        message: 'Lokasi toko hanya dapat diubah sekali dalam 30 hari.',
+      );
+    await pump(t, const StorePage(), api);
+    await typeId(t, 'store_lat_input', '-6.19');
+    await typeId(t, 'store_lng_input', '106.84');
+    await tapId(t, 'store_location_submit_button');
+    expect(find.textContaining('sekali dalam 30 hari'), findsOneWidget);
+  });
+
+  testWidgets('peringatan tutup otomatis tampil', (t) async {
+    final api = FakeStoreApi()..store = storeWith('ACTIVE', autoClosed: true);
+    await pump(t, const StorePage(), api);
+    expect(byId('store_auto_closed'), findsOneWidget);
+  });
+
+  testWidgets('tanpa toko aktif tidak ada kontrol pengaturan', (t) async {
+    final api = FakeStoreApi()..store = storeWith('PENDING_REVIEW');
+    await pump(t, const StorePage(), api);
+    expect(byId('store_toggle_open_button'), findsNothing);
+  });
+
+  testWidgets('heartbeat dikirim berkala dan galat diabaikan', (t) async {
+    final api = FakeStoreApi();
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [storeApiProvider.overrideWithValue(api)],
+        child: const MaterialApp(
+          home: HeartbeatHost(
+            interval: Duration(seconds: 60),
+            child: SizedBox(),
+          ),
+        ),
+      ),
+    );
+    await t.pump(const Duration(seconds: 130));
+    expect(api.calls.where((c) => c == 'beat').length, 2);
   });
 }

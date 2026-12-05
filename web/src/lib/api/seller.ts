@@ -109,6 +109,8 @@ export interface MyStore {
 	open_effective: boolean;
 	offline: boolean;
 	location_pending: boolean;
+	/** Ditutup otomatis karena pesanan terlewat beruntun; hilang saat penjual membuka lagi. */
+	auto_closed?: boolean;
 }
 
 export interface OnboardingPayload {

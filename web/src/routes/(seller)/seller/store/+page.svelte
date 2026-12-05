@@ -91,6 +91,12 @@
 		</p>
 	{/if}
 
+	{#if store.auto_closed}
+		<p class="text-sm" data-testid="store-auto-closed">
+			Toko ditutup otomatis karena pesanan tidak direspons. Buka kembali bila siap.
+		</p>
+	{/if}
+
 	{#if store.status === 'ACTIVE'}
 		<section class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
 			<h2 class="font-semibold">Buka atau tutup</h2>

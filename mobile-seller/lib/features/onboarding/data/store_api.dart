@@ -19,6 +19,7 @@ class MyStore {
     required this.openEffective,
     required this.offline,
     required this.locationPending,
+    this.autoClosed = false,
   });
 
   factory MyStore.fromJson(Map<String, dynamic> j) => MyStore(
@@ -31,6 +32,7 @@ class MyStore {
     openEffective: j['open_effective'] as bool,
     offline: j['offline'] as bool,
     locationPending: j['location_pending'] as bool,
+    autoClosed: j['auto_closed'] == true,
   );
 
   final String id;
@@ -42,6 +44,9 @@ class MyStore {
   final bool openEffective;
   final bool offline;
   final bool locationPending;
+
+  /// Ditutup otomatis karena pesanan terlewat beruntun (peringatan sampai dibuka lagi).
+  final bool autoClosed;
 }
 
 class OnboardingDraft {
@@ -65,6 +70,10 @@ abstract class StoreApi {
   Future<void> saveDraft(int step, Map<String, dynamic> data);
   Future<String> upload(KycFile file, String purpose);
   Future<void> submit(Map<String, dynamic> payload);
+  Future<void> setOpen(bool open);
+  Future<void> setRadius(int radiusM);
+  Future<void> requestLocation(double lat, double lng);
+  Future<void> heartbeat();
 }
 
 class DioStoreApi implements StoreApi {
@@ -160,6 +169,38 @@ class DioStoreApi implements StoreApi {
       data: payload,
       options: _auth,
     ),
+  );
+
+  @override
+  Future<void> setOpen(bool open) => _guard(
+    () => _dio.put<void>(
+      '/seller/store/open',
+      data: {'open': open},
+      options: _auth,
+    ),
+  );
+
+  @override
+  Future<void> setRadius(int radiusM) => _guard(
+    () => _dio.put<void>(
+      '/seller/store/radius',
+      data: {'radius_m': radiusM},
+      options: _auth,
+    ),
+  );
+
+  @override
+  Future<void> requestLocation(double lat, double lng) => _guard(
+    () => _dio.put<void>(
+      '/seller/store/location',
+      data: {'lat': lat, 'lng': lng},
+      options: _auth,
+    ),
+  );
+
+  @override
+  Future<void> heartbeat() => _guard(
+    () => _dio.post<void>('/seller/heartbeat', data: {}, options: _auth),
   );
 }
 
