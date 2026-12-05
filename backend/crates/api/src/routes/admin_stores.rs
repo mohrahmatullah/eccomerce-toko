@@ -6,7 +6,7 @@ use super::ok;
 use crate::error::{AppError, ErrorKind};
 use crate::extract::{AuthAdmin, Validate, ValidatedJson};
 use crate::state::AppState;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::response::IntoResponse;
 use db::outbox::{enqueue, Channel, NewOutbox};
 use domain::permissions::Permission;
@@ -41,6 +41,43 @@ impl Validate for DecisionBody {
         }
         vec![]
     }
+}
+
+#[derive(Deserialize, utoipa::IntoParams)]
+pub struct ListQuery {
+    /// PENDING_REVIEW, ACTIVE, REJECTED, SUSPENDED; kosong = semua.
+    pub status: Option<String>,
+}
+
+#[utoipa::path(
+    get, path = "/api/v1/admin/stores", tag = "store", params(ListQuery),
+    responses((status = 200, description = "Daftar toko (maks 100, terbaru dulu); KTP tidak disertakan"), (status = 400, body = dto::ApiError)),
+    security(("cookie" = []))
+)]
+pub async fn list(
+    State(state): State<AppState>,
+    _auth: AuthAdmin,
+    Query(q): Query<ListQuery>,
+) -> Result<impl IntoResponse, AppError> {
+    if let Some(st) = &q.status {
+        if !["PENDING_REVIEW", "ACTIVE", "REJECTED", "SUSPENDED"].contains(&st.as_str()) {
+            return Err(AppError::validation("status", "INVALID"));
+        }
+    }
+    let rows: Vec<(Uuid, String, String, chrono::DateTime<chrono::Utc>, bool)> = sqlx::query_as(
+        "SELECT id, name, status::text, created_at, pending_location IS NOT NULL FROM stores \
+         WHERE ($1::text IS NULL OR status::text = $1) ORDER BY created_at DESC, id LIMIT 100",
+    )
+    .bind(q.status)
+    .fetch_all(&state.pool)
+    .await
+    .map_err(db_err)?;
+    Ok(ok(rows
+        .into_iter()
+        .map(|(id, name, status, created_at, loc)| {
+            json!({"id": id, "name": name, "status": status, "created_at": created_at, "location_pending": loc})
+        })
+        .collect::<Vec<Value>>()))
 }
 
 #[utoipa::path(

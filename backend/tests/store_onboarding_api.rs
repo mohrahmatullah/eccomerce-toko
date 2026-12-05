@@ -1120,3 +1120,43 @@ async fn matriks_izin_admin_atas_toko(pool: PgPool) {
     // OPS/SUPER di atas boleh memutuskan; yang penting peran tanpa izin tidak mengubah status:
     // diperiksa terpisah di admin_approve_reject_suspend_activate_dengan_audit_dan_outbox.
 }
+
+/// store-onboarding-kyc 5.3 (API): daftar toko untuk admin, filter status, tanpa data KTP.
+#[sqlx::test(migrations = "../../migrations")]
+async fn admin_daftar_toko_dengan_filter(pool: PgPool) {
+    let r = rig(&pool);
+    let (_s, id) = registered(&r, &pool, NIK).await;
+    let (_s2, _id2) = registered(&r, &pool, NIK2).await;
+    let viewer = admin(&r, &pool, "SUPPORT_VIEWER").await;
+    let ops = admin(&r, &pool, "OPS_ADMIN").await;
+    let (st, v) = send(
+        &r,
+        admin_req(
+            "POST",
+            &format!("/admin/stores/{id}/approve"),
+            &ops,
+            Some(json!({})),
+        ),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let (st, v) = send(
+        &r,
+        admin_req("GET", "/admin/stores?status=PENDING_REVIEW", &viewer, None),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(v["data"].as_array().unwrap().len(), 1);
+    let (_, v) = send(&r, admin_req("GET", "/admin/stores", &viewer, None)).await;
+    assert_eq!(v["data"].as_array().unwrap().len(), 2);
+    assert!(!v.to_string().contains(NIK), "NIK tidak boleh muncul");
+    let (st, v) = send(
+        &r,
+        admin_req("GET", "/admin/stores?status=LAIN", &viewer, None),
+    )
+    .await;
+    assert_eq!(
+        (st, code(&v)),
+        (StatusCode::BAD_REQUEST, "VALIDATION_ERROR")
+    );
+}

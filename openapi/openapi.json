@@ -251,6 +251,47 @@
         }
       }
     },
+    "/api/v1/admin/stores": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "path",
+            "description": "PENDING_REVIEW, ACTIVE, REJECTED, SUSPENDED; kosong = semua.",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar toko (maks 100, terbaru dulu); KTP tidak disertakan"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/stores/{id}": {
       "get": {
         "tags": [

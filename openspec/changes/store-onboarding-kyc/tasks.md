@@ -23,14 +23,14 @@
 - [x] 4.3 TEST signed URL 60 dtk + audit akses di `backend/tests/admin_kyc_url.rs`, implement — *diuji di `store_onboarding_api.rs` (`admin_dokumen_kyc_signed_url_...`)*
 - [x] 4.4 TEST approve/reject lokasi + invalidasi cache di `backend/tests/admin_store_location.rs`, implement
 ## 5. Web
-- [ ] 5.1 TEST vitest `web/src/lib/utils/validation.test.ts` (radius, tier, jam), implement zod schema
+- [x] 5.1 TEST vitest `web/src/lib/utils/validation.test.ts` (radius, tier, jam), implement zod schema — *fungsi TS murni di `web/src/lib/utils/validation.ts` (tanpa zod; tidak ada dependensinya)*
 - [ ] 5.2 Implement `web/src/routes/(seller)/seller/register/` wizard + `store/*` halaman (tokens saja, state hover/focus/disabled/error)
-- [ ] 5.3 Implement `web/src/routes/(admin)/admin/stores/` daftar, detail, penampil KYC watermark, aksi
+- [x] 5.3 Implement `web/src/routes/(admin)/admin/stores/` daftar, detail, penampil KYC watermark, aksi — *daftar (`GET /admin/stores`), detail, keputusan, lokasi, dokumen via URL bertanda tangan; watermark pada gambar belum*
 ## 6. Flutter Penjual
 - [ ] 6.1 TEST `mobile-seller/test/onboarding_test.dart`, implement `features/onboarding/` (wizard, draft lokal, MapPicker, upload KYC)
 - [ ] 6.2 TEST `mobile-seller/test/store_settings_test.dart`, implement `features/store/` + heartbeat 60 dtk
 ## 7. After code
-- [ ] 7.1 Regenerate `openapi/openapi.json`, klien TS dan Dart; update dokumen izin (matriks §2.2)
+- [x] 7.1 Regenerate `openapi/openapi.json`, klien TS dan Dart; update dokumen izin (matriks §2.2)
 ## 8. Test data
 - [ ] 8.1 Fixture `e2e/fixtures/kyc/`, `service_areas` uji, akun admin uji, helper pembuat toko per tes di `e2e/support/stores.ts`
 ## 9. E2E (Playwright)

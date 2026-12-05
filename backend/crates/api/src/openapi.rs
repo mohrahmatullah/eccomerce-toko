@@ -16,7 +16,7 @@ use utoipa::OpenApi;
         nt::buyer_fcm, nt::seller_fcm, nt::web_push_subscribe, nt::buyer_preferences, nt::resolve_order, nt::wa_verify, nt::wa_webhook, nt::admin_list, nt::admin_health, nt::admin_retry, nt::templates_list, nt::template_update, nt::template_test,
         media::buyer_presign, media::seller_presign, media::buyer_complete, media::seller_complete, media::buyer_url, media::seller_url,
         seller_store::put_draft, seller_store::get_draft, seller_store::onboarding, seller_store::put_radius, seller_store::put_location, seller_store::get_store, seller_store::staff_otp, seller_store::staff_add, seller_store::staff_list, seller_store::staff_delete, seller_store::put_open, seller_store::put_hours, seller_store::put_fee, seller_store::heartbeat,
-        admin_stores::detail, admin_stores::document_url, admin_stores::approve_location, admin_stores::reject_location, admin_stores::approve, admin_stores::reject, admin_stores::suspend, admin_stores::activate,
+        admin_stores::list, admin_stores::detail, admin_stores::document_url, admin_stores::approve_location, admin_stores::reject_location, admin_stores::approve, admin_stores::reject, admin_stores::suspend, admin_stores::activate,
         ops::healthz, ops::readyz, ops::metrics, ops::openapi
     ),
     components(schemas(

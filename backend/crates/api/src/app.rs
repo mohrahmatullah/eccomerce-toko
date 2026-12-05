@@ -160,6 +160,7 @@ pub fn router(state: AppState) -> Router {
             axum::routing::delete(routes::seller_store::staff_delete),
         )
         .route("/seller/heartbeat", post(routes::seller_store::heartbeat))
+        .route("/admin/stores", get(routes::admin_stores::list))
         .route("/admin/stores/{id}", get(routes::admin_stores::detail))
         .route(
             "/admin/stores/{id}/documents/{doc_type}/url",
