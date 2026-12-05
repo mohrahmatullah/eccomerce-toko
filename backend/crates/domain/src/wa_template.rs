@@ -124,7 +124,7 @@ fn looks_like_phone(s: &str) -> bool {
         }
     }
     let mut seg = String::new();
-    let mut check = |seg: &str| {
+    let check = |seg: &str| {
         let t: String = seg.chars().filter(|c| !matches!(c, ' ' | '-')).collect();
         let digits = t.chars().filter(char::is_ascii_digit).count();
         digits >= 9 && (t.starts_with("+62") || t.starts_with("62") || t.starts_with("08"))

@@ -69,3 +69,8 @@ pub(crate) fn http_client() -> reqwest::Client {
 pub(crate) fn network_err(e: &reqwest::Error) -> SendError {
     SendError::Network(e.to_string().split(" for url").next().unwrap_or("error").to_owned())
 }
+
+/// Kode galat dari kolom `notification_outbox.error_code`: true bila sebabnya platform/penyedia, bukan penerima.
+pub fn is_platform_code(code: &str) -> bool {
+    !RECIPIENT_CODES.contains(&code)
+}
