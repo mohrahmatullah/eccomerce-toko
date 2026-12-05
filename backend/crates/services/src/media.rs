@@ -199,6 +199,20 @@ impl MediaService {
             ttl,
         ))
     }
+
+    /// URL baca untuk peninjau (admin) atas media terverifikasi milik pihak lain; pemanggil wajib sudah
+    /// memeriksa izin dan menulis audit akses.
+    pub async fn signed_url_for_review(&self, id: Uuid) -> Result<(String, i64), MediaError> {
+        let row: Option<(String,)> = sqlx::query_as(
+            "SELECT object_key FROM media_files WHERE id = $1 AND verified_at IS NOT NULL",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await?;
+        let (key,) = row.ok_or(MediaError::NotFound)?;
+        let ttl = self.ttl("media_signed_url_ttl_sec", 60).await.clamp(1, 60);
+        Ok((self.s3.presign_get(&key, ttl, self.clock.now()), ttl))
+    }
 }
 
 /// Hapus media yatim (> `max_age_days`) dari storage dan DB. Mengembalikan jumlah yang dihapus.

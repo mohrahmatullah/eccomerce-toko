@@ -62,6 +62,7 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         // media-upload-pipeline (migrasi 0017) [DERIVED]
         ("media_presign_ttl_sec", json!(300)),
         ("media_signed_url_ttl_sec", json!(60)),
+        ("store_location_change_cooldown_days", json!(30)),
     ]
 }
 

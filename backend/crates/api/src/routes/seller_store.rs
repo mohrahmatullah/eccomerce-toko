@@ -59,6 +59,10 @@ fn map_onboard(e: OnboardError) -> AppError {
         }
         OnboardError::AlreadyExists(m) => AppError::new(ErrorKind::ALREADY_EXISTS).with_message(m),
         OnboardError::OutOfServiceArea => AppError::new(ErrorKind::OUT_OF_SERVICE_AREA),
+        OnboardError::LocationCooldown(days) => AppError::new(ErrorKind::LOCATION_CHANGE_COOLDOWN)
+            .with_message(format!(
+                "Lokasi toko hanya dapat diubah sekali dalam {days} hari."
+            )),
         OnboardError::Internal(m) => AppError::internal(m),
     }
 }
@@ -214,6 +218,51 @@ pub async fn put_radius(
         .map_err(db_err)?;
     invalidate(&state, store).await;
     Ok(ok(json!({ "radius_m": b.radius_m })))
+}
+
+// ---------- lokasi ----------
+
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LocationBody {
+    pub lat: f64,
+    pub lng: f64,
+}
+impl Validate for LocationBody {
+    fn validate(&mut self) -> Vec<(&'static str, &'static str)> {
+        vec![]
+    }
+}
+
+#[utoipa::path(
+    put, path = "/api/v1/seller/store/location", tag = "store", request_body = LocationBody,
+    responses(
+        (status = 200, description = "Menunggu persetujuan; lokasi lama tetap dipakai discovery"),
+        (status = 409, description = "LOCATION_CHANGE_COOLDOWN", body = dto::ApiError),
+        (status = 422, description = "OUT_OF_SERVICE_AREA", body = dto::ApiError)
+    ),
+    security(("bearer" = []))
+)]
+pub async fn put_location(
+    State(state): State<AppState>,
+    auth: Result<AuthSeller, AppError>,
+    body: Result<ValidatedJson<LocationBody>, AppError>,
+) -> Result<impl IntoResponse, AppError> {
+    let auth = seller(auth)?;
+    let ValidatedJson(b) = body?;
+    let id = state
+        .onboarding
+        .request_location_change(
+            owner_id(&auth),
+            &services::onboarding::Point {
+                lat: b.lat,
+                lng: b.lng,
+            },
+        )
+        .await
+        .map_err(map_onboard)?;
+    invalidate(&state, id).await;
+    Ok(ok(json!({ "status": "PENDING_APPROVAL" })))
 }
 
 // ---------- buka/tutup ----------

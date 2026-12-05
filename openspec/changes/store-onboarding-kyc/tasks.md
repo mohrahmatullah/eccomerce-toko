@@ -14,14 +14,14 @@
 - [x] 3.1 TEST radius + batas global di `backend/tests/store_radius.rs`, implement `routes/seller/store.rs` — *`store_onboarding_api`; tanpa `routes/seller/store.rs` terpisah*
 - [ ] 3.2 TEST jam, buka efektif, `closed_until`, auto-tutup di `backend/tests/store_open.rs`, implement `domain/store_hours.rs`
 - [x] 3.3 TEST fee tiers valid/invalid + `deny_unknown_fields` di `backend/tests/store_fee.rs`, implement validasi — *`store_rules` + `store_onboarding_api`*
-- [ ] 3.4 TEST cooldown lokasi + pending_location di `backend/tests/store_location.rs`, implement
+- [x] 3.4 TEST cooldown lokasi + pending_location di `backend/tests/store_location.rs`, implement — *diuji di `store_onboarding_api.rs` (`lokasi_diajukan_cooldown_...`); cek GPS asli (mock) menunggu `GpsGuard` PR gps-integrity (2.4)*
 - [ ] 3.5 TEST staf notifikasi maks 2 + OTP `ADD_STAFF_PHONE` di `backend/tests/store_staff.rs`, implement
 - [ ] 3.6 TEST heartbeat Redis→DB 5 menit + badge offline di `backend/tests/heartbeat.rs`, implement `routes/seller/heartbeat`
 ## 4. Backend admin
 - [x] 4.1 TEST approve/reject/suspend/activate + audit + outbox di `backend/tests/admin_stores.rs`, implement `routes/admin/stores.rs` — *`store_onboarding_api` (approve, reject, suspend, activate, audit, outbox)*
 - [ ] 4.2 TEST matriks izin (SUPPORT_VIEWER, MEDIATOR 403) di `backend/tests/idor_matrix.rs` (baris toko)
-- [ ] 4.3 TEST signed URL 60 dtk + audit akses di `backend/tests/admin_kyc_url.rs`, implement
-- [ ] 4.4 TEST approve/reject lokasi + invalidasi cache di `backend/tests/admin_store_location.rs`, implement
+- [x] 4.3 TEST signed URL 60 dtk + audit akses di `backend/tests/admin_kyc_url.rs`, implement — *diuji di `store_onboarding_api.rs` (`admin_dokumen_kyc_signed_url_...`)*
+- [x] 4.4 TEST approve/reject lokasi + invalidasi cache di `backend/tests/admin_store_location.rs`, implement
 ## 5. Web
 - [ ] 5.1 TEST vitest `web/src/lib/utils/validation.test.ts` (radius, tier, jam), implement zod schema
 - [ ] 5.2 Implement `web/src/routes/(seller)/seller/register/` wizard + `store/*` halaman (tokens saja, state hover/focus/disabled/error)

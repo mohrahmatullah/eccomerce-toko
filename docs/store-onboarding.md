@@ -32,3 +32,9 @@ Token pembeli atau aplikasi lain di rute penjual: `403 FORBIDDEN_ROLE` "Anda tid
 ## 4. Belum dikerjakan
 
 Pemeriksaan mock GPS pada titik toko (menunggu `GpsGuard` dari `gps-integrity`, PR #18), cooldown dan persetujuan perubahan lokasi (3.4, 4.4), staf notifikasi + OTP (3.5), auto-tutup dan badge offline (3.2, 3.6 sisi worker), URL bertanda tangan dokumen KYC untuk admin (4.3), daftar admin toko, web wizard dan halaman admin, Flutter, fixture/Playwright/Maestro, deploy, DoD.
+
+## Lanjutan (2026-12-05)
+
+- `PUT /seller/store/location` (SEL-STO-04): titik baru masuk `pending_location`, lokasi aktif tetap dipakai discovery. Titik harus di area layanan (422 `OUT_OF_SERVICE_AREA`). Jeda `store_location_change_cooldown_days` (30, [DERIVED], migrasi 0020) dihitung dari `max(location_changed_at, location_requested_at)`; pelanggaran 409 `LOCATION_CHANGE_COOLDOWN`. Pemeriksaan dan penyimpanan satu `UPDATE` (tanpa balapan). Cek GPS asli (bukan mock) memakai `GpsGuard` dari change gps-integrity dan belum dipasang di cabang ini.
+- `POST /admin/stores/{id}/location/approve|reject` (`ManageStores`): setujui menyalin ke `location` dan mengisi `location_changed_at`; tolak wajib beralasan dan mengembalikan jatah cooldown. Keduanya menulis `admin_audit_logs` dalam transaksi dan menghapus cache kartu toko.
+- `GET /admin/stores/{id}/documents/{doc_type}/url` (`ManageStores`): URL baca <= 60 detik untuk dokumen KYC; setiap akses menulis audit `STORE_KYC_VIEW` (gagal audit = tanpa URL). 503 bila storage belum dikonfigurasi.

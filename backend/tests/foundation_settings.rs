@@ -34,7 +34,7 @@ async fn history_count(pool: &PgPool) -> i64 {
         .unwrap()
 }
 
-/// Skema harus mencakup tepat 47 key yang disemai, dan setiap nilai seed lolos validasinya.
+/// Skema harus mencakup tepat 48 key yang disemai, dan setiap nilai seed lolos validasinya.
 #[sqlx::test(migrations = false)]
 async fn schema_covers_exactly_the_seeded_keys_and_accepts_defaults(pool: PgPool) {
     setup(&pool).await;

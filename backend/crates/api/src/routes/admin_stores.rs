@@ -83,6 +83,137 @@ pub async fn detail(
     })))
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/admin/stores/{id}/documents/{doc_type}/url", tag = "store",
+    params(
+        ("id" = Uuid, Path, description = "ID toko"),
+        ("doc_type" = String, Path, description = "KTP, SELFIE_KTP, atau STORE_FRONT")
+    ),
+    responses(
+        (status = 200, description = "URL baca berumur <= 60 detik; akses tercatat di audit"),
+        (status = 403, body = dto::ApiError),
+        (status = 404, body = dto::ApiError)
+    ),
+    security(("cookie" = []))
+)]
+pub async fn document_url(
+    State(state): State<AppState>,
+    auth: AuthAdmin,
+    Path((id, doc_type)): Path<(Uuid, String)>,
+) -> Result<impl IntoResponse, AppError> {
+    auth.require(Permission::ManageStores)?;
+    let media_id: Uuid = sqlx::query_scalar(
+        "SELECT media_id FROM store_documents WHERE store_id = $1 AND doc_type = $2 ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(id)
+    .bind(&doc_type)
+    .fetch_optional(&state.pool)
+    .await
+    .map_err(db_err)?
+    .ok_or_else(AppError::not_found)?;
+    let svc = state
+        .media
+        .as_ref()
+        .ok_or_else(|| AppError::new(ErrorKind::SERVICE_UNAVAILABLE))?;
+    let (url, expires_in) = svc
+        .signed_url_for_review(media_id)
+        .await
+        .map_err(|_| AppError::not_found())?;
+    // Audit akses dokumen sensitif; gagal menulis audit = tidak memberi URL (fail closed).
+    sqlx::query(
+        "INSERT INTO admin_audit_logs (admin_id, action, target_type, target_id, before, after, reason) \
+         VALUES ($1, 'STORE_KYC_VIEW', 'STORE', $2, NULL, $3, NULL)",
+    )
+    .bind(auth.0.user_id)
+    .bind(id.to_string())
+    .bind(json!({ "doc_type": doc_type, "media_id": media_id }))
+    .execute(&state.pool)
+    .await
+    .map_err(db_err)?;
+    Ok(ok(json!({ "url": url, "expires_in": expires_in })))
+}
+
+async fn decide_location(
+    state: &AppState,
+    auth: &AuthAdmin,
+    id: Uuid,
+    approve: bool,
+    reason: Option<String>,
+) -> Result<Value, AppError> {
+    auth.require(Permission::ManageStores)?;
+    if !approve && reason.is_none() {
+        return Err(AppError::validation("reason", "REQUIRED").with_message("Alasan wajib diisi."));
+    }
+    let mut tx = state.pool.begin().await.map_err(db_err)?;
+    let found: Option<(bool,)> =
+        sqlx::query_as("SELECT pending_location IS NOT NULL FROM stores WHERE id = $1 FOR UPDATE")
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(db_err)?;
+    match found {
+        None => return Err(AppError::not_found()),
+        Some((false,)) => return Err(AppError::new(ErrorKind::INVALID_STATE_TRANSITION)),
+        Some(_) => {}
+    }
+    let sql = if approve {
+        "UPDATE stores SET location = pending_location, pending_location = NULL, location_changed_at = now() WHERE id = $1"
+    } else {
+        "UPDATE stores SET pending_location = NULL, location_requested_at = NULL WHERE id = $1"
+    };
+    sqlx::query(sql)
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .map_err(db_err)?;
+    sqlx::query(
+        "INSERT INTO admin_audit_logs (admin_id, action, target_type, target_id, before, after, reason) \
+         VALUES ($1, $2, 'STORE', $3, NULL, NULL, $4)",
+    )
+    .bind(auth.0.user_id)
+    .bind(if approve { "STORE_LOCATION_APPROVE" } else { "STORE_LOCATION_REJECT" })
+    .bind(id.to_string())
+    .bind(&reason)
+    .execute(&mut *tx)
+    .await
+    .map_err(db_err)?;
+    tx.commit().await.map_err(db_err)?;
+    super::seller_store::invalidate(state, id).await;
+    Ok(json!({ "id": id, "location": if approve { "APPROVED" } else { "REJECTED" } }))
+}
+
+#[utoipa::path(
+    post, path = "/api/v1/admin/stores/{id}/location/approve", tag = "store",
+    params(("id" = Uuid, Path, description = "ID toko")), request_body = DecisionBody,
+    responses((status = 200, description = "Lokasi berganti"), (status = 409, body = dto::ApiError)),
+    security(("cookie" = []))
+)]
+pub async fn approve_location(
+    State(state): State<AppState>,
+    auth: AuthAdmin,
+    Path(id): Path<Uuid>,
+    ValidatedJson(b): ValidatedJson<DecisionBody>,
+) -> Result<impl IntoResponse, AppError> {
+    Ok(ok(decide_location(&state, &auth, id, true, b.reason).await?))
+}
+
+#[utoipa::path(
+    post, path = "/api/v1/admin/stores/{id}/location/reject", tag = "store",
+    params(("id" = Uuid, Path, description = "ID toko")), request_body = DecisionBody,
+    responses((status = 200, description = "Permintaan ditolak"), (status = 409, body = dto::ApiError)),
+    security(("cookie" = []))
+)]
+pub async fn reject_location(
+    State(state): State<AppState>,
+    auth: AuthAdmin,
+    Path(id): Path<Uuid>,
+    ValidatedJson(b): ValidatedJson<DecisionBody>,
+) -> Result<impl IntoResponse, AppError> {
+    Ok(ok(
+        decide_location(&state, &auth, id, false, b.reason).await?
+    ))
+}
+
 /// Keputusan toko: transisi `from` -> `to`, nama aksi audit, dan template WA (bila ada).
 struct Decision {
     from: &'static str,

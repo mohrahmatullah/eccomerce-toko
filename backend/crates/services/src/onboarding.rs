@@ -18,6 +18,8 @@ pub enum OnboardError {
     /// Pesan 409 `ALREADY_EXISTS`.
     AlreadyExists(&'static str),
     OutOfServiceArea,
+    /// Jeda perubahan lokasi belum lewat; membawa jumlah hari dari setting.
+    LocationCooldown(i64),
     Internal(String),
 }
 
@@ -98,6 +100,65 @@ impl OnboardingService {
             self.setting_i64("radius_global_min_m").await?,
             self.setting_i64("radius_global_max_m").await?,
         ))
+    }
+
+    /// Ajukan lokasi baru ke `pending_location` (SEL-STO-04). Lokasi aktif tidak berubah sampai admin menyetujui.
+    pub async fn request_location_change(
+        &self,
+        owner: Uuid,
+        p: &Point,
+    ) -> Result<Uuid, OnboardError> {
+        if !(-90.0..=90.0).contains(&p.lat) || !(-180.0..=180.0).contains(&p.lng) {
+            return Err(OnboardError::Validation("location", "OUT_OF_RANGE", None));
+        }
+        let days = self
+            .setting_i64("store_location_change_cooldown_days")
+            .await?;
+        let (any, covered): (bool, bool) = sqlx::query_as(
+            "SELECT EXISTS (SELECT 1 FROM service_areas WHERE is_active), \
+                    EXISTS (SELECT 1 FROM service_areas WHERE is_active AND \
+                            ST_Covers(area, ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography))",
+        )
+        .bind(p.lng)
+        .bind(p.lat)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(ie)?;
+        if any && !covered {
+            return Err(OnboardError::OutOfServiceArea);
+        }
+        // Satu pernyataan atomik: cooldown diperiksa dan titik disimpan bersama (tanpa celah balapan).
+        let row: Option<Uuid> = sqlx::query_scalar(
+            "UPDATE stores SET pending_location = ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, \
+                    location_requested_at = now() \
+             WHERE owner_id = $1 \
+               AND COALESCE(GREATEST(location_changed_at, location_requested_at), '-infinity'::timestamptz) \
+                   <= now() - make_interval(days => $4::int) \
+             RETURNING id",
+        )
+        .bind(owner)
+        .bind(p.lng)
+        .bind(p.lat)
+        .bind(days)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(ie)?;
+        match row {
+            Some(id) => Ok(id),
+            None => {
+                let exists: bool =
+                    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM stores WHERE owner_id = $1)")
+                        .bind(owner)
+                        .fetch_one(&self.pool)
+                        .await
+                        .map_err(ie)?;
+                if exists {
+                    Err(OnboardError::LocationCooldown(days))
+                } else {
+                    Err(OnboardError::Validation("store", "NOT_FOUND", None))
+                }
+            }
+        }
     }
 
     pub async fn submit(&self, owner: Uuid, i: &OnboardingInput) -> Result<Uuid, OnboardError> {

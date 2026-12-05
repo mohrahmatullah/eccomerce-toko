@@ -25,6 +25,10 @@ struct Seller {
 }
 
 fn rig(pool: &PgPool) -> Rig {
+    rig_with(pool, None)
+}
+
+fn rig_with(pool: &PgPool, s3: Option<integrations::s3::S3Config>) -> Rig {
     let config = Config {
         database_url: String::new(),
         redis_url: None,
@@ -38,7 +42,7 @@ fn rig(pool: &PgPool) -> Rig {
         auth: AuthSettings::insecure_for_tests(),
         notify: NotifySettings::default(),
     };
-    let state = api::state::Inner::new(config, pool.clone(), None);
+    let state = api::state::Inner::new_with_s3(config, pool.clone(), None, s3);
     Rig {
         router: api::app::router(state.clone()),
         state,
@@ -364,6 +368,7 @@ async fn m01_pembeli_dan_anonim_ditolak(pool: PgPool) {
     for (m, p) in [
         ("POST", "/seller/store/onboarding"),
         ("PUT", "/seller/store/radius"),
+        ("PUT", "/seller/store/location"),
         ("GET", "/seller/store/onboarding/draft"),
         ("POST", "/seller/heartbeat"),
     ] {
@@ -705,4 +710,206 @@ async fn admin_approve_reject_suspend_activate_dengan_audit_dan_outbox(pool: PgP
             .unwrap();
     let t: Vec<_> = outbox.iter().map(|a| a.0.as_str()).collect();
     assert_eq!(t, ["toko_disetujui", "toko_ditolak"]);
+}
+
+/// store-onboarding-kyc 4.3: admin ber-izin mendapat URL <= 60 detik dan akses tercatat; peran lain 403;
+/// dokumen/jenis tak dikenal 404; tanpa storage 503.
+#[sqlx::test(migrations = "../../migrations")]
+async fn admin_dokumen_kyc_signed_url_dengan_audit(pool: PgPool) {
+    let s3 = integrations::s3::S3Config {
+        endpoint: "http://127.0.0.1:9".into(),
+        region: "us-east-1".into(),
+        bucket: "uji".into(),
+        access_key: "ak".into(),
+        secret_key: "sk".into(),
+    };
+    let r = rig_with(&pool, Some(s3));
+    let (_s, id) = registered(&r, &pool, NIK).await;
+    let ops = admin(&r, &pool, "OPS_ADMIN").await;
+    let viewer = admin(&r, &pool, "SUPPORT_VIEWER").await;
+    let path = format!("/admin/stores/{id}/documents/KTP/url");
+
+    let (st, v) = send(&r, admin_req("GET", &path, &viewer, None)).await;
+    assert_eq!((st, code(&v)), (StatusCode::FORBIDDEN, "FORBIDDEN_ROLE"));
+    let logs = || async {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM admin_audit_logs WHERE action = 'STORE_KYC_VIEW'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap()
+    };
+    assert_eq!(logs().await, 0, "ditolak = tidak ada jejak akses");
+
+    let (st, v) = send(&r, admin_req("GET", &path, &ops, None)).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert!(v["data"]["url"].as_str().unwrap().starts_with("http"));
+    assert!(v["data"]["expires_in"].as_i64().unwrap() <= 60);
+    assert_eq!(logs().await, 1);
+
+    let bad = format!("/admin/stores/{id}/documents/LAIN/url");
+    assert_eq!(
+        send(&r, admin_req("GET", &bad, &ops, None)).await.0,
+        StatusCode::NOT_FOUND
+    );
+
+    let no_s3 = rig(&pool);
+    let ops2 = admin(&no_s3, &pool, "OPS_ADMIN").await;
+    let (st, v) = send(&no_s3, admin_req("GET", &path, &ops2, None)).await;
+    assert_eq!(
+        (st, code(&v)),
+        (StatusCode::SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE")
+    );
+}
+
+/// store-onboarding-kyc C07/N07/C10: ajukan lokasi, cooldown, setujui/tolak oleh admin.
+#[sqlx::test(migrations = "../../migrations")]
+async fn lokasi_diajukan_cooldown_disetujui_atau_ditolak(pool: PgPool) {
+    let r = rig(&pool);
+    let (s, id) = registered(&r, &pool, NIK).await;
+    let ops = admin(&r, &pool, "OPS_ADMIN").await;
+    let viewer = admin(&r, &pool, "SUPPORT_VIEWER").await;
+    let pending = || async {
+        sqlx::query_scalar::<_, bool>(
+            "SELECT pending_location IS NOT NULL FROM stores WHERE id = $1",
+        )
+        .bind(id)
+        .fetch_one(&pool)
+        .await
+        .unwrap()
+    };
+    let lng_of = |col: &'static str| {
+        let pool = pool.clone();
+        async move {
+            let sql = match col {
+                "location" => "SELECT ST_X(location::geometry) FROM stores WHERE id = $1",
+                _ => "SELECT ST_X(pending_location::geometry) FROM stores WHERE id = $1",
+            };
+            sqlx::query_scalar::<_, f64>(sql)
+                .bind(id)
+                .fetch_one(&pool)
+                .await
+                .unwrap()
+        }
+    };
+    let old_lng = lng_of("location").await;
+
+    // C07: pending terisi, lokasi lama tetap.
+    let new = json!({"lat": -6.19, "lng": 106.84});
+    let (st, v) = call(
+        &r,
+        "PUT",
+        "/seller/store/location",
+        &s.token,
+        Some(new.clone()),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert!(pending().await);
+    assert_eq!(lng_of("location").await, old_lng);
+
+    // N07: pengajuan kedua dalam 30 hari ditolak, pending tidak berubah.
+    let (st, v) = call(
+        &r,
+        "PUT",
+        "/seller/store/location",
+        &s.token,
+        Some(json!({"lat": -6.2, "lng": 106.85})),
+    )
+    .await;
+    assert_eq!(
+        (st, code(&v)),
+        (StatusCode::CONFLICT, "LOCATION_CHANGE_COOLDOWN")
+    );
+    assert_eq!(
+        msg(&v),
+        "Lokasi toko hanya dapat diubah sekali dalam 30 hari."
+    );
+    assert!((lng_of("pending_location").await - 106.84).abs() < 1e-6);
+
+    // Admin tanpa izin 403 (pembeli ditolak di m01).
+    let path = |a: &str| format!("/admin/stores/{id}/location/{a}");
+    let (st, _) = send(
+        &r,
+        admin_req("POST", &path("approve"), &viewer, Some(json!({}))),
+    )
+    .await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+    assert!(pending().await);
+
+    // Tolak butuh alasan; setelah ditolak jatah cooldown dikembalikan.
+    let (st, _) = send(
+        &r,
+        admin_req("POST", &path("reject"), &ops, Some(json!({}))),
+    )
+    .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    let (st, _) = send(
+        &r,
+        admin_req(
+            "POST",
+            &path("reject"),
+            &ops,
+            Some(json!({"reason": "Titik tidak sesuai"})),
+        ),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(!pending().await);
+    // Tanpa pending, keputusan lagi = transisi tidak sah.
+    let (st, v) = send(
+        &r,
+        admin_req("POST", &path("approve"), &ops, Some(json!({}))),
+    )
+    .await;
+    assert_eq!(
+        (st, code(&v)),
+        (StatusCode::CONFLICT, "INVALID_STATE_TRANSITION")
+    );
+
+    // Ajukan ulang (jatah kembali), lalu C10: setujui menyalin ke location.
+    let (st, _) = call(
+        &r,
+        "PUT",
+        "/seller/store/location",
+        &s.token,
+        Some(json!({"lat": -6.19, "lng": 106.84})),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK);
+    let (st, v) = send(
+        &r,
+        admin_req("POST", &path("approve"), &ops, Some(json!({}))),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert!(!pending().await);
+    assert!((lng_of("location").await - 106.84).abs() < 1e-6);
+    let changed: bool =
+        sqlx::query_scalar("SELECT location_changed_at IS NOT NULL FROM stores WHERE id = $1")
+            .bind(id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert!(changed);
+    let audits: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM admin_audit_logs WHERE action IN ('STORE_LOCATION_APPROVE','STORE_LOCATION_REJECT')",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(audits, 2);
+    // Setelah disetujui, cooldown 30 hari berlaku lagi.
+    let (st, v) = call(
+        &r,
+        "PUT",
+        "/seller/store/location",
+        &s.token,
+        Some(json!({"lat": -6.2, "lng": 106.85})),
+    )
+    .await;
+    assert_eq!(
+        (st, code(&v)),
+        (StatusCode::CONFLICT, "LOCATION_CHANGE_COOLDOWN")
+    );
 }

@@ -142,8 +142,24 @@ pub fn router(state: AppState) -> Router {
             "/seller/store/delivery-fee",
             put(routes::seller_store::put_fee),
         )
+        .route(
+            "/seller/store/location",
+            put(routes::seller_store::put_location),
+        )
         .route("/seller/heartbeat", post(routes::seller_store::heartbeat))
         .route("/admin/stores/{id}", get(routes::admin_stores::detail))
+        .route(
+            "/admin/stores/{id}/documents/{doc_type}/url",
+            get(routes::admin_stores::document_url),
+        )
+        .route(
+            "/admin/stores/{id}/location/approve",
+            post(routes::admin_stores::approve_location),
+        )
+        .route(
+            "/admin/stores/{id}/location/reject",
+            post(routes::admin_stores::reject_location),
+        )
         .route(
             "/admin/stores/{id}/approve",
             post(routes::admin_stores::approve),

@@ -430,6 +430,161 @@
         ]
       }
     },
+    "/api/v1/admin/stores/{id}/documents/{doc_type}/url": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "operationId": "document_url",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID toko",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "doc_type",
+            "in": "path",
+            "description": "KTP, SELFIE_KTP, atau STORE_FRONT",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "URL baca berumur <= 60 detik; akses tercatat di audit"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/stores/{id}/location/approve": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "operationId": "approve_location",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID toko",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Lokasi berganti"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/stores/{id}/location/reject": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "operationId": "reject_location",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID toko",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Permintaan ditolak"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/stores/{id}/reject": {
       "post": {
         "tags": [
@@ -2603,6 +2758,54 @@
         ]
       }
     },
+    "/api/v1/seller/store/location": {
+      "put": {
+        "tags": [
+          "store"
+        ],
+        "operationId": "put_location",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Menunggu persetujuan; lokasi lama tetap dipakai discovery"
+          },
+          "409": {
+            "description": "LOCATION_CHANGE_COOLDOWN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OUT_OF_SERVICE_AREA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/seller/store/onboarding": {
       "post": {
         "tags": [
@@ -4353,6 +4556,24 @@
             "items": {
               "$ref": "#/components/schemas/HourItem"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "LocationBody": {
+        "type": "object",
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "properties": {
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lng": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
