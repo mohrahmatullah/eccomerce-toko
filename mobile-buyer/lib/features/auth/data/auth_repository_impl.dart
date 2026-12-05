@@ -8,9 +8,8 @@ import '../../../core/storage/secure_storage.dart';
 import '../domain/auth_models.dart';
 import '../domain/auth_repository.dart';
 
-const _accessKey = 'ddk_access_token';
-const _refreshKey = 'ddk_refresh_token';
-const _userKey = 'ddk_user';
+/// Opsi untuk permintaan terautentikasi: `AuthInterceptor` memasang Bearer dan merotasi token.
+final _authed = Options(extra: {'auth': true});
 
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(this._dio, this._store);
@@ -21,15 +20,13 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Response<Map<String, dynamic>>> _post(
     String path,
     Map<String, Object?> body, {
-    String? bearer,
+    Options? options,
   }) async {
     try {
       return await _dio.post<Map<String, dynamic>>(
         '/auth/buyer$path',
         data: body,
-        options: bearer == null
-            ? null
-            : Options(headers: {'Authorization': 'Bearer $bearer'}),
+        options: options,
       );
     } on DioException catch (e) {
       throw mapDioError(e);
@@ -41,23 +38,23 @@ class AuthRepositoryImpl implements AuthRepository {
 
   Future<AuthSession> _saveSession(Map<String, dynamic> data) async {
     final session = AuthSession.fromJson(data);
-    await _store.write(_accessKey, session.accessToken);
-    await _store.write(_refreshKey, session.refreshToken);
-    await _store.write(_userKey, jsonEncode(session.user.toJson()));
+    await _store.write(accessTokenKey, session.accessToken);
+    await _store.write(refreshTokenKey, session.refreshToken);
+    await _store.write(userKey, jsonEncode(session.user.toJson()));
     return session;
   }
 
   Future<void> _clear() async {
-    for (final k in [_accessKey, _refreshKey, _userKey]) {
+    for (final k in [accessTokenKey, refreshTokenKey, userKey]) {
       await _store.delete(k);
     }
   }
 
   @override
   Future<AuthSession?> restore() async {
-    final access = await _store.read(_accessKey);
-    final refresh = await _store.read(_refreshKey);
-    final user = await _store.read(_userKey);
+    final access = await _store.read(accessTokenKey);
+    final refresh = await _store.read(refreshTokenKey);
+    final user = await _store.read(userKey);
     if (access == null || refresh == null || user == null) return null;
     return AuthSession(
       accessToken: access,
@@ -126,9 +123,9 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> logout() async {
-    final access = await _store.read(_accessKey);
+    final access = await _store.read(accessTokenKey);
     try {
-      if (access != null) await _post('/logout', const {}, bearer: access);
+      if (access != null) await _post('/logout', const {}, options: _authed);
     } on ApiException {
       // Sesi lokal tetap dihapus; server mencabut refresh token saat kedaluwarsa.
     } finally {

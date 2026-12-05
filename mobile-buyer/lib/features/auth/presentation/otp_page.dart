@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/auth_repository.dart';
+import '../../../core/network/connectivity.dart';
 import 'auth_providers.dart';
 import 'widgets/auth_widgets.dart';
 
@@ -111,7 +112,7 @@ class _RegisterOtpPageState extends ConsumerState<RegisterOtpPage> {
         Semantics(
           identifier: 'auth_resend_button',
           child: TextButton(
-            onPressed: _cooldown > 0 ? null : _resend,
+            onPressed: _cooldown > 0 || isOffline(ref) ? null : _resend,
             child: Text(
               _cooldown > 0
                   ? 'Kirim ulang kode ($_cooldown dtk)'

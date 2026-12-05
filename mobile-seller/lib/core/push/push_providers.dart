@@ -19,9 +19,15 @@ final fcmServiceProvider = Provider<FcmService>(
 
 /// Jalankan push selama status signedIn; hentikan saat signedOut. Ditonton sekali di `App`.
 final pushLifecycleProvider = Provider<void>((ref) {
-  final svc = ref.watch(fcmServiceProvider);
+  // Dibuat malas: layanan (dan Dio/API_BASE_URL) baru dibaca setelah signedIn.
+  FcmService? svc;
   ref.listen(authControllerProvider.select((s) => s.status), (_, s) {
-    s == AuthStatus.signedIn ? svc.start() : svc.stop();
+    if (s == AuthStatus.signedIn) {
+      svc ??= ref.read(fcmServiceProvider);
+      svc!.start();
+    } else {
+      svc?.stop();
+    }
   }, fireImmediately: true);
-  ref.onDispose(svc.stop);
+  ref.onDispose(() => svc?.stop());
 });
