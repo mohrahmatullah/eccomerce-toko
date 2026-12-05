@@ -6,8 +6,8 @@ Rujukan: FRD BUY-GPS-01..03, SEC-10..15, `openspec/changes/gps-integrity/`. Kode
 
 | Lapis | Apa | Di mana | Tes |
 |---|---|---|---|
-| Klien: gate | izin presisi, layanan lokasi, penyedia ada, akurasi | `mobile-*/lib/core/location/gps_gate.dart` | `gps_gate_test.dart` |
-| Klien: mock | `Location.isMock` / `isFromMockProvider` lewat kanal `com.daridanke/mock_location`; `FORCE_MOCK_FLAG` hanya `dev` | `mock_detector.dart` | `mock_detector_test.dart` |
+| Klien: gate | izin presisi, layanan lokasi, penyedia ada, akurasi; `GpsGateHost` membungkus seluruh APK Pembeli (cek saat buka, `resume`, dan perubahan layanan; `PopScope` mencegah tombol kembali) | `lib/core/location/gps_gate.dart`, `gps_gate_host.dart`, `location_service.dart` (geolocator) | `gps_gate_test.dart`, `gps_gate_screens_test.dart` |
+| Klien: mock | `Location.isMock` / `isFromMockProvider` lewat `MockLocationChannel.kt` (kanal `com.daridanke/mock_location`: `isMock`, `hasProvider`, `signals`); `FORCE_MOCK_FLAG` hanya untuk uji | `mock_detector.dart`, `android/.../MockLocationChannel.kt` | `mock_detector_test.dart` |
 | Klien: sinyal | emulator/root/hook sebagai `client_signals`, informatif | `MockDetector.clientSignals` | idem |
 | Server: validasi | `lat`/`lng`/`accuracy_m` dalam rentang, `captured_at` maksimal 120 dtk lalu dan 30 dtk depan | `domain/src/geo.rs` | `tests/gps_validate.rs` |
 | Server: heuristik | `accuracy_m=0` -> `ACCURACY_ANOMALY`; kecepatan >200 km/jam dan >500 m -> `IMPOSSIBLE_SPEED`; akurasi >100 m -> `CHALLENGE` | `domain/src/gps_risk.rs` | `tests/gps_risk.rs` |
@@ -15,6 +15,8 @@ Rujukan: FRD BUY-GPS-01..03, SEC-10..15, `openspec/changes/gps-integrity/`. Kode
 | Server: kebijakan | `mock_gps_policy` BLOCK/WARN; 3 `MOCK_FLAG`/24 jam menerbitkan `gps.mock_threshold_reached` | `services/src/gps.rs` | `tests/gps_api.rs` (E04) |
 
 Skor [DERIVED]: `MOCK_FLAG`, `ACCURACY_ANOMALY`, `IMPOSSIBLE_SPEED` = 100; akurasi rendah = 40. Ambang dari `system_settings`: `gps_risk_challenge_min=30`, `gps_risk_block_min=70` (migrasi `0018`).
+
+Penjual: gate yang sama dipasang per titik kritis (bukan seluruh aplikasi, agar penjual tetap bisa masuk tanpa GPS); layar debug `seller_gps_probe` (hanya `kDebugMode`) memanggil `/_test/gps-guarded`. `IntegrityInterceptor` memasang `X-Integrity-Token` pada permintaan bertanda `extra['integrity']`; debug memakai `STUB-OK`, rilis belum punya penyedia (Play Integrity dihubungkan di 8.2).
 
 ## 2. API
 

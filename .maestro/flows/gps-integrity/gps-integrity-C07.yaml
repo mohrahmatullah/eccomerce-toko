@@ -1,0 +1,36 @@
+# gps-integrity-C07: probe GPS penjual (build dev) -> "Lokasi terverifikasi"; emulator terdeteksi sebagai sinyal informatif.
+# Lokasi emulator diset dengan `adb emu geo fix 106.8166 -6.2001` (bukan `setLocation` Maestro: itu memakai provider tiruan
+# sehingga fix ditandai mock dan gate memblokir).
+# Butuh backend E2E (ENABLE_TEST_ROUTES=true, mode integritas STUB): `bash e2e/support/start-api.sh &`.
+appId: com.daridanke.seller
+tags:
+  - gps-integrity
+  - common
+env:
+  ROLE: seller
+---
+- runScript: ../../scripts/seed-account.js
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- assertVisible:
+    id: seller_home
+- tapOn:
+    id: seller_gps_probe_open_button
+- tapOn:
+    id: seller_gps_probe_run_button
+- extendedWaitUntil:
+    visible: "Lokasi terverifikasi"
+    timeout: 30000

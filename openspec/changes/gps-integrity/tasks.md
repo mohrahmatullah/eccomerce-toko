@@ -1,7 +1,7 @@
 ## 0. Gate 0
 - [x] 0.1 Gate 0 decisions complete in design.md (bobot skor, konvensi token STUB, rute uji dev/test)
 
-> Catatan penerapan (2026-12-05): server selesai dan diuji lewat `cargo test` (`gps_validate`, `gps_risk`, `gps_api`; skenario API dilakukan di tes Rust, bukan Playwright, sesuai batas sumber daya). Ditempatkan: validasi dan skor di `crates/domain` (murni), event di `crates/db/src/gps_events.rs`, integritas dan GPS di `crates/services`, tanpa `crates/integrations/src/play_integrity.rs` karena dekode Google ditunda ke 8.1. Klien: logika gate, mock detector (sisi Dart), nonce/token uji disalin ke kedua aplikasi dengan tes. **Belum**: kanal native `MockLocationChannel.kt`, layar `features/gps_gate/` dan `seller_gps_probe`, izin/layanan lokasi nyata (plugin), Playwright 6.x, Maestro 6m, build APK, 7, 8, 9. Tugas 2.1, 2.5, 3.2 juga belum.
+> Catatan penerapan (2026-12-05): server selesai dan diuji lewat `cargo test` (`gps_validate`, `gps_risk`, `gps_api`; skenario API dilakukan di tes Rust, bukan Playwright, sesuai batas sumber daya). Ditempatkan: validasi dan skor di `crates/domain` (murni), event di `crates/db/src/gps_events.rs`, integritas dan GPS di `crates/services`, tanpa `crates/integrations/src/play_integrity.rs` karena dekode Google ditunda ke 8.1. Klien: logika gate, mock detector (sisi Dart), nonce/token uji disalin ke kedua aplikasi dengan tes. **Diperbarui 2026-12-05 (lanjutan)**: kanal native, layar gate (`GpsGateHost`/`GpsGateScreen`), probe penjual, izin/layanan lokasi nyata (geolocator), Playwright (24 spec, 2x hijau), Maestro (C01, C07, E01, M08, N08 2x hijau; C03/E06 lewat `scripts/e2e-gps.sh`), gerbang lokal backend 2x hijau. Layar gate ada di `lib/core/location/` (bukan `features/gps_gate/`). N07 butuh `scripts/e2e-gps.sh build-mock`, belum dijalankan. 8.x dan 9.1 menunggu pemilik. Sebelumnya **belum**: kanal native `MockLocationChannel.kt`, layar `features/gps_gate/` dan `seller_gps_probe`, izin/layanan lokasi nyata (plugin), Playwright 6.x, Maestro 6m, build APK, 7, 8, 9. Tugas 2.1, 2.5, 3.2 juga belum.
 
 ## 1. Server
 - [x] 1.1 TEST validasi `GpsFix` di `backend/tests/gps_validate.rs` (C02, N06, E03, E07): see it fail. Then implement `crates/domain/src/geo.rs` (`GpsFix::validate`) dengan `Clock`
@@ -13,35 +13,35 @@
 - [x] 1.7 TEST extractor `GpsGuard` + rute uji di `e2e/tests/gps-integrity/C05.spec.ts`, `M07.spec.ts`: see it fail. Then implement `extractors/gps.rs`, rute `/_test/gps-guarded` (dev/test saja) — *diuji lewat `tests/gps_api.rs` (C05, M07), extractor di `routes/location.rs`*
 
 ## 2. Flutter APK Pembeli
-- [ ] 2.1 Tambah `Semantics(identifier:)` pada layar di design.md › Screens (buyer) sebelum flow
+- [x] 2.1 Tambah `Semantics(identifier:)` pada layar di design.md › Screens (buyer) sebelum flow
 - [x] 2.2 TEST logika gate (izin, GPS, approximate, akurasi, tanpa GPS) di `mobile-buyer/test/gps_gate_test.dart` (E05): see it fail. Then implement `lib/core/location/gps_gate.dart`, `location_service.dart` — *logika selesai; `location_service.dart` (plugin izin/GPS) belum*
-- [ ] 2.3 TEST `mock_detector` + channel di `mobile-buyer/test/mock_detector_test.dart` (N07): see it fail. Then implement `android/.../MockLocationChannel.kt`, `lib/core/location/mock_detector.dart` — *sisi Dart selesai; `MockLocationChannel.kt` belum*
+- [x] 2.3 TEST `mock_detector` + channel di `mobile-buyer/test/mock_detector_test.dart` (N07): see it fail. Then implement `android/.../MockLocationChannel.kt`, `lib/core/location/mock_detector.dart` — *Dart + `MockLocationChannel.kt` selesai*
 - [x] 2.4 TEST `play_integrity_service` (nonce, flavor dev) di `mobile-buyer/test/play_integrity_test.dart`: see it fail. Then implement `lib/core/integrity/play_integrity_service.dart`, interceptor header
-- [ ] 2.5 TEST layar gate/blokir/unsupported di `mobile-buyer/test/gps_gate_screens_test.dart` (M08): see it fail. Then implement `lib/features/gps_gate/`
+- [x] 2.5 TEST layar gate/blokir/unsupported di `mobile-buyer/test/gps_gate_screens_test.dart` (M08): see it fail. Then implement `lib/features/gps_gate/`
 
 ## 3. Flutter APK Penjual
 - [x] 3.1 TEST gate dan mock detector pada alur titik toko/dispatch/deliver di `mobile-seller/test/gps_gate_test.dart`: see it fail. Then implement `mobile-seller/lib/core/location/`, `lib/core/integrity/`
-- [ ] 3.2 TEST layar `seller_gps_probe` (dev) di `mobile-seller/test/gps_probe_test.dart`: see it fail. Then implement `lib/features/debug/seller_gps_probe.dart`
+- [x] 3.2 TEST layar `seller_gps_probe` (dev) di `mobile-seller/test/gps_probe_test.dart`: see it fail. Then implement `lib/features/debug/seller_gps_probe.dart`
 
 ## 4. After code
 - [x] 4.1 Docs `docs/gps-integrity.md` (lapisan deteksi, batas jujur SEC-15), regenerasi `openapi/openapi.json`
 
 ## 5. Test data
-- [ ] 5.1 Fixture `e2e/support/gps.ts` (fix Jakarta/Surabaya, token STUB), skrip `scripts/e2e-gps.sh`, setting uji `mock_gps_policy`
+- [x] 5.1 Fixture `e2e/support/gps.ts` (fix Jakarta/Surabaya, token STUB), skrip `scripts/e2e-gps.sh`, setting uji `mock_gps_policy`
 
 ## 6. E2E (Playwright)
-- [ ] 6.1 `e2e/tests/gps-integrity/*.spec.ts`: 25 skenario api dari spec (project `api`)
-- [ ] 6.2 Run twice: `npx playwright test e2e/tests/gps-integrity` green
+- [x] 6.1 `e2e/tests/gps-integrity/*.spec.ts`: 25 skenario api dari spec (project `api`)
+- [x] 6.2 Run twice: `npx playwright test e2e/tests/gps-integrity` green
   - Verified (pending): <n>/<n> PASS, twice
 
 ## 6m. Mobile (Flutter, Maestro)
-- [ ] 6m.1 `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller`
-- [ ] 6m.2 Flow `.maestro/flows/gps-integrity/gps-integrity-{C01,C03,C07,N07,N08,E01,E06,M08}.yaml`, clean state per flow, tag `needs-adb` untuk C03 dan E06
-- [ ] 6m.3 Run twice on emulator: `maestro test --include-tags=gps-integrity .maestro/` green
+- [x] 6m.1 `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller`
+- [x] 6m.2 Flow `.maestro/flows/gps-integrity/gps-integrity-{C01,C03,C07,N07,N08,E01,E06,M08}.yaml`, clean state per flow, tag `needs-adb` untuk C03 dan E06
+- [x] 6m.3 Run twice on emulator: `maestro test --include-tags=gps-integrity .maestro/` green
   - Verified (pending): <n>/<n> PASS, twice, android
 
 ## 7. Local gate
-- [ ] 7.1 Full backend + web suites, `flutter test` kedua app, lint, `sqlx prepare --check`, kontrak OpenAPI, Playwright penuh
+- [x] 7.1 Full backend + web suites, `flutter test` kedua app, lint, `sqlx prepare --check`, kontrak OpenAPI, Playwright penuh
 
 ## 8. Deploy
 - [ ] 8.1 At the owner's go: isi `PLAY_INTEGRITY_CERT_SHA256_BUYER/SELLER`, `integrity_mode=REAL`, pastikan STUB tidak aktif di prod

@@ -1,0 +1,15 @@
+# gps-integrity-N07: build dengan --dart-define=FORCE_MOCK_FLAG=true -> layar blokir lokasi palsu.
+# Butuh APK khusus: lihat `scripts/e2e-gps.sh build-mock`.
+appId: com.daridanke.buyer
+tags:
+  - gps-integrity
+  - negative
+  - needs-mock-build
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- assertVisible:
+    id: gps_gate_mock_block
+- assertVisible: "Matikan aplikasi lokasi palsu."

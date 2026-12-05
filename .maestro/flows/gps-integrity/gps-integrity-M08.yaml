@@ -1,0 +1,15 @@
+# gps-integrity-M08: tombol kembali tidak menutup gate.
+appId: com.daridanke.buyer
+tags:
+  - gps-integrity
+  - mischief
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: deny
+- assertVisible:
+    id: gps_gate_root
+- pressKey: back
+- assertVisible:
+    id: gps_gate_root

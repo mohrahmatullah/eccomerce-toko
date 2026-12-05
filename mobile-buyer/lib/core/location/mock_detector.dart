@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 /// dibaca `MockLocationChannel.kt`. Server tetap menilai ulang (flag klien bukan satu-satunya dasar, SEC-15).
 class MockDetector {
   MockDetector({MethodChannel? channel, bool? forceMock})
-      : _channel = channel ?? const MethodChannel(channelName),
-        _forceMock = forceMock ?? forceMockFlag;
+    : _channel = channel ?? const MethodChannel(channelName),
+      _forceMock = forceMock ?? forceMockFlag;
 
   static const channelName = 'com.daridanke/mock_location';
 
@@ -24,6 +24,17 @@ class MockDetector {
       return false;
     } on PlatformException {
       return false;
+    }
+  }
+
+  /// Perangkat punya penyedia lokasi? Kanal tidak ada -> true (jangan mengunci pengguna tanpa bukti).
+  Future<bool> hasProvider() async {
+    try {
+      return await _channel.invokeMethod<bool>('hasProvider') ?? true;
+    } on MissingPluginException {
+      return true;
+    } on PlatformException {
+      return true;
     }
   }
 

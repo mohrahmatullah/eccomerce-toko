@@ -6,7 +6,8 @@ import 'package:crypto/crypto.dart';
 String integrityNonce(String userId, String requestHash, int timestampMs) =>
     sha256.convert(utf8.encode('$userId$requestHash$timestampMs')).toString();
 
-String requestHashOf(String body) => sha256.convert(utf8.encode(body)).toString();
+String requestHashOf(String body) =>
+    sha256.convert(utf8.encode(body)).toString();
 
 /// Penyedia token. `dev` memakai token uji tetap; `prod` memakai Play Integrity (standard request, terhubung saat deploy).
 abstract class IntegrityTokenProvider {

@@ -4,7 +4,7 @@ const API_URL = process.env.E2E_API_URL ?? 'http://127.0.0.1:8080';
 
 // Tes yang mengubah setting global (maintenance, versi minimum) atau mematikan Redis berjalan SERIAL
 // setelah project `api`, agar tidak mengganggu tes paralel lain.
-const GLOBAL_STATE_SPECS = /^(?!.*media-upload-pipeline).*(C09|E05|E07)\.spec\.ts$/;
+const GLOBAL_STATE_SPECS = /^(?!.*media-upload-pipeline).*(C08|C09|E05|E07|E08)\.spec\.ts$/;
 // Tes halaman web (SvelteKit) memakai peramban; sisanya tes API murni.
 const WEB_SPECS = /auth-rbac-isolation\/(C04|C05|M07|N11)\.spec\.ts$/;
 const WEB_PORT = process.env.E2E_WEB_PORT ?? '4173';

@@ -50,10 +50,7 @@ class LocationSnapshot {
 }
 
 /// Urutan prioritas: tanpa penyedia, mock, layanan mati, izin, akurasi. Dipanggil saat buka dan setiap `resume`.
-GpsGateState evaluateGate(
-  LocationSnapshot s, {
-  bool blockMock = true,
-}) {
+GpsGateState evaluateGate(LocationSnapshot s, {bool blockMock = true}) {
   if (!s.hasProvider) return GpsGateState.unsupported;
   if (s.isMock && blockMock) return GpsGateState.mockBlocked;
   if (!s.serviceEnabled) return GpsGateState.serviceOff;
@@ -84,15 +81,16 @@ abstract final class GpsGateTexts {
   static const verified = 'Lokasi terverifikasi';
 
   static String forState(GpsGateState s) => switch (s) {
-        GpsGateState.open => '',
-        GpsGateState.unsupported => unsupported,
-        GpsGateState.mockBlocked => mockBlock,
-        GpsGateState.serviceOff => 'Nyalakan layanan lokasi (GPS) untuk melanjutkan.',
-        GpsGateState.permissionDenied => 'Izinkan akses lokasi untuk melanjutkan.',
-        GpsGateState.permissionDeniedForever =>
-          'Izin lokasi ditolak permanen. Buka pengaturan untuk mengizinkan.',
-        GpsGateState.approximateOnly =>
-          'Aplikasi memerlukan lokasi presisi, bukan perkiraan.',
-        GpsGateState.accuracyLow => accuracyWarning,
-      };
+    GpsGateState.open => '',
+    GpsGateState.unsupported => unsupported,
+    GpsGateState.mockBlocked => mockBlock,
+    GpsGateState.serviceOff =>
+      'Nyalakan layanan lokasi (GPS) untuk melanjutkan.',
+    GpsGateState.permissionDenied => 'Izinkan akses lokasi untuk melanjutkan.',
+    GpsGateState.permissionDeniedForever =>
+      'Izin lokasi ditolak permanen. Buka pengaturan untuk mengizinkan.',
+    GpsGateState.approximateOnly =>
+      'Aplikasi memerlukan lokasi presisi, bukan perkiraan.',
+    GpsGateState.accuracyLow => accuracyWarning,
+  };
 }

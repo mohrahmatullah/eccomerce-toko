@@ -1,0 +1,18 @@
+# gps-integrity-E06: GPS dimatikan saat aplikasi berjalan -> gate muncul segera.
+# Dijalankan oleh `scripts/e2e-gps.sh toggle-off` yang mematikan GPS setelah aplikasi terbuka.
+appId: com.daridanke.buyer
+tags:
+  - gps-integrity
+  - edge
+  - needs-adb
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- assertVisible:
+    id: auth_go_register_button
+- extendedWaitUntil:
+    visible:
+      id: gps_gate_root
+    timeout: 90000

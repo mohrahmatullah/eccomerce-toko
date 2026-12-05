@@ -15,7 +15,10 @@ void main() {
   });
 
   test('membaca isMock dari kanal native', () async {
-    messenger.setMockMethodCallHandler(ch, (call) async => call.method == 'isMock');
+    messenger.setMockMethodCallHandler(
+      ch,
+      (call) async => call.method == 'isMock',
+    );
     expect(await MockDetector(forceMock: false).isMock(), isTrue);
   });
 

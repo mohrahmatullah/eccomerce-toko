@@ -13,9 +13,9 @@ void main() {
   });
 
   test('Inter dibundel dengan bobot 400, 500, 600, 700', () async {
-    final manifest =
-        jsonDecode(await rootBundle.loadString('FontManifest.json'))
-            as List<dynamic>;
+    final manifest = jsonDecode(
+      await rootBundle.loadString('FontManifest.json'),
+    ) as List<dynamic>;
     final inter = manifest.cast<Map<String, dynamic>>().firstWhere(
       (f) => f['family'] == 'Inter',
     );

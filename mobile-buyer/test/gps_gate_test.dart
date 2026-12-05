@@ -40,12 +40,15 @@ void main() {
     );
   });
 
-  test('E05: tanpa penyedia lokasi -> unsupported, mengalahkan status lain', () {
-    expect(
-      evaluateGate(snap(provider: false, service: false)),
-      GpsGateState.unsupported,
-    );
-  });
+  test(
+    'E05: tanpa penyedia lokasi -> unsupported, mengalahkan status lain',
+    () {
+      expect(
+        evaluateGate(snap(provider: false, service: false)),
+        GpsGateState.unsupported,
+      );
+    },
+  );
 
   test('N07: mock + BLOCK -> blokir; WARN -> lolos', () {
     expect(evaluateGate(snap(mock: true)), GpsGateState.mockBlocked);
@@ -61,10 +64,14 @@ void main() {
   test('teks id-ID', () {
     expect(GpsGateTexts.enableButton, 'Aktifkan Lokasi');
     expect(GpsGateTexts.settingsButton, 'Buka Pengaturan Aplikasi');
-    expect(GpsGateTexts.forState(GpsGateState.mockBlocked),
-        'Matikan aplikasi lokasi palsu.');
-    expect(GpsGateTexts.forState(GpsGateState.unsupported),
-        'Perangkat ini tidak mendukung lokasi.');
+    expect(
+      GpsGateTexts.forState(GpsGateState.mockBlocked),
+      'Matikan aplikasi lokasi palsu.',
+    );
+    expect(
+      GpsGateTexts.forState(GpsGateState.unsupported),
+      'Perangkat ini tidak mendukung lokasi.',
+    );
     for (final s in GpsGateState.values.where((s) => s != GpsGateState.open)) {
       expect(GpsGateTexts.forState(s), isNotEmpty);
     }

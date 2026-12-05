@@ -8,11 +8,12 @@ import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/otp_page.dart';
 import '../../features/auth/presentation/register_page.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../location/gps_gate_host.dart';
 
 const _publicRoutes = {'/login', '/register', '/register/otp', '/forgot'};
 
 /// Guard auth: tanpa sesi hanya rute publik; dengan sesi, rute publik mengarah ke beranda.
-/// Guard GPS gate ditambahkan oleh change gps-integrity.
+/// Gate GPS membungkus Navigator (`GpsGateHost`, change gps-integrity).
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(authControllerProvider, (_, _) => refresh.value++);
@@ -40,19 +41,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return (loc == '/splash' || _publicRoutes.contains(loc)) ? '/' : null;
     },
     routes: [
-      GoRoute(
-        path: '/splash',
-        builder: (_, _) =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
+      // Gate lokasi di dalam Router: BackButtonListener menahan tombol kembali Android (BUY-GPS-01, M08).
+      ShellRoute(
+        builder: (_, _, child) => GpsGateHost(child: child),
+        routes: [
+          GoRoute(
+            path: '/splash',
+            builder: (_, _) => const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            ),
+          ),
+          GoRoute(path: '/', builder: (_, _) => const HomePage()),
+          GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+          GoRoute(path: '/register', builder: (_, _) => const RegisterPage()),
+          GoRoute(
+            path: '/register/otp',
+            builder: (_, _) => const RegisterOtpPage(),
+          ),
+          GoRoute(path: '/forgot', builder: (_, _) => const ForgotPage()),
+        ],
       ),
-      GoRoute(path: '/', builder: (_, _) => const HomePage()),
-      GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
-      GoRoute(path: '/register', builder: (_, _) => const RegisterPage()),
-      GoRoute(
-        path: '/register/otp',
-        builder: (_, _) => const RegisterOtpPage(),
-      ),
-      GoRoute(path: '/forgot', builder: (_, _) => const ForgotPage()),
     ],
   );
   ref.onDispose(router.dispose);
