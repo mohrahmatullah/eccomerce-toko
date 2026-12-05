@@ -1,12 +1,12 @@
-> Catatan penerapan (2026-12-05): hanya sisi backend sebagian. Diuji lewat `cargo test` (`store_rules`, `store_onboarding_api`), tanpa Playwright (batas sumber daya). Logika ditempatkan di `crates/domain/src/store_rules.rs`, `crates/services/src/onboarding.rs`, `routes/seller_store.rs`, `routes/admin_stores.rs`; migrasi bernomor `0019` (0018 dipakai `gps-integrity`). **Belum**: 1.1 (tes skema khusus), 1.2, 2.1 (tes wizard terpisah), 3.2, 3.4, 3.5, 3.6 (badge), 4.2-4.4, seluruh web (5), Flutter (6), E2E (8, 9, 9m), deploy, DoD.
+> Catatan penerapan (2026-12-05): hanya sisi backend sebagian. Diuji lewat `cargo test` (`store_rules`, `store_onboarding_api`), tanpa Playwright (batas sumber daya). Logika ditempatkan di `crates/domain/src/store_rules.rs`, `crates/services/src/onboarding.rs`, `routes/seller_store.rs`, `routes/admin_stores.rs`; migrasi bernomor `0019` (0018 dipakai `gps-integrity`). **Belum**: 3.2, 3.4, 3.5, 3.6 (badge), 4.2-4.4, seluruh web (5), Flutter (6), E2E (8, 9, 9m), deploy, DoD.
 
 ## 0. Gate 0
-- [ ] 0.1 Gate 0 decisions complete di design.md; `[VERIFY]` kode provinsi KTP (frd-review A5) dan `seller_offline_after_min` (A10) ditutup
+- [x] 0.1 Gate 0 decisions complete di design.md; `[VERIFY]` kode provinsi KTP (frd-review A5) dan `seller_offline_after_min` (A10) ditutup — *bagian "Keputusan `[VERIFY]` yang ditutup" di design.md*
 ## 1. Data model dan migrasi
-- [ ] 1.1 TEST `backend/tests/store_schema.rs` (constraint, `ktp_hash` unik, draft): see it fail. Lalu implement `backend/migrations/0030_store_onboarding.sql`: green
-- [ ] 1.2 TEST seed setting baru di `backend/tests/settings_seed.rs`: fail. Lalu seed 3 setting derived
+- [x] 1.1 TEST `backend/tests/store_schema.rs` (constraint, `ktp_hash` unik, draft) — *migrasi 0019-0022 sudah ada sebelum tes; tes ditulis belakangan sehingga langsung hijau (tidak ada fase merah)*
+- [x] 1.2 TEST seed setting baru di `backend/tests/settings_seed.rs` (3 setting derived: cooldown 30, offline 120, auto-tutup 2) — *langsung hijau, seed sudah ada*
 ## 2. Backend onboarding
-- [ ] 2.1 TEST `backend/tests/onboarding_wizard.rs` (draft, resume, submit → PENDING_REVIEW): fail, implement `services/onboarding.rs`
+- [x] 2.1 TEST `backend/tests/onboarding_wizard.rs` (draft, resume, submit → PENDING_REVIEW) — *tingkat layanan; `services/onboarding.rs` sudah ada, tes langsung hijau*
 - [x] 2.2 TEST validasi KYC + NIK 16 digit + `ktp_hash` + enkripsi AES-GCM di `backend/tests/kyc.rs`: fail, implement `domain/validation.rs` + `services/kyc.rs` — *NIK, hash, enkripsi: `store_rules` + `store_onboarding_api` (tanpa `domain/validation.rs`/`services/kyc.rs` terpisah)*
 - [x] 2.3 TEST `service_areas` ST_Covers + `OUT_OF_SERVICE_AREA` di `backend/tests/service_area.rs`: fail, implement `db/geo_queries.rs` — *`store_onboarding_api` n04; query di `services/onboarding.rs`*
 - [x] 2.4 TEST mock GPS ditolak saat titik toko, implement pemakaian `GpsGuard` — *`run_check_hashed` di onboarding dan `SellerGpsGuard` di `PUT /seller/store/location`; diuji di `store_onboarding_api.rs` (403 `MOCK_LOCATION_DETECTED`)*
