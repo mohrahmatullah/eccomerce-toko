@@ -51,13 +51,7 @@ export const isTemplateRoleDenied = (role: string | null): boolean =>
 // ---- Notifikasi (notifications-worker 5.1) ----
 export type NotificationChannel = 'WHATSAPP' | 'FCM' | 'WEBPUSH' | 'SMS';
 export type NotificationStatus =
-	| 'QUEUED'
-	| 'SENDING'
-	| 'SENT'
-	| 'DELIVERED'
-	| 'READ'
-	| 'FAILED'
-	| 'CANCELLED';
+	'QUEUED' | 'SENDING' | 'SENT' | 'DELIVERED' | 'READ' | 'FAILED' | 'CANCELLED';
 
 export interface NotificationRow {
 	id: string;

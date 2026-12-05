@@ -24,4 +24,7 @@ INSERT INTO wa_templates (name, language, category, body_preview, variables) VAL
   '[{"name":"kode_pesanan","example":"DDK-20261202-7F3A"},{"name":"tautan","example":"https://app.daridanke.id/o/AbC123"}]'),
  ('keputusan_sengketa','id','UTILITY',
   'Sengketa pesanan {{1}} diputuskan: {{2}}. Lihat rincian di aplikasi.',
-  '[{"name":"kode_pesanan","example":"DDK-20261202-7F3A"},{"name":"keputusan","example":"refund penuh"}]');
+  '[{"name":"kode_pesanan","example":"DDK-20261202-7F3A"},{"name":"keputusan","example":"refund penuh"}]'),
+ ('status_pesanan_pembeli','id','UTILITY',
+  'Pesanan {{1}} {{2}}. Lihat rincian di aplikasi.',
+  '[{"name":"kode_pesanan","example":"DDK-20261202-7F3A"},{"name":"status_teks","example":"diterima penjual"}]');

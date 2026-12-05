@@ -114,7 +114,10 @@ describe('/admin/notifications', () => {
 	it('Muat lagi memakai cursor', async () => {
 		vi.mocked(api.listNotifications)
 			.mockResolvedValueOnce({ rows: [row()], nextCursor: 'c2' })
-			.mockResolvedValueOnce({ rows: [row({ id: 'n9', order_code: 'DDK-0009' })], nextCursor: null });
+			.mockResolvedValueOnce({
+				rows: [row({ id: 'n9', order_code: 'DDK-0009' })],
+				nextCursor: null
+			});
 		render(Page);
 		await fireEvent.click(await screen.findByRole('button', { name: 'Muat lagi' }));
 		expect(await screen.findByText('DDK-0009')).toBeTruthy();

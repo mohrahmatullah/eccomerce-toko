@@ -2,5 +2,8 @@
 
 pub mod geo_queries;
 pub mod idempotency;
+pub mod order_notify;
+pub mod orders;
+pub mod outbox;
 pub mod public;
 pub mod settings;

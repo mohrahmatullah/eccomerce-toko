@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { safeNext } from '#lib/deep-link.ts';
 	import { login } from '#lib/api/seller.ts';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
@@ -22,7 +24,13 @@
 		try {
 			const r = await login(phone, password, otpRequired ? otp : undefined);
 			if (r.kind === 'otp') otpRequired = true;
-			else await goto(resolve('/(seller)/seller/dashboard'));
+			else {
+				// `next` hanya diikuti bila path internal /seller/... (cegah open redirect).
+				const next = safeNext(page.url.searchParams.get('next'));
+				// eslint-disable-next-line svelte/no-navigation-without-resolve -- path sudah divalidasi safeNext (internal /seller/...)
+				if (next) await goto(next);
+				else await goto(resolve('/(seller)/seller/dashboard'));
+			}
 		} catch (err) {
 			error = messageOf(err);
 		} finally {

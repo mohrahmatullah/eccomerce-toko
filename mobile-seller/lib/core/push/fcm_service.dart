@@ -87,6 +87,8 @@ class FirebasePushGateway implements PushGateway {
   Future<String?> getToken() async {
     if (!await _ensureInit()) return null;
     try {
+      // Server mengirim ke token registrasi FCM (bukan FID), jadi API lama ini sengaja dipakai.
+      // ignore: deprecated_member_use
       return await FirebaseMessaging.instance.getToken();
     } catch (e) {
       debugPrint('Push: gagal mengambil token ($e)');
@@ -97,6 +99,7 @@ class FirebasePushGateway implements PushGateway {
   @override
   Stream<String> get onTokenRefresh async* {
     if (!await _ensureInit()) return;
+    // ignore: deprecated_member_use
     yield* FirebaseMessaging.instance.onTokenRefresh;
   }
 

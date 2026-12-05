@@ -28,12 +28,12 @@
 - [ ] 4.1 TEST webhook GET verify di `backend/tests/webhook_verify.rs`. Implement `routes/webhooks/whatsapp.rs`
 - [ ] 4.2 TEST webhook POST HMAC constant-time, idempoten, balasan cepat di `backend/tests/webhook_post.rs`. Implement
 - [ ] 4.3 TEST pesan masuk: bantuan, STOP, tanpa aksi bisnis di `backend/tests/webhook_inbound.rs`. Implement
-- [ ] 4.4 TEST `/o/{short_code}` redirect login, token diabaikan, pesanan lain 404 di `backend/tests/deep_link.rs`. Implement `web/src/routes/o/[short_code]/+page.server.ts`
+- [ ] 4.4 TEST `/o/{short_code}` redirect login, token diabaikan, pesanan lain 404 di `backend/tests/deep_link.rs`. Implement `web/src/routes/o/[short_code]/+page.server.ts` (sisi web selesai: `+page.ts` klien karena sesi penjual di localStorage, `lib/deep-link.ts`, tes `web/src/lib/deep-link.test.ts`; sisi backend `deep_link.rs` belum)
 
 ## 5. Admin
 - [ ] 5.1 TEST `/admin/notifications` filter, retry, peran di `backend/tests/admin_notifications.rs`. Implement `routes/admin/notifications.rs`
 - [ ] 5.2 TEST `/admin/wa-templates` validasi variabel, audit, uji kirim, peran di `backend/tests/admin_wa_templates.rs`. Implement
-- [ ] 5.3 TEST halaman web notifikasi dan template (vitest) di `web/src/routes/(admin)/admin/(app)/notifications/page.test.ts`. Implement halaman
+- [x] 5.3 TEST halaman web notifikasi dan template (vitest) di `web/src/routes/(admin)/admin/(app)/notifications/page.test.ts`. Implement halaman
 - [ ] 5.4 TEST matriks IDOR/RBAC endpoint notifikasi di `backend/tests/idor_matrix.rs` (bagian notifikasi). Implement guard
 
 ## 6. After code
