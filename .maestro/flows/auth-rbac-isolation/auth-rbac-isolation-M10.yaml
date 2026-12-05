@@ -9,6 +9,8 @@ env:
 - runScript: ../../scripts/seed-account.js
 - launchApp:
     clearState: true
+    permissions:
+      location: allow
 - runFlow:
     file: ../../subflows/login.yaml
     env:

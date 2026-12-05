@@ -1,0 +1,20 @@
+# gps-integrity-C03: GPS mati lalu menyala. Dijalankan oleh `scripts/e2e-gps.sh toggle-on` yang mematikan
+# GPS sebelum flow dan menyalakannya kembali setelah gate terlihat.
+appId: com.daridanke.buyer
+tags:
+  - gps-integrity
+  - common
+  - needs-adb
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- assertVisible:
+    id: gps_gate_root
+- extendedWaitUntil:
+    notVisible:
+      id: gps_gate_root
+    timeout: 90000
+- assertVisible:
+    id: auth_go_register_button

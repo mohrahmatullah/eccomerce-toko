@@ -52,7 +52,7 @@ catalog! {
     AUDIENCE_MISMATCH => (StatusCode::FORBIDDEN, "Token tidak berlaku untuk aplikasi ini."),
     ACCOUNT_SUSPENDED => (StatusCode::FORBIDDEN, "Akun Anda ditangguhkan."),
     ACCOUNT_BLACKLISTED => (StatusCode::FORBIDDEN, "Akun Anda diblokir."),
-    MOCK_LOCATION_DETECTED => (StatusCode::FORBIDDEN, "Lokasi palsu terdeteksi."),
+    MOCK_LOCATION_DETECTED => (StatusCode::FORBIDDEN, "Matikan aplikasi lokasi palsu."),
     INTEGRITY_FAILED => (StatusCode::FORBIDDEN, "Verifikasi perangkat gagal."),
     COD_BLOCKED => (StatusCode::FORBIDDEN, "Pembayaran di tempat tidak tersedia untuk akun Anda."),
     // [DERIVED] kode dan pesan auth-rbac-isolation (design.md Gate 0).

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import '../../features/auth/presentation/auth_providers.dart';
 import '../../features/auth/presentation/forgot_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/sessions_page.dart';
+import '../../features/debug/seller_gps_probe.dart';
 import '../../features/home/presentation/home_page.dart';
 
 const _publicRoutes = {'/login', '/forgot'};
@@ -37,6 +39,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             const Scaffold(body: Center(child: CircularProgressIndicator())),
       ),
       GoRoute(path: '/', builder: (_, _) => const HomePage()),
+      if (kDebugMode)
+        GoRoute(
+          path: '/debug/gps-probe',
+          builder: (_, _) => const SellerGpsProbe(),
+        ),
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       GoRoute(path: '/forgot', builder: (_, _) => const ForgotPage()),
       GoRoute(path: '/sessions', builder: (_, _) => const SessionsPage()),

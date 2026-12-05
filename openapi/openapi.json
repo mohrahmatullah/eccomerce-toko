@@ -1299,6 +1299,75 @@
         ]
       }
     },
+    "/api/v1/buyer/location/check": {
+      "post": {
+        "tags": [
+          "gps-integrity"
+        ],
+        "operationId": "check",
+        "parameters": [
+          {
+            "name": "X-Integrity-Token",
+            "in": "header",
+            "description": "Token Play Integrity (dev: token uji)",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationCheckBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "ok true, atau ok false dengan reason ACCURACY_LOW / ok true MOCK_WARN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationCheckResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: Data lokasi tidak valid. (STALE_FIX, FUTURE_FIX, OUT_OF_RANGE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "MOCK_LOCATION_DETECTED, INTEGRITY_FAILED, AUDIENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/buyer/media/presign": {
       "post": {
         "tags": [
@@ -3572,6 +3641,64 @@
           },
           "provider": {
             "type": "string"
+          }
+        }
+      },
+      "LocationCheckBody": {
+        "type": "object",
+        "required": [
+          "lat",
+          "lng",
+          "accuracy_m",
+          "captured_at",
+          "is_mock"
+        ],
+        "properties": {
+          "accuracy_m": {
+            "type": "number",
+            "format": "double"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "client_signals": {
+            "description": "Sinyal informatif klien (emulator, root, hook); bukan dasar blokir tunggal (SEC-11)."
+          },
+          "is_mock": {
+            "type": "boolean"
+          },
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lng": {
+            "type": "number",
+            "format": "double"
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "LocationCheckResult": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
