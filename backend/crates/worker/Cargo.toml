@@ -20,6 +20,8 @@ tracing = "0.1.44"
 uuid = { version = "1.29.3", features = ["v4"] }
 
 [dev-dependencies]
+axum = "0.8.9"
+integrations = { version = "0.1.0", path = "../integrations" }
 uuid = { version = "1.29.3", features = ["v4"] }
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid", "json", "chrono"] }
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "time", "sync"] }
@@ -55,3 +57,11 @@ path = "../../tests/seller_reminders.rs"
 [[test]]
 name = "fair_exception"
 path = "../../tests/fair_exception.rs"
+
+[[test]]
+name = "wa_down"
+path = "../../tests/wa_down.rs"
+
+[[test]]
+name = "metrics_jobs"
+path = "../../tests/metrics_jobs.rs"

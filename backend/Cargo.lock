@@ -110,12 +110,15 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "cache",
+ "chrono",
  "clap",
  "cli",
  "db",
  "domain",
  "dto",
+ "hmac",
  "http-body-util",
+ "integrations",
  "rpassword",
  "serde",
  "serde_json",
@@ -3162,6 +3165,7 @@ dependencies = [
 name = "worker"
 version = "0.1.0"
 dependencies = [
+ "axum",
  "chrono",
  "db",
  "domain",

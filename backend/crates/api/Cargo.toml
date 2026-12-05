@@ -13,13 +13,16 @@ db = { version = "0.1.0", path = "../db" }
 domain = { version = "0.1.0", path = "../domain" }
 services = { version = "0.1.0", path = "../services" }
 worker = { version = "0.1.0", path = "../worker" }
+integrations = { version = "0.1.0", path = "../integrations" }
 dto = { version = "0.1.0", path = "../dto" }
 axum = "0.8.9"
 base64 = "0.23.1"
 clap = { version = "4", features = ["derive"] }
 cli = { version = "0.1.0", path = "../cli" }
+hmac = "0.13.0"
 http-body-util = "0.1.5"
 rpassword = "7.5.5"
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.11.3"
@@ -35,6 +38,9 @@ utoipa = { version = "6.0.0", features = ["uuid"] }
 uuid = { version = "1.29.3", features = ["v4", "serde"] }
 
 [dev-dependencies]
+integrations = { version = "0.1.0", path = "../integrations" }
+axum = "0.8.9"
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 argon2 = "0.6.0"
 http-body-util = "0.1.5"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "macros", "uuid"] }
@@ -64,3 +70,11 @@ path = "../../tests/auth_route_guard_lint.rs"
 [[test]]
 name = "auth_log_hygiene"
 path = "../../tests/auth_log_hygiene.rs"
+
+[[test]]
+name = "e2e_hooks"
+path = "../../tests/e2e_hooks.rs"
+
+[[test]]
+name = "notifications_api"
+path = "../../tests/notifications_api.rs"

@@ -18,6 +18,37 @@ pub struct Config {
     /// [DERIVED] URL ToS dari env (FRD §6.4 menyebut URL ToS tanpa sumbernya).
     pub tos_url: String,
     pub auth: AuthSettings,
+    pub notify: NotifySettings,
+}
+
+/// Pengaturan notifikasi/webhook WhatsApp dan hook uji (notifications-worker).
+#[derive(Clone)]
+pub struct NotifySettings {
+    /// `WA_APP_SECRET`: kunci HMAC tanda tangan webhook. Kosong = webhook POST selalu 401.
+    pub wa_app_secret: Option<String>,
+    /// `WA_VERIFY_TOKEN`: token verifikasi webhook GET. Kosong = selalu 403.
+    pub wa_verify_token: Option<String>,
+    /// `APP_URL`: dasar tautan deep link.
+    pub app_url: String,
+    /// `E2E_TEST_HOOKS=1`: pasang `POST /__test__/clock/advance` (hanya E2E; ditolak bila `APP_ENV=prod`).
+    pub e2e_test_hooks: bool,
+    /// `WA_PHONE_NUMBER_ID` + `WA_ACCESS_TOKEN` (+ `WA_API_BASE`): klien untuk balasan bantuan dan uji kirim admin.
+    pub wa: Option<integrations::whatsapp::WaConfig>,
+    /// `WA_ADMIN_TEST_PHONE`: nomor tujuan uji kirim template dari admin.
+    pub wa_admin_test_phone: Option<String>,
+}
+
+impl Default for NotifySettings {
+    fn default() -> Self {
+        Self {
+            wa_app_secret: None,
+            wa_verify_token: None,
+            app_url: "https://app.daridanke.id".into(),
+            e2e_test_hooks: false,
+            wa: None,
+            wa_admin_test_phone: None,
+        }
+    }
 }
 
 /// Rahasia dan parameter autentikasi (semua dari lingkungan).
@@ -137,6 +168,24 @@ impl Config {
                 .unwrap_or_default(),
             metrics_basic_auth: var("METRICS_BASIC_AUTH"),
             enable_test_routes: flag("ENABLE_TEST_ROUTES"),
+            notify: NotifySettings {
+                wa_app_secret: var("WA_APP_SECRET"),
+                wa_verify_token: var("WA_VERIFY_TOKEN"),
+                app_url: var("APP_URL").unwrap_or_else(|| "https://app.daridanke.id".into()),
+                e2e_test_hooks: flag("E2E_TEST_HOOKS"),
+                wa: match (var("WA_PHONE_NUMBER_ID"), var("WA_ACCESS_TOKEN")) {
+                    (Some(phone_number_id), Some(access_token)) => {
+                        Some(integrations::whatsapp::WaConfig {
+                            base_url: var("WA_API_BASE")
+                                .unwrap_or_else(|| "https://graph.facebook.com/v21.0".into()),
+                            phone_number_id,
+                            access_token,
+                        })
+                    }
+                    _ => None,
+                },
+                wa_admin_test_phone: var("WA_ADMIN_TEST_PHONE"),
+            },
             tos_url: var("TOS_URL")
                 .unwrap_or_else(|| "https://daridanke.id/syarat-ketentuan".into()),
             auth: if require_auth {
@@ -161,6 +210,9 @@ impl Config {
         };
         if require_auth {
             config.auth.validate()?;
+            if config.notify.e2e_test_hooks && config.auth.app_env == "prod" {
+                return Err("E2E_TEST_HOOKS tidak boleh aktif bila APP_ENV=prod".into());
+            }
         }
         Ok(config)
     }

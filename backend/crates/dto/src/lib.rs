@@ -204,3 +204,68 @@ pub struct SettingValue {
     pub key: String,
     pub value: serde_json::Value,
 }
+
+// ---- notifications-worker ----
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct NotificationItem {
+    pub id: uuid::Uuid,
+    pub channel: String,
+    /// Alamat tujuan tersamar (nomor/token/endpoint tidak pernah utuh).
+    pub to_address: String,
+    pub order_id: Option<uuid::Uuid>,
+    pub order_code: Option<String>,
+    pub template: String,
+    pub status: String,
+    pub attempts: i32,
+    pub error_code: Option<String>,
+    pub error_detail: Option<String>,
+    pub created_at: String,
+    pub sent_at: Option<String>,
+    pub delivered_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct NotificationHealth {
+    pub queue_depth: i64,
+    pub failed_count: i64,
+    pub wa_failure_ratio: f64,
+    pub degraded: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct NotificationRetried {
+    pub id: uuid::Uuid,
+    pub status: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct TemplateVariable {
+    pub name: String,
+    pub example: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct WaTemplate {
+    pub name: String,
+    pub language: String,
+    pub category: String,
+    pub body_preview: String,
+    pub variables: Vec<TemplateVariable>,
+    pub meta_status: String,
+    pub is_active: bool,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct TemplateTestResult {
+    pub status: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct ResolvedOrder {
+    pub order_id: uuid::Uuid,
+    pub short_code: String,
+    pub status: String,
+}

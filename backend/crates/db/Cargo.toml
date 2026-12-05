@@ -61,3 +61,7 @@ path = "../../tests/outbox_tx.rs"
 [[test]]
 name = "template_render"
 path = "../../tests/template_render.rs"
+
+[[test]]
+name = "wa_preferences"
+path = "../../tests/wa_preferences.rs"

@@ -4,7 +4,7 @@
 
 use crate::config::Config;
 use crate::middleware::{app_version, maintenance, misc, request_id};
-use crate::routes::{self, auth_admin, auth_buyer, auth_seller, me, ops, public, testing};
+use crate::routes::{self, auth_admin, auth_buyer, auth_seller, me, notifications as nt, ops, public, testing};
 use crate::state::AppState;
 use axum::http::{header, HeaderName, HeaderValue, Method};
 use axum::middleware::{from_fn, from_fn_with_state};
@@ -84,6 +84,17 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/me/phone/otp", post(me::phone_otp))
         // grup terproteksi: extractor per role memeriksa kredensial lebih dulu (tidak ada data bocor)
+        .route("/buyer/devices/fcm", put(nt::buyer_fcm))
+        .route("/buyer/notification-preferences", put(nt::buyer_preferences))
+        .route("/seller/devices/fcm", put(nt::seller_fcm))
+        .route("/seller/web-push/subscribe", post(nt::web_push_subscribe))
+        .route("/seller/orders/resolve/{short_code}", get(nt::resolve_order))
+        .route("/admin/notifications", get(nt::admin_list))
+        .route("/admin/notifications/health", get(nt::admin_health))
+        .route("/admin/notifications/{id}/retry", post(nt::admin_retry))
+        .route("/admin/wa-templates", get(nt::templates_list))
+        .route("/admin/wa-templates/{name}", put(nt::template_update))
+        .route("/admin/wa-templates/{name}/test", post(nt::template_test))
         .route("/buyer/{*rest}", any(routes::buyer_group))
         .route("/seller/{*rest}", any(routes::seller_group))
         .route("/admin/{*rest}", any(routes::admin_group));
@@ -100,7 +111,11 @@ pub fn router(state: AppState) -> Router {
             .route("/_test/guard/order", post(testing::guard_order));
     }
 
-    Router::new()
+    let mut root = Router::new();
+    if state.config.notify.e2e_test_hooks {
+        root = root.route("/__test__/clock/advance", post(testing::advance_clock));
+    }
+    root.route("/webhooks/whatsapp", get(nt::wa_verify).post(nt::wa_webhook))
         .route("/healthz", get(ops::healthz))
         .route("/readyz", get(ops::readyz))
         .route("/metrics", get(ops::metrics))

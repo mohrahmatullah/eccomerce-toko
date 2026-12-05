@@ -160,3 +160,15 @@ pub async fn discover(
 pub async fn guard_order(_: VerifiedPhone) -> impl IntoResponse {
     ok(json!({ "allowed": true }))
 }
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdvanceClock {
+    pub seconds: i64,
+}
+
+/// Hook E2E (`E2E_TEST_HOOKS=1`): majukan jam proses-lebar agar worker menganggap timer jatuh tempo.
+pub async fn advance_clock(axum::Json(body): axum::Json<AdvanceClock>) -> impl IntoResponse {
+    let total = domain::clock::OffsetClock::advance(body.seconds.clamp(0, 86_400));
+    ok(json!({ "offset_seconds": total }))
+}
