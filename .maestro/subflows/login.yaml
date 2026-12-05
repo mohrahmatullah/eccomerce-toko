@@ -1,0 +1,14 @@
+# Subflow: isi nomor dan password lalu kirim di layar login (buyer_login / seller_login).
+# Env: PHONE, PASSWORD. Langkah OTP perangkat baru ditangani flow pemanggil.
+# appId di sini hanya memenuhi syarat format; yang dipakai adalah appId flow pemanggil.
+appId: com.daridanke.buyer
+---
+- tapOn:
+    id: auth_phone_input
+- inputText: ${PHONE}
+- tapOn:
+    id: auth_password_input
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
