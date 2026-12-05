@@ -18,7 +18,7 @@ ThemeData buildAppTheme() {
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: AppTokens.background,
-    // TODO(font): Inter belum dibundel (assets/fonts); sementara jatuh ke font sistem.
+    // Inter dibundel di assets/fonts (pubspec.yaml).
     fontFamily: 'Inter',
     visualDensity: VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.padded,
