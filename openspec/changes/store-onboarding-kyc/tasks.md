@@ -24,7 +24,7 @@
 - [x] 4.4 TEST approve/reject lokasi + invalidasi cache di `backend/tests/admin_store_location.rs`, implement
 ## 5. Web
 - [x] 5.1 TEST vitest `web/src/lib/utils/validation.test.ts` (radius, tier, jam), implement zod schema — *fungsi TS murni di `web/src/lib/utils/validation.ts` (tanpa zod; tidak ada dependensinya)*
-- [ ] 5.2 Implement `web/src/routes/(seller)/seller/register/` wizard + `store/*` halaman (tokens saja, state hover/focus/disabled/error)
+- [x] 5.2 Implement `web/src/routes/(seller)/seller/register/` wizard + `store/*` halaman (tokens saja, state hover/focus/disabled/error) — *`/seller/register` (4 langkah, draft tanpa NIK, unggah KYC lewat presign) dan `/seller/store` (status, buka/tutup, radius, ajukan lokasi); peta interaktif belum, koordinat diisi manual*
 - [x] 5.3 Implement `web/src/routes/(admin)/admin/stores/` daftar, detail, penampil KYC watermark, aksi — *daftar (`GET /admin/stores`), detail, keputusan, lokasi, dokumen via URL bertanda tangan; watermark pada gambar belum*
 ## 6. Flutter Penjual
 - [ ] 6.1 TEST `mobile-seller/test/onboarding_test.dart`, implement `features/onboarding/` (wizard, draft lokal, MapPicker, upload KYC)

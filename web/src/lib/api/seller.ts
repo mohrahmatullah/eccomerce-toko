@@ -57,11 +57,11 @@ export async function resetPassword(
 }
 
 /** Panggilan terautentikasi; satu kali refresh (rotasi) bila access token kedaluwarsa. */
-async function authed<T>(path: string, method = 'GET'): Promise<T> {
+async function authed<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
 	const t = readTokens();
 	if (!t) throw new ApiError(401, 'UNAUTHENTICATED', 'Autentikasi diperlukan.');
 	try {
-		return (await request<T>(path, { app, method, token: t.access_token })).data;
+		return (await request<T>(path, { app, method, token: t.access_token, body })).data;
 	} catch (e) {
 		if (!(e instanceof ApiError) || e.status !== 401) throw e;
 		try {
@@ -70,7 +70,7 @@ async function authed<T>(path: string, method = 'GET'): Promise<T> {
 				body: { refresh_token: t.refresh_token }
 			});
 			writeTokens(r.data);
-			return (await request<T>(path, { app, method, token: r.data.access_token })).data;
+			return (await request<T>(path, { app, method, token: r.data.access_token, body })).data;
 		} catch (e2) {
 			clearTokens();
 			throw e2;
@@ -93,4 +93,87 @@ export async function logout(): Promise<void> {
 		await request('/auth/seller/logout', { app, token: t.access_token, method: 'POST' }).catch(
 			() => undefined
 		);
+}
+
+// ---- Toko (store-onboarding-kyc 5.2) ----
+export type StoreStatus = 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED';
+
+export interface MyStore {
+	id: string;
+	name: string;
+	status: StoreStatus;
+	status_reason: string | null;
+	delivery_radius_m: number;
+	open_manual: boolean;
+	closed_until: string | null;
+	open_effective: boolean;
+	offline: boolean;
+	location_pending: boolean;
+}
+
+export interface OnboardingPayload {
+	name: string;
+	description: string;
+	address_text: string;
+	location: { lat: number; lng: number };
+	radius_m: number;
+	ktp_nik: string;
+	media: { ktp: string; selfie_ktp: string; store_front: string };
+	accept_partner_terms: boolean;
+}
+
+export interface Draft {
+	step: number;
+	data: Record<string, unknown>;
+}
+
+export const getMyStore = () => authed<MyStore>('/seller/store');
+export const getDraft = () => authed<Draft | null>('/seller/store/onboarding/draft');
+export const saveDraft = (d: Draft) => authed<unknown>('/seller/store/onboarding/draft', 'PUT', d);
+export const submitOnboarding = (p: OnboardingPayload) =>
+	authed<{ store_id: string }>('/seller/store/onboarding', 'POST', p);
+export const setOpen = (open: boolean, closed_until?: string) =>
+	authed<unknown>('/seller/store/open', 'PUT', closed_until ? { open, closed_until } : { open });
+export const setRadius = (radius_m: number) =>
+	authed<unknown>('/seller/store/radius', 'PUT', { radius_m });
+export const requestLocationChange = (lat: number, lng: number) =>
+	authed<{ status: string }>('/seller/store/location', 'PUT', { lat, lng });
+
+/** SHA-256 hex isi berkas (diminta server pada presign untuk memastikan berkas yang diunggah sama). */
+export async function sha256Hex(file: Blob): Promise<string> {
+	const buf = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+	return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Unggah berkas KYC: presign, POST multipart ke storage, lalu complete. Mengembalikan `media_id` terverifikasi. */
+export async function uploadMedia(
+	file: File,
+	purpose: 'KTP' | 'SELFIE' | 'STORE'
+): Promise<string> {
+	const presign = await authed<{
+		media_id: string;
+		upload_url: string;
+		headers: Record<string, string>;
+	}>('/seller/media/presign', 'POST', {
+		purpose,
+		mime_type: file.type,
+		size_bytes: file.size,
+		sha256: await sha256Hex(file)
+	});
+	const form = new FormData();
+	for (const [k, v] of Object.entries(presign.headers)) form.append(k, v);
+	form.append('file', file);
+	const up = await fetch(presign.upload_url, { method: 'POST', body: form });
+	if (!up.ok) throw new ApiError(up.status, 'UPLOAD_FAILED', 'Unggah berkas gagal. Coba lagi.');
+	const done = await authed<{ verified: boolean }>(
+		`/seller/media/${encodeURIComponent(presign.media_id)}/complete`,
+		'POST'
+	);
+	if (!done.verified)
+		throw new ApiError(
+			422,
+			'MEDIA_NOT_VERIFIED',
+			'Berkas tidak lolos pemeriksaan. Gunakan foto lain.'
+		);
+	return presign.media_id;
 }
