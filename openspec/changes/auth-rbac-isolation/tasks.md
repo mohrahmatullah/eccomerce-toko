@@ -75,9 +75,10 @@
   - Verified 2026-12-05: tes ditulis dulu (merah: ketiga berkas baru gagal dimuat), lalu `flutter test` 36/36 PASS di `mobile-seller` (15 layar di `test/auth_test.dart` termasuk `seller_sessions`, 9 repository, 6 `AuthInterceptor`: Bearer, rotasi refresh sekali, single-flight, gagal refresh menghapus sesi, tanpa loop); `flutter analyze` bersih. Smoke Maestro `--include-tags=scaffold` 2/2 PASS dua kali di emulator. Belum ada: banner offline; interceptor refresh baru di seller (buyer belum memakainya)
 - [x] 8m.4 `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller`
   - Verified: `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller` (2026-12-05); `flutter analyze` bersih, `flutter test` 7/7 per aplikasi; smoke Maestro `--include-tags=scaffold` 2/2 PASS, dua kali, emulator `daridanke_api35`
-- [ ] 8m.5 Flow `.maestro/flows/auth-rbac-isolation/auth-rbac-isolation-C06.yaml`, `-C07.yaml`, `-M10.yaml`, subflow `.maestro/subflows/login.yaml`
-- [ ] 8m.6 Run twice on emulator: `maestro test --include-tags=auth-rbac-isolation .maestro/` green
-  - Verified (pending): <n>/<n> PASS, twice, android
+- [x] 8m.5 Flow `.maestro/flows/auth-rbac-isolation/auth-rbac-isolation-C06.yaml`, `-C07.yaml`, `-M10.yaml`, subflow `.maestro/subflows/login.yaml`
+  - Verified 2026-12-05: C06 (daftar buyer lewat UI, OTP tetap, `home_buyer`), C07 (login seller, OTP perangkat baru, `seller_home`), M10 (akun seller di APK buyer: "Akun ini bukan akun pembeli.", tetap di login) PASS di emulator `daridanke_api35`. Akun disiapkan sendiri oleh tiap flow (`.maestro/scripts/seed-account.js` memanggil API, nomor unik); DB E2E memuat 1 BUYER hasil UI dan seed SELLER, M10 tidak membuat perangkat. Belum ada: langkah `gps_gate` di C06 (change gps-integrity)
+- [x] 8m.6 Run twice on emulator: `maestro test --include-tags=auth-rbac-isolation .maestro/` green
+  - Verified 2026-12-05: `maestro test --include-tags=auth-rbac-isolation .maestro/` 3/3 PASS, dua kali berturut-turut, android (emulator API 35, backend `e2e/support/start-api.sh`, APK dev dengan `API_BASE_URL=http://10.0.2.2:8080/api/v1`)
 
 ## 9. Local gate
 - [x] 9.1 Full backend + web suites, lint, `sqlx prepare --check`, kontrak OpenAPI, `cargo audit`, Playwright penuh

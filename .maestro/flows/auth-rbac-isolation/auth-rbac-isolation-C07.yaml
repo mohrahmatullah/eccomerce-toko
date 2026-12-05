@@ -1,0 +1,26 @@
+# auth-rbac-isolation-C07: penjual login di APK Penjual (journey 2); perangkat baru meminta OTP.
+appId: com.daridanke.seller
+tags:
+  - auth-rbac-isolation
+  - common
+env:
+  ROLE: seller
+---
+- runScript: ../../scripts/seed-account.js
+- launchApp:
+    clearState: true
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- assertVisible:
+    id: auth_otp_input
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- assertVisible:
+    id: seller_home
