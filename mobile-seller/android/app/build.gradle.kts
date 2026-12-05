@@ -13,7 +13,7 @@ if (hasGoogleServices) apply(plugin = "com.google.gms.google-services")
 
 android {
     namespace = "com.daridanke.seller"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // flutter_local_notifications dan androidx.core 1.19 butuh >= 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
