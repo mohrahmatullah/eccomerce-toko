@@ -100,6 +100,6 @@ maestro test --include-tags=<change> .maestro/          # one change (auth flows
 - Spec-driven: `openspec/` holds the rules; one change per feature `<area>-<feature>` (16 planned, see `openspec/frd-traceability.md`).
 - Lifecycle: propose → Gate 0 decisions in `design.md` → apply (test first, see it fail, then code) → verify → archive (`openspec validate --strict`, `openspec archive`).
 - Every spec requirement has a WHEN/THEN scenario; every user-facing scenario has an E2E test (Playwright web/API, Maestro mobile). Scenario ids `<change>-<C|N|E|M><nn>`.
-- Branches: `feature/<change>` → `main`. Commits: Conventional Commits. Tasks ≤ 2 h; PRs small.
+- Branches: `feature/<change>` → `develop` → `main` (every feature PR targets `develop`; CI runs only on the `develop` → `main` PR, on push to `main`, and nightly). Commits: Conventional Commits. Tasks ≤ 2 h; PRs small.
 - Done means `openspec/definition-of-done.md` passes with evidence ("no evidence = not done").
 - Open FRD questions and decisions: `openspec/frd-review.md`.
