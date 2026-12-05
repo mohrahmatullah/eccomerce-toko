@@ -2,6 +2,7 @@
 //! menerima `base_url` agar dapat diarahkan ke stub (`infra/stubs/`) pada uji.
 
 pub mod fcm;
+pub mod s3;
 pub mod webpush;
 pub mod whatsapp;
 
@@ -79,4 +80,8 @@ pub(crate) fn network_err(e: &reqwest::Error) -> SendError {
 /// Kode galat dari kolom `notification_outbox.error_code`: true bila sebabnya platform/penyedia, bukan penerima.
 pub fn is_platform_code(code: &str) -> bool {
     !RECIPIENT_CODES.contains(&code)
+}
+
+pub(crate) fn s3_net(e: &reqwest::Error) -> s3::S3Error {
+    s3::S3Error::Network(e.to_string().split(" for url").next().unwrap_or("error").to_owned())
 }

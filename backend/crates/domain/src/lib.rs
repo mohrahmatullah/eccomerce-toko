@@ -1,6 +1,7 @@
 //! Logika domain murni (tanpa I/O): FRD §8.1. Diisi bertahap oleh change.
 
 pub mod clock;
+pub mod media_policy;
 pub mod permissions;
 pub mod settings_schema;
 pub mod wa_template;

@@ -9,6 +9,9 @@ workspace = true
 
 [dependencies]
 base64 = "0.23.1"
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
+hmac = "0.13.0"
+sha2 = "0.11.3"
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "std", "pkcs8"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls-no-provider"] }
 rustls = { version = "0.23.47", default-features = false, features = ["ring", "std"] }
@@ -19,6 +22,8 @@ tokio = { version = "1.54.1", features = ["rt", "time"] }
 tracing = "0.1.44"
 
 [dev-dependencies]
+base64 = "0.23.1"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"] }
 axum = "0.8.9"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "time", "net", "sync"] }
 
@@ -33,3 +38,7 @@ path = "tests/fcm_client.rs"
 [[test]]
 name = "webpush"
 path = "tests/webpush.rs"
+
+[[test]]
+name = "s3_signing"
+path = "tests/s3_signing.rs"
