@@ -25,7 +25,7 @@ Source of truth: `tokens.json` (primitive / semantic / component; `tokens.css` i
 - Status: dot + text (never colour only). Filled badges only for critical states.
 - Admin: dark-green sidebar (`--sidebar-bg` = green-900, text `#CFE9DC`, active item = green-700 with white text, group labels `#8FC9AE`, user block at the bottom), top bar with breadcrumb, search, bell and avatar, content on `--color-surface-admin`. Table: header 40 px, row 52 px (compact 40 px), money right-aligned, sticky header, hairline between rows, secondary actions as text buttons, "sisa waktu" bar 4 px.
 - Touch targets 44 px minimum; SVG line icons, one stroke width (1.75); no emoji; light and dark both defined for web chrome, mobile mockups are light-first (dark theme: derive from tokens when implemented) [DERIVED].
-- Screens: `mockups.html` (buyer 0-5, seller 1-5, admin 1-3). Published: https://claude.ai/artifact/9ULbJ7mPi89AEaMN5MD8J3
+- Screens: `mockups.html` (buyer 0-5, seller 1-5, admin 1-3, autentikasi A1-A5 / B1-B2 / W1-W3). Published: https://claude.ai/artifact/9ULbJ7mPi89AEaMN5MD8J3
 
 ---
 

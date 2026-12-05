@@ -68,7 +68,7 @@ Outbox WA `otp_verifikasi` (Authentication); notifikasi login perangkat baru (FC
 - Origin dan header klien memakai `X-App-Id` tiap aplikasi.
 
 ### Design system
-- Design reference (ui-ux-pro-max): (gaya bersih v3: Minimalism & Swiss + Soft UI Evolution, kartu berbayangan tanpa garis, satu aksi oranye per layar) `design-system/daridanke/MASTER.md` + `tokens.css` + mockup `design-system/daridanke/mockups.html`: tidak ada layar khusus; ikuti token dan aturan umum. Implementasi harus sesuai; selisih dengan mockup adalah FAIL, bukan kosmetik. Token Tailwind/ThemeData diturunkan dari `tokens.css`.
+- Design reference (ui-ux-pro-max): (gaya bersih v3: Minimalism & Swiss + Soft UI Evolution, kartu berbayangan tanpa garis, satu aksi oranye per layar) `design-system/daridanke/MASTER.md` + `tokens.css` + mockup `design-system/daridanke/mockups.html` bagian #auth (ditambah 2026-12-05 lewat ui-ux-pro-max: A1-A5 pembeli, B1-B2 penjual, W1-W3 web). Implementasi harus sesuai; selisih dengan mockup adalah FAIL, bukan kosmetik. Token Tailwind/ThemeData diturunkan dari `tokens.css`.
 - Styling approach: Tailwind CSS (web), tokens di `web/tailwind.config.ts` [PROPOSED]; Flutter `ThemeData` di `lib/core/theme/`. Shared components: `ui/Button`, `ui/Input`, `ui/Modal`, `common/ErrorBanner`, `common/OtpInput`. Reference: tidak ada mock; layout ikut komponen Stepper/Input.
 
 ### Pages (web)
