@@ -85,11 +85,11 @@ Outbox WA `otp_verifikasi` (Authentication); notifikasi login perangkat baru (FC
 | Platform | Role | Screen | Element ids (Semantics identifier) | States | Hidden / refused | Permissions | Offline behaviour |
 |---|---|---|---|---|---|---|---|
 | android | BUYER | `gps_gate` (dari `gps-integrity`, prasyarat) | `gps_gate_enable_button` | GPS mati/hidup | semua fitur sebelum lolos | ACCESS_FINE_LOCATION | blok sampai GPS aktif |
-| android | BUYER | `buyer_register` | `auth_name_input`, `auth_phone_input`, `auth_password_input`, `auth_tos_checkbox`, `auth_request_otp_button` | idle/loading/error | akun SELLER: tetap boleh daftar buyer baru | — | tombol nonaktif + banner offline |
-| android | BUYER | `buyer_otp` | `auth_otp_input`, `auth_submit_button`, `auth_resend_button`, `auth_error_text` | idle/locked/expired | — | — | idem |
-| android | BUYER | `buyer_login` | `auth_phone_input`, `auth_password_input`, `auth_submit_button`, `auth_error_text` | idle/locked/suspended | pesan ROLE_MISMATCH | — | idem |
-| android | BUYER | `buyer_forgot` | `auth_phone_input`, `auth_otp_input`, `auth_new_password_input` | idle/sent | — | — | idem |
-| android | BUYER | `buyer_home` | `home_buyer` | — | tanpa token → login | — | cache terakhir |
+| android | BUYER | `buyer_register` | `auth_name_input`, `auth_phone_input`, `auth_password_input`, `auth_tos_checkbox`, `auth_request_otp_button`, `auth_go_login_button`, `auth_error_text` | idle/loading/error | akun SELLER: tetap boleh daftar buyer baru | — | tombol nonaktif + banner offline |
+| android | BUYER | `buyer_otp` | `auth_otp_input`, `auth_submit_button`, `auth_resend_button`, `auth_error_text`, `auth_back_button` | idle/locked/expired | — | — | idem |
+| android | BUYER | `buyer_login` | `auth_phone_input`, `auth_password_input`, `auth_otp_input` (perangkat baru), `auth_submit_button`, `auth_error_text`, `auth_go_forgot_button`, `auth_go_register_button` | idle/locked/suspended | pesan ROLE_MISMATCH | — | idem |
+| android | BUYER | `buyer_forgot` | `auth_phone_input`, `auth_otp_input`, `auth_new_password_input`, `auth_submit_button`, `auth_error_text`, `auth_back_button` | idle/sent | — | — | idem |
+| android | BUYER | `buyer_home` | `home_buyer`, `auth_logout_button` | — | tanpa token → login | — | cache terakhir |
 | android | SELLER | `seller_login` | `auth_phone_input`, `auth_password_input`, `auth_submit_button`, `auth_error_text` | idle/locked/suspended | akun BUYER ditolak | — | banner offline |
 | android | SELLER | `seller_forgot` | `auth_phone_input`, `auth_otp_input`, `auth_new_password_input` | idle/sent | — | — | idem |
 | android | SELLER | `seller_sessions` | `session_list`, `session_revoke_button` | empty/list | sesi orang lain | — | idem |

@@ -68,7 +68,9 @@
 
 ## 8m. Mobile (Flutter, Maestro)
 - [ ] 8m.1 Tambah `Semantics(identifier:)` pada layar di design.md › Screens (buyer: register, otp, login, forgot, home; seller: login, forgot, sesi, home) sebelum flow
-- [ ] 8m.2 TEST layar auth buyer di `mobile-buyer/test/auth_test.dart`: see it fail. Then implement `mobile-buyer/lib/features/auth/`
+  - Progres 2026-12-05: sisi buyer selesai (semua id di design.md ada dan terbaca Maestro pada TextField asli); sisi seller belum
+- [x] 8m.2 TEST layar auth buyer di `mobile-buyer/test/auth_test.dart`: see it fail. Then implement `mobile-buyer/lib/features/auth/`
+  - Verified 2026-12-05: tes ditulis dulu (merah: modul `auth_*` belum ada, kedua berkas gagal dimuat), lalu 27/27 PASS (20 baru: 12 layar di `test/auth_test.dart`, 8 repository di `test/features/auth/`); `flutter analyze` bersih. Smoke Maestro `scaffold-buyer-smoke` (id pada TextField asli, navigasi) PASS 2x di emulator. Belum ada: banner offline (design.md › Screens › Offline behaviour) dan layar `gps_gate` (change gps-integrity)
 - [ ] 8m.3 TEST layar auth seller di `mobile-seller/test/auth_test.dart`: see it fail. Then implement `mobile-seller/lib/features/auth/`
 - [x] 8m.4 `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller`
   - Verified: `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller` (2026-12-05); `flutter analyze` bersih, `flutter test` 7/7 per aplikasi; smoke Maestro `--include-tags=scaffold` 2/2 PASS, dua kali, emulator `daridanke_api35`

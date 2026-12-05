@@ -1,4 +1,4 @@
-# Smoke scaffold: APK Pembeli terpasang, terbuka, dan menampilkan shell (id Semantics stabil).
+# Smoke: APK Pembeli terpasang dan membuka buyer_login; id Semantics pada kolom isian terbaca.
 appId: com.daridanke.buyer
 tags:
   - scaffold
@@ -6,4 +6,12 @@ tags:
 - launchApp:
     clearState: true
 - assertVisible:
-    id: app_shell_buyer
+    id: auth_submit_button
+- tapOn:
+    id: auth_phone_input
+- inputText: "081234567890"
+- assertVisible: "081234567890"
+- tapOn:
+    id: auth_go_register_button
+- assertVisible:
+    id: auth_request_otp_button
