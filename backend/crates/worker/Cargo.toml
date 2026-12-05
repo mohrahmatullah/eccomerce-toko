@@ -28,3 +28,15 @@ path = "../../tests/foundation_jobs.rs"
 [[test]]
 name = "foundation_housekeeping"
 path = "../../tests/foundation_housekeeping.rs"
+
+[[test]]
+name = "job_runner_concurrency"
+path = "../../tests/job_runner_concurrency.rs"
+
+[[test]]
+name = "job_retry"
+path = "../../tests/job_retry.rs"
+
+[[test]]
+name = "job_registry"
+path = "../../tests/job_registry.rs"

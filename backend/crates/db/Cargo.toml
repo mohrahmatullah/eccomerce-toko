@@ -43,3 +43,11 @@ uuid = { version = "1.29.3", features = ["v4"] }
 [[test]]
 name = "foundation_settings"
 path = "../../tests/foundation_settings.rs"
+
+[[test]]
+name = "migrations_notifications"
+path = "../../tests/migrations_notifications.rs"
+
+[[test]]
+name = "db_job_indexes"
+path = "../../tests/db_job_indexes.rs"

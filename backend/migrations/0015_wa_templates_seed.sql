@@ -1,0 +1,27 @@
+-- notifications-worker 3.3: template standar WA. `variables` = daftar {name, example} berurutan
+-- ({{1}} = elemen pertama). Tidak ada variabel PIN, token, atau nomor pembeli (SYS-02).
+INSERT INTO wa_templates (name, language, category, body_preview, variables) VALUES
+ ('order_baru_penjual','id','UTILITY',
+  'Pesanan baru {{1}}: {{2}} item, total tunai {{3}}, jarak {{4}} km. Respons sebelum {{5}}. Buka: {{6}}',
+  '[{"name":"kode_pesanan","example":"DDK-20261202-7F3A"},{"name":"jumlah_item","example":"3"},{"name":"total_tunai","example":"Rp30.000"},{"name":"jarak_km","example":"1,2"},{"name":"batas_respons","example":"10.25"},{"name":"tautan","example":"https://app.daridanke.id/o/AbC123"}]'),
+ ('pengingat_pesanan','id','UTILITY',
+  'Pengingat: pesanan {{1}} menunggu respons Anda, sisa {{2}} menit. Buka: {{3}}',
+  '[{"name":"kode_pesanan","example":"DDK-20261202-7F3A"},{"name":"sisa_menit","example":"7"},{"name":"tautan","example":"https://app.daridanke.id/o/AbC123"}]'),
+ ('pesanan_dibatalkan_penjual','id','UTILITY',
+  'Pesanan {{1}} dibatalkan: {{2}}.',
+  '[{"name":"kode_pesanan","example":"DDK-20261202-7F3A"},{"name":"alasan","example":"dibatalkan pembeli"}]'),
+ ('otp_verifikasi','id','AUTHENTICATION',
+  'Kode verifikasi DariDanKe Anda: {{1}}. Jangan bagikan kode ini kepada siapa pun.',
+  '[{"name":"kode_otp","example":"123456"}]'),
+ ('toko_disetujui','id','UTILITY',
+  'Toko {{1}} disetujui. Anda bisa mulai menerima pesanan.',
+  '[{"name":"nama_toko","example":"Warung Bu Sri"}]'),
+ ('toko_ditolak','id','UTILITY',
+  'Pengajuan toko {{1}} belum disetujui: {{2}}. Perbarui data di aplikasi.',
+  '[{"name":"nama_toko","example":"Warung Bu Sri"},{"name":"alasan","example":"foto KTP tidak terbaca"}]'),
+ ('komplain_baru_penjual','id','UTILITY',
+  'Ada komplain baru untuk pesanan {{1}}. Tanggapi di aplikasi: {{2}}',
+  '[{"name":"kode_pesanan","example":"DDK-20261202-7F3A"},{"name":"tautan","example":"https://app.daridanke.id/o/AbC123"}]'),
+ ('keputusan_sengketa','id','UTILITY',
+  'Sengketa pesanan {{1}} diputuskan: {{2}}. Lihat rincian di aplikasi.',
+  '[{"name":"kode_pesanan","example":"DDK-20261202-7F3A"},{"name":"keputusan","example":"refund penuh"}]');

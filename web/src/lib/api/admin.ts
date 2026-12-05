@@ -3,6 +3,7 @@ import type { components } from './schema';
 
 const app = 'web-admin' as const;
 const MFA_KEY = 'ddk_mfa';
+const ROLE_KEY = 'ddk_admin_role';
 
 type Schemas = components['schemas'];
 export type MfaChallenge = Schemas['AdminLoginResult'];
@@ -28,9 +29,135 @@ export async function verifyMfa(
 	const body = recovery ? { mfa_token, recovery_code: code } : { mfa_token, code };
 	const r = await request<AdminSession>('/auth/admin/mfa/verify', { app, body });
 	clearChallenge();
+	// Hanya untuk menyesuaikan tampilan; penegakan peran tetap di API.
+	localStorage.setItem(ROLE_KEY, r.data.user.admin_role);
 	return r.data;
 }
 
 export async function logout(): Promise<void> {
+	localStorage.removeItem(ROLE_KEY);
 	await request('/auth/admin/logout', { app, method: 'POST', csrf: true });
 }
+
+// ---- Peran (untuk menyembunyikan aksi; API tetap menolak peran yang salah) ----
+export const adminRole = (): string | null => localStorage.getItem(ROLE_KEY);
+const OPS_ROLES = ['OPS_ADMIN', 'SUPER_ADMIN'];
+/** Tombol kirim ulang notifikasi: hanya OPS_ADMIN/SUPER_ADMIN. */
+export const canRetry = (role: string | null): boolean => !!role && OPS_ROLES.includes(role);
+/** Peran yang pasti ditolak halaman template (peran tidak diketahui tetap dicoba ke API). */
+export const isTemplateRoleDenied = (role: string | null): boolean =>
+	!!role && !OPS_ROLES.includes(role);
+
+// ---- Notifikasi (notifications-worker 5.1) ----
+export type NotificationChannel = 'WHATSAPP' | 'FCM' | 'WEBPUSH' | 'SMS';
+export type NotificationStatus =
+	| 'QUEUED'
+	| 'SENDING'
+	| 'SENT'
+	| 'DELIVERED'
+	| 'READ'
+	| 'FAILED'
+	| 'CANCELLED';
+
+export interface NotificationRow {
+	id: string;
+	channel: NotificationChannel;
+	/** Sudah dimasker oleh server. */
+	to_address: string;
+	order_id: string | null;
+	order_code: string | null;
+	template: string;
+	status: NotificationStatus;
+	attempts: number;
+	error_code: string | null;
+	error_detail: string | null;
+	created_at: string;
+	sent_at: string | null;
+	delivered_at: string | null;
+}
+
+export interface NotificationFilter {
+	order_id?: string;
+	phone?: string;
+	status?: NotificationStatus;
+	channel?: NotificationChannel;
+	cursor?: string;
+	limit?: number;
+}
+
+export interface NotificationHealth {
+	queue_depth: number;
+	failed_count: number;
+	/** 0..1 */
+	wa_failure_ratio: number;
+	degraded: boolean;
+}
+
+export async function listNotifications(
+	f: NotificationFilter = {}
+): Promise<{ rows: NotificationRow[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== '') q.set(k, String(v));
+	const qs = q.size ? `?${q}` : '';
+	const r = await request<NotificationRow[]>(`/admin/notifications${qs}`, { app });
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+
+export const notificationHealth = async (): Promise<NotificationHealth> =>
+	(await request<NotificationHealth>('/admin/notifications/health', { app })).data;
+
+export const retryNotification = async (id: string): Promise<{ id: string; status: 'QUEUED' }> =>
+	(
+		await request<{ id: string; status: 'QUEUED' }>(
+			`/admin/notifications/${encodeURIComponent(id)}/retry`,
+			{ app, method: 'POST', csrf: true }
+		)
+	).data;
+
+// ---- Template WhatsApp (notifications-worker 5.2) ----
+export interface WaVariable {
+	name: string;
+	example: string;
+}
+export type WaCategory = 'UTILITY' | 'AUTHENTICATION' | 'MARKETING';
+
+export interface WaTemplate {
+	name: string;
+	language: string;
+	category: WaCategory;
+	body_preview: string;
+	variables: WaVariable[];
+	meta_status: string;
+	is_active: boolean;
+	updated_at: string;
+}
+
+export type WaTemplateInput = Pick<
+	WaTemplate,
+	'body_preview' | 'variables' | 'category' | 'language' | 'is_active'
+>;
+
+export const listWaTemplates = async (): Promise<WaTemplate[]> =>
+	(await request<WaTemplate[]>('/admin/wa-templates', { app })).data;
+
+export const saveWaTemplate = async (name: string, body: WaTemplateInput): Promise<WaTemplate> =>
+	(
+		await request<WaTemplate>(`/admin/wa-templates/${encodeURIComponent(name)}`, {
+			app,
+			method: 'PUT',
+			body,
+			csrf: true
+		})
+	).data;
+
+export const testWaTemplate = async (name: string): Promise<{ status: 'SENT'; message: string }> =>
+	(
+		await request<{ status: 'SENT'; message: string }>(
+			`/admin/wa-templates/${encodeURIComponent(name)}/test`,
+			{ app, method: 'POST', csrf: true }
+		)
+	).data;
+
+/** Pratinjau di klien: `{{i}}` diganti contoh variabel ke-i (mulai 1). Penanda di luar jumlah variabel dibiarkan. */
+export const renderPreview = (body: string, variables: WaVariable[]): string =>
+	body.replace(/\{\{(\d+)\}\}/g, (m, n: string) => variables[Number(n) - 1]?.example ?? m);

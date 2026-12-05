@@ -100,7 +100,7 @@ const ENUMS: [(&str, &[&str]); 17] = [
             "DEFAULTED",
         ],
     ),
-    ("notif_channel", &["WHATSAPP", "FCM", "SMS"]),
+    ("notif_channel", &["WHATSAPP", "FCM", "SMS", "WEBPUSH"]),
     (
         "notif_status",
         &[
