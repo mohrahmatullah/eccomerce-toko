@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/network/connectivity.dart';
 import '../../../../core/theme/app_tokens.dart';
 
 /// Kerangka layar auth: gutter 16, kartu bayangan lembut tanpa garis.
@@ -125,7 +127,7 @@ class AuthErrorText extends StatelessWidget {
 }
 
 /// Satu aksi utama per layar: oranye (`accent`).
-class AuthPrimaryButton extends StatelessWidget {
+class AuthPrimaryButton extends ConsumerWidget {
   const AuthPrimaryButton({
     super.key,
     required this.id,
@@ -140,11 +142,11 @@ class AuthPrimaryButton extends StatelessWidget {
   final bool loading;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Semantics(
       identifier: id,
       child: FilledButton(
-        onPressed: loading ? null : onPressed,
+        onPressed: loading || isOffline(ref) ? null : onPressed,
         style: FilledButton.styleFrom(
           backgroundColor: AppTokens.accent,
           foregroundColor: AppTokens.onAccent,

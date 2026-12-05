@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/offline_banner.dart';
 
 class App extends ConsumerWidget {
   const App({super.key});
@@ -13,6 +14,7 @@ class App extends ConsumerWidget {
       title: 'DariDanKe Penjual',
       theme: buildAppTheme(),
       routerConfig: ref.watch(appRouterProvider),
+      builder: (context, child) => OfflineBanner(child: child!),
     );
   }
 }
