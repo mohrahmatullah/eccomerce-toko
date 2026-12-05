@@ -23,6 +23,9 @@ class KeystoreSecureStore implements SecureStore {
 }
 
 const deviceIdKey = 'ddk_device_id';
+const accessTokenKey = 'ddk_access_token';
+const refreshTokenKey = 'ddk_refresh_token';
+const userKey = 'ddk_user';
 
 /// UUID perangkat, dibuat sekali lalu stabil (header `X-Device-Id`).
 Future<String> deviceId(SecureStore store) async {
