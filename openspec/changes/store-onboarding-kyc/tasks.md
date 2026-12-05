@@ -32,10 +32,10 @@
 ## 7. After code
 - [x] 7.1 Regenerate `openapi/openapi.json`, klien TS dan Dart; update dokumen izin (matriks §2.2)
 ## 8. Test data
-- [ ] 8.1 Fixture `e2e/fixtures/kyc/`, `service_areas` uji, akun admin uji, helper pembuat toko per tes di `e2e/support/stores.ts`
+- [x] 8.1 Fixture `e2e/fixtures/kyc/`, `service_areas` uji, akun admin uji, helper pembuat toko per tes di `e2e/support/stores.ts` — *helper dan fixture KYC dibuat lewat `fixtures/media`; `service_areas` uji sengaja tidak dibuat global (poligon aktif menolak titik tes lain), N04 diuji di Rust*
 ## 9. E2E (Playwright)
-- [ ] 9.1 `e2e/tests/store-onboarding-kyc/*.spec.ts`: 29 skenario (C01 C03–C10, N01–N08, E01–E06, M01–M05) dengan fixture `storageState` per role
-- [ ] 9.2 Jalankan dua kali: `npx playwright test e2e/tests/store-onboarding-kyc` hijau
+- [ ] 9.1 `e2e/tests/store-onboarding-kyc/*.spec.ts`: 29 skenario (C01 C03–C10, N01–N08, E01–E06, M01–M05) dengan fixture `storageState` per role — *sebagian: 16 skenario API di `e2e/tests/store-onboarding-kyc/api.spec.ts` (C03 C07–C10 N01–N03 N05–N08 E01 E02 E04 E05 M01–M03); skenario web (C01 C04–C06 N03-web N08-web E06 M03-web), Android (C02), N04, E03, M04, M05 belum*
+- [ ] 9.2 Jalankan dua kali: `npx playwright test e2e/tests/store-onboarding-kyc` hijau — *project `api` 16/16 hijau 2x; sisa menunggu spec web*
   - Verified (isi saat tick: tanggal, commit, hasil): n/n PASS, twice
 ## 9m. Mobile
 - [ ] 9m.1 Tambah Semantics id sesuai Screens (`reg_*`, `review_status_*`, `store_*`) sebelum flow
