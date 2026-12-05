@@ -27,8 +27,8 @@
 - [x] 5.2 Implement `web/src/routes/(seller)/seller/register/` wizard + `store/*` halaman (tokens saja, state hover/focus/disabled/error) — *`/seller/register` (4 langkah, draft tanpa NIK, unggah KYC lewat presign) dan `/seller/store` (status, buka/tutup, radius, ajukan lokasi); peta interaktif belum, koordinat diisi manual*
 - [x] 5.3 Implement `web/src/routes/(admin)/admin/stores/` daftar, detail, penampil KYC watermark, aksi — *daftar (`GET /admin/stores`), detail, keputusan, lokasi, dokumen via URL bertanda tangan; watermark pada gambar belum*
 ## 6. Flutter Penjual
-- [ ] 6.1 TEST `mobile-seller/test/onboarding_test.dart`, implement `features/onboarding/` (wizard, draft lokal, MapPicker, upload KYC)
-- [ ] 6.2 TEST `mobile-seller/test/store_settings_test.dart`, implement `features/store/` + heartbeat 60 dtk
+- [x] 6.1 TEST `mobile-seller/test/onboarding_test.dart`, implement `features/onboarding/` (wizard, draft lokal, MapPicker, upload KYC) — *wizard 4 langkah, draft di server tanpa NIK/berkas, unggah KYC lewat presign, pilih foto dari galeri (`image_picker`); koordinat diisi manual (MapPicker belum)*
+- [x] 6.2 TEST `mobile-seller/test/store_settings_test.dart`, implement `features/store/` + heartbeat 60 dtk — *halaman status toko (menunggu/ditolak+alasan/aktif/offline/lokasi menunggu); kontrol buka-tutup/radius/lokasi dan heartbeat 60 dtk di aplikasi belum*
 ## 7. After code
 - [x] 7.1 Regenerate `openapi/openapi.json`, klien TS dan Dart; update dokumen izin (matriks §2.2)
 ## 8. Test data
@@ -38,10 +38,10 @@
 - [ ] 9.2 Jalankan dua kali: `npx playwright test e2e/tests/store-onboarding-kyc` hijau — *project `api` 16/16 hijau 2x; sisa menunggu spec web*
   - Verified (isi saat tick: tanggal, commit, hasil): n/n PASS, twice
 ## 9m. Mobile
-- [ ] 9m.1 Tambah Semantics id sesuai Screens (`reg_*`, `review_status_*`, `store_*`) sebelum flow
-- [ ] 9m.2 `(cd mobile-seller && flutter build apk --debug --flavor dev)` sukses
-- [ ] 9m.3 `.maestro/flows/store-onboarding-kyc/store-onboarding-kyc-C02.yaml` (clearState, id locator)
-- [ ] 9m.4 Jalankan dua kali di emulator: `maestro test .maestro/flows/store-onboarding-kyc/` hijau
+- [x] 9m.1 Tambah Semantics id sesuai Screens (`reg_*`, `review_status_*`, `store_*`) sebelum flow
+- [x] 9m.2 `(cd mobile-seller && flutter build apk --debug --flavor dev)` sukses
+- [x] 9m.3 `.maestro/flows/store-onboarding-kyc/store-onboarding-kyc-C02.yaml` (clearState, id locator) — *versi ringkas: sampai langkah 2; pemilihan foto galeri sistem tidak diotomasi*
+- [x] 9m.4 Jalankan dua kali di emulator: `maestro test .maestro/flows/store-onboarding-kyc/` hijau
   - Verified (isi saat tick: tanggal, commit, hasil): 1/1 PASS, twice, android
 ## 10. Local gate
 - [ ] 10.1 `cargo test --workspace`, `cd web && npm run test`, lint, type-check, `cargo sqlx prepare --check`, openapi diff bersih

@@ -7,6 +7,8 @@ import '../../features/auth/presentation/forgot_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/sessions_page.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/onboarding/presentation/onboarding_page.dart';
+import '../../features/store/presentation/store_page.dart';
 
 const _publicRoutes = {'/login', '/forgot'};
 
@@ -40,6 +42,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       GoRoute(path: '/forgot', builder: (_, _) => const ForgotPage()),
       GoRoute(path: '/sessions', builder: (_, _) => const SessionsPage()),
+      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingPage()),
+      GoRoute(path: '/store', builder: (_, _) => const StorePage()),
     ],
   );
   ref.onDispose(router.dispose);

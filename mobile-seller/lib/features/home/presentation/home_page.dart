@@ -29,6 +29,11 @@ class HomePage extends ConsumerWidget {
               ),
               const Spacer(),
               AuthLinkButton(
+                id: 'seller_open_store_button',
+                label: 'Toko saya',
+                onPressed: () => context.go('/store'),
+              ),
+              AuthLinkButton(
                 id: 'auth_go_sessions_button',
                 label: 'Sesi aktif',
                 onPressed: () => context.go('/sessions'),
