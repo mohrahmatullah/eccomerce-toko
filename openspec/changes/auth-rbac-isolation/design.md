@@ -90,10 +90,10 @@ Outbox WA `otp_verifikasi` (Authentication); notifikasi login perangkat baru (FC
 | android | BUYER | `buyer_login` | `auth_phone_input`, `auth_password_input`, `auth_otp_input` (perangkat baru), `auth_submit_button`, `auth_error_text`, `auth_go_forgot_button`, `auth_go_register_button` | idle/locked/suspended | pesan ROLE_MISMATCH | — | idem |
 | android | BUYER | `buyer_forgot` | `auth_phone_input`, `auth_otp_input`, `auth_new_password_input`, `auth_submit_button`, `auth_error_text`, `auth_back_button` | idle/sent | — | — | idem |
 | android | BUYER | `buyer_home` | `home_buyer`, `auth_logout_button` | — | tanpa token → login | — | cache terakhir |
-| android | SELLER | `seller_login` | `auth_phone_input`, `auth_password_input`, `auth_submit_button`, `auth_error_text` | idle/locked/suspended | akun BUYER ditolak | — | banner offline |
-| android | SELLER | `seller_forgot` | `auth_phone_input`, `auth_otp_input`, `auth_new_password_input` | idle/sent | — | — | idem |
-| android | SELLER | `seller_sessions` | `session_list`, `session_revoke_button` | empty/list | sesi orang lain | — | idem |
-| android | SELLER | `seller_home` | `seller_home` | — | tanpa token → login | — | — |
+| android | SELLER | `seller_login` | `auth_phone_input`, `auth_password_input`, `auth_otp_input` (perangkat baru), `auth_submit_button`, `auth_error_text`, `auth_go_forgot_button` | idle/locked/suspended | akun BUYER ditolak | — | banner offline |
+| android | SELLER | `seller_forgot` | `auth_phone_input`, `auth_otp_input`, `auth_new_password_input`, `auth_submit_button`, `auth_error_text`, `auth_back_button` | idle/sent | — | — | idem |
+| android | SELLER | `seller_sessions` | `session_list`, `session_revoke_button` (satu per sesi lain), `auth_error_text` | empty/list | sesi orang lain | — | idem |
+| android | SELLER | `seller_home` | `seller_home`, `auth_go_sessions_button`, `auth_logout_button` | — | tanpa token → login | — | — |
 
 ### Device journey (mobile only)
 1. Pembeli baru membuka APK Pembeli (emulator, lokasi dev), melewati GPS gate, membuka `buyer_register`, mengisi nama/nomor/password, centang ToS, meminta OTP, memasukkan `123456`, dan harus melihat `home_buyer`.
