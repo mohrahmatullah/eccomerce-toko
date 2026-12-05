@@ -50,12 +50,18 @@ async fn web_push_subscriptions_unique_endpoint_per_user(pool: PgPool) {
         )
     };
     assert_eq!(code(exec(&pool, &ins("https://e/1")).await), "OK");
-    assert_eq!(code(exec(&pool, &ins("https://e/1")).await), UNIQUE_VIOLATION);
+    assert_eq!(
+        code(exec(&pool, &ins("https://e/1")).await),
+        UNIQUE_VIOLATION
+    );
     assert_eq!(code(exec(&pool, &ins("https://e/2")).await), "OK");
     // pengguna dihapus -> langganan ikut terhapus
-    exec(&pool, &format!("DELETE FROM users WHERE id='{}'", common::SELLER))
-        .await
-        .ok();
+    exec(
+        &pool,
+        &format!("DELETE FROM users WHERE id='{}'", common::SELLER),
+    )
+    .await
+    .ok();
 }
 
 #[sqlx::test(migrations = "../../migrations")]

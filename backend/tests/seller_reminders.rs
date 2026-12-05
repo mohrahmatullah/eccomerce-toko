@@ -23,7 +23,9 @@ async fn setup(pool: &PgPool) -> (Uuid, DateTime<Utc>, Arc<FixedClock>, Runner) 
         .await
         .unwrap();
     let mut conn = pool.acquire().await.unwrap();
-    schedule_seller_timers(&mut conn, oid, created, 600).await.unwrap();
+    schedule_seller_timers(&mut conn, oid, created, 600)
+        .await
+        .unwrap();
     let clock = Arc::new(FixedClock::new(created));
     let mut r = Runner::with_clock(pool.clone(), clock.clone());
     orders::register(
@@ -38,10 +40,12 @@ async fn setup(pool: &PgPool) -> (Uuid, DateTime<Utc>, Arc<FixedClock>, Runner) 
 }
 
 async fn reminder_rows(pool: &PgPool) -> i64 {
-    sqlx::query_scalar("SELECT count(*) FROM notification_outbox WHERE template='pengingat_pesanan'")
-        .fetch_one(pool)
-        .await
-        .unwrap()
+    sqlx::query_scalar(
+        "SELECT count(*) FROM notification_outbox WHERE template='pengingat_pesanan'",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap()
 }
 
 async fn status(pool: &PgPool) -> String {
@@ -59,7 +63,10 @@ async fn scheduling_creates_three_jobs_at_30_70_and_100_percent(pool: PgPool) {
             .fetch_all(&pool)
             .await
             .unwrap();
-    let secs: Vec<(String, i64)> = rows.into_iter().map(|(t, r)| (t, (r - created).num_seconds())).collect();
+    let secs: Vec<(String, i64)> = rows
+        .into_iter()
+        .map(|(t, r)| (t, (r - created).num_seconds()))
+        .collect();
     assert_eq!(
         secs,
         [
@@ -75,7 +82,11 @@ async fn c04_two_reminders_then_timeout(pool: PgPool) {
     let (_, _, clock, r) = setup(&pool).await;
     clock.advance(Duration::seconds(181));
     r.run_once().await.unwrap();
-    assert_eq!(reminder_rows(&pool).await, 3, "pengingat 1: WA + FCM + WEBPUSH");
+    assert_eq!(
+        reminder_rows(&pool).await,
+        3,
+        "pengingat 1: WA + FCM + WEBPUSH"
+    );
     assert_eq!(status(&pool).await, "PENDING_SELLER");
 
     clock.advance(Duration::seconds(240)); // 421

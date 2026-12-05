@@ -30,13 +30,17 @@ async fn setup(pool: &PgPool, error_code: &str, last_seen_ago: Duration) -> Fx {
         .await
         .unwrap();
     let mut conn = pool.acquire().await.unwrap();
-    db::order_notify::order_created(&mut conn, oid, APP).await.unwrap();
+    db::order_notify::order_created(&mut conn, oid, APP)
+        .await
+        .unwrap();
     sqlx::query("UPDATE notification_outbox SET status='FAILED', error_code=$1, attempts=3")
         .bind(error_code)
         .execute(&mut *conn)
         .await
         .unwrap();
-    schedule_seller_timers(&mut conn, oid, created, 600).await.unwrap();
+    schedule_seller_timers(&mut conn, oid, created, 600)
+        .await
+        .unwrap();
     // jam dimajukan sampai batas respons; last_seen relatif terhadap jam itu
     let clock = Arc::new(FixedClock::new(created + Duration::seconds(601)));
     sqlx::query("UPDATE stores SET last_seen_at = $1")
@@ -78,7 +82,9 @@ async fn strikes(pool: &PgPool) -> i64 {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn e02_platform_failure_and_recent_seller_extends_once_then_cancels_without_strike(pool: PgPool) {
+async fn e02_platform_failure_and_recent_seller_extends_once_then_cancels_without_strike(
+    pool: PgPool,
+) {
     let fx = setup(&pool, "HTTP_500", Duration::seconds(20)).await;
     let before = worker::metrics::platform_notify_failure_total();
     fx.runner.run_once().await.unwrap();
@@ -87,7 +93,11 @@ async fn e02_platform_failure_and_recent_seller_extends_once_then_cancels_withou
     assert!(extended);
     assert_eq!(reason, None);
     assert_eq!((expires - fx.created).num_seconds(), 900, "maju 5 menit");
-    assert_eq!(worker::metrics::platform_notify_failure_total(), before + 1, "admin diberi sinyal");
+    assert_eq!(
+        worker::metrics::platform_notify_failure_total(),
+        before + 1,
+        "admin diberi sinyal"
+    );
 
     // 5 menit tanpa respons -> batal karena kegagalan platform, tanpa strike
     fx.clock.advance(Duration::seconds(301));
@@ -139,10 +149,12 @@ async fn recipient_caused_failure_is_not_a_platform_failure(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn delivered_notification_means_no_exception(pool: PgPool) {
     let fx = setup(&pool, "HTTP_500", Duration::seconds(5)).await;
-    sqlx::query("UPDATE notification_outbox SET status='SENT', error_code=NULL WHERE channel='FCM'")
-        .execute(&pool)
-        .await
-        .unwrap();
+    sqlx::query(
+        "UPDATE notification_outbox SET status='SENT', error_code=NULL WHERE channel='FCM'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
     fx.runner.run_once().await.unwrap();
     let (st, _, _, extended) = order(&pool).await;
     assert_eq!(st, "AUTO_CANCELLED");

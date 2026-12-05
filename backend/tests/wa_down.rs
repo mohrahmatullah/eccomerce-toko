@@ -5,7 +5,9 @@ mod common;
 mod support;
 
 use chrono::{DateTime, Duration, Utc};
-use common::{order_id, seed_order_with_items, seed_parties, seed_seller_channels, SELLER, SELLER_FCM};
+use common::{
+    order_id, seed_order_with_items, seed_parties, seed_seller_channels, SELLER, SELLER_FCM,
+};
 use integrations::fcm::{FcmClient, FcmConfig};
 use integrations::webpush::{VapidKeys, WebPushClient};
 use integrations::whatsapp::{WaClient, WaConfig};
@@ -75,7 +77,10 @@ async fn setup(pool: &PgPool, wa_status: u16, fcm: (u16, &'static str)) -> Fx {
     }
 }
 
-async fn row(pool: &PgPool, channel: &str) -> (String, i32, Option<String>, Option<String>, DateTime<Utc>) {
+async fn row(
+    pool: &PgPool,
+    channel: &str,
+) -> (String, i32, Option<String>, Option<String>, DateTime<Utc>) {
     sqlx::query_as(
         "SELECT status::text, attempts, error_code, provider_message_id, next_attempt_at \
          FROM notification_outbox WHERE channel = $1::notif_channel ORDER BY created_at LIMIT 1",
@@ -99,8 +104,15 @@ async fn c01_all_channels_sent_with_provider_ids(pool: PgPool) {
     // payload alarm: channel new_order_alarm, data hanya order_id/status/version
     let body: serde_json::Value =
         serde_json::from_slice(&fx.fcm.requests.lock().unwrap()[0].body).unwrap();
-    assert_eq!(body["message"]["android"]["notification"]["channel_id"], "new_order_alarm");
-    let keys: Vec<&String> = body["message"]["data"].as_object().unwrap().keys().collect();
+    assert_eq!(
+        body["message"]["android"]["notification"]["channel_id"],
+        "new_order_alarm"
+    );
+    let keys: Vec<&String> = body["message"]["data"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .collect();
     assert_eq!(keys.len(), 3);
     // WA: parameter berurutan sesuai template, tanpa nomor pembeli
     let wa_body = String::from_utf8(fx.wa.requests.lock().unwrap()[0].body.to_vec()).unwrap();
@@ -113,7 +125,10 @@ async fn e05_wa_down_still_sends_fcm_and_schedules_retry(pool: PgPool) {
     let fx = setup(&pool, 500, (200, FCM_OK)).await;
     send_due(&fx.ctx).await.unwrap();
     let wa = row(&pool, "WHATSAPP").await;
-    assert_eq!((wa.0.as_str(), wa.1, wa.2.as_deref()), ("FAILED", 1, Some("HTTP_500")));
+    assert_eq!(
+        (wa.0.as_str(), wa.1, wa.2.as_deref()),
+        ("FAILED", 1, Some("HTTP_500"))
+    );
     assert!(wa.4 > fx.clock.now(), "retry terjadwal");
     assert_eq!(row(&pool, "FCM").await.0, "SENT");
     let snap = worker::metrics::snapshot(&pool).await.unwrap();
@@ -168,21 +183,37 @@ async fn e04_stop_cancels_non_auth_wa_but_not_otp(pool: PgPool) {
     .unwrap();
     assert_eq!(
         st,
-        [("order_baru_penjual".into(), "CANCELLED".into()), ("otp_verifikasi".into(), "SENT".into())]
+        [
+            ("order_baru_penjual".into(), "CANCELLED".into()),
+            ("otp_verifikasi".into(), "SENT".into())
+        ]
     );
-    assert_eq!(fx.wa.requests.lock().unwrap().len(), 1, "hanya OTP yang dikirim");
+    assert_eq!(
+        fx.wa.requests.lock().unwrap().len(),
+        1,
+        "hanya OTP yang dikirim"
+    );
 }
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn unregistered_fcm_token_is_cleared_and_not_retried(pool: PgPool) {
-    let fx = setup(&pool, 200, (404, r#"{"error":{"status":"UNREGISTERED","message":"x"}}"#)).await;
+    let fx = setup(
+        &pool,
+        200,
+        (404, r#"{"error":{"status":"UNREGISTERED","message":"x"}}"#),
+    )
+    .await;
     send_due(&fx.ctx).await.unwrap();
     let f = row(&pool, "FCM").await;
-    assert_eq!((f.0.as_str(), f.1, f.2.as_deref()), ("FAILED", 8, Some("UNREGISTERED")));
-    let tok: Option<String> = sqlx::query_scalar("SELECT fcm_token FROM devices WHERE fcm_token IS NOT NULL")
-        .fetch_optional(&pool)
-        .await
-        .unwrap();
+    assert_eq!(
+        (f.0.as_str(), f.1, f.2.as_deref()),
+        ("FAILED", 8, Some("UNREGISTERED"))
+    );
+    let tok: Option<String> =
+        sqlx::query_scalar("SELECT fcm_token FROM devices WHERE fcm_token IS NOT NULL")
+            .fetch_optional(&pool)
+            .await
+            .unwrap();
     assert_eq!(tok, None, "token {SELLER_FCM} dihapus");
 }
 

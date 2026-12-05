@@ -23,7 +23,20 @@ struct OrderRow {
 }
 
 async fn load(conn: &mut PgConnection, order_id: Uuid) -> Result<OrderRow, sqlx::Error> {
-    let r: (String, String, String, i32, i64, i32, Option<DateTime<Utc>>, i64, Uuid, String, Uuid) =
+    type Raw = (
+        String,
+        String,
+        String,
+        i32,
+        i64,
+        i32,
+        Option<DateTime<Utc>>,
+        i64,
+        Uuid,
+        String,
+        Uuid,
+    );
+    let r: Raw =
         sqlx::query_as(
             "SELECT o.order_code, o.short_code, o.status::text, o.version, o.total_amount, o.distance_m, \
                     o.expires_at, (SELECT count(*) FROM order_items i WHERE i.order_id = o.id), \
@@ -70,11 +83,16 @@ async fn device_tokens(conn: &mut PgConnection, user_id: Uuid) -> Result<Vec<Str
     .await
 }
 
-async fn push_endpoints(conn: &mut PgConnection, user_id: Uuid) -> Result<Vec<String>, sqlx::Error> {
-    sqlx::query_scalar("SELECT endpoint FROM web_push_subscriptions WHERE user_id=$1 ORDER BY created_at")
-        .bind(user_id)
-        .fetch_all(conn)
-        .await
+async fn push_endpoints(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT endpoint FROM web_push_subscriptions WHERE user_id=$1 ORDER BY created_at",
+    )
+    .bind(user_id)
+    .fetch_all(conn)
+    .await
 }
 
 fn push_params(o: &OrderRow, order_id: Uuid) -> Value {
@@ -97,7 +115,11 @@ async fn to_seller(
         template: template.to_owned(),
         params,
     };
-    enqueue(conn, &base(Channel::Whatsapp, o.seller_phone.clone(), wa_params)).await?;
+    enqueue(
+        conn,
+        &base(Channel::Whatsapp, o.seller_phone.clone(), wa_params),
+    )
+    .await?;
     for token in device_tokens(conn, o.seller_id).await? {
         enqueue(conn, &base(Channel::Fcm, token, push_params(o, order_id))).await?;
     }
@@ -133,7 +155,9 @@ pub async fn seller_reminder(
     now: DateTime<Utc>,
 ) -> Result<(), OutboxError> {
     let o = load(conn, order_id).await?;
-    let left = o.expires_at.map_or(0, |e| ((e - now).num_seconds().max(0) + 59) / 60);
+    let left = o
+        .expires_at
+        .map_or(0, |e| ((e - now).num_seconds().max(0) + 59) / 60);
     let params = json!({
         "kode_pesanan": o.code,
         "sisa_menit": left.to_string(),
@@ -185,7 +209,10 @@ pub async fn buyer_status(
     Ok(())
 }
 
-async fn variables(conn: &mut PgConnection, template: &str) -> Result<Option<(String, Vec<(String, String)>)>, sqlx::Error> {
+async fn variables(
+    conn: &mut PgConnection,
+    template: &str,
+) -> Result<Option<(String, Vec<(String, String)>)>, sqlx::Error> {
     let row: Option<(String, Value)> =
         sqlx::query_as("SELECT body_preview, variables FROM wa_templates WHERE name = $1")
             .bind(template)
@@ -215,12 +242,21 @@ pub fn ordered_values(names: &[String], params: &Value) -> Vec<String> {
     let obj = params.as_object().unwrap_or(&empty);
     names
         .iter()
-        .map(|n| obj.get(n).and_then(Value::as_str).unwrap_or_default().to_owned())
+        .map(|n| {
+            obj.get(n)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned()
+        })
         .collect()
 }
 
 /// Teks akhir yang dikirim WA untuk `template` + `params`; `None` bila template tidak ada.
-pub async fn render(conn: &mut PgConnection, template: &str, params: &Value) -> Result<Option<String>, sqlx::Error> {
+pub async fn render(
+    conn: &mut PgConnection,
+    template: &str,
+    params: &Value,
+) -> Result<Option<String>, sqlx::Error> {
     let Some((body, vars)) = variables(conn, template).await? else {
         return Ok(None);
     };
@@ -229,7 +265,10 @@ pub async fn render(conn: &mut PgConnection, template: &str, params: &Value) -> 
 }
 
 /// Pratinjau dengan contoh variabel (uji kirim admin dan pratinjau template).
-pub async fn render_example(conn: &mut PgConnection, template: &str) -> Result<String, sqlx::Error> {
+pub async fn render_example(
+    conn: &mut PgConnection,
+    template: &str,
+) -> Result<String, sqlx::Error> {
     let Some((body, vars)) = variables(conn, template).await? else {
         return Err(sqlx::Error::RowNotFound);
     };

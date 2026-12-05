@@ -136,14 +136,17 @@ pub async fn seed_order_with_items(pool: &PgPool, n: u32, status: &str, items: u
     .unwrap();
     exec(
         pool,
-        &order_sql_with(n, status, "30000", "0", "30000").replace("1500, gen_random_uuid()", "1200, gen_random_uuid()"),
+        &order_sql_with(n, status, "30000", "0", "30000")
+            .replace("1500, gen_random_uuid()", "1200, gen_random_uuid()"),
     )
     .await
     .unwrap();
     let oid = order_id(n);
     exec(
         pool,
-        &format!("UPDATE orders SET expires_at = created_at + interval '600 seconds' WHERE id='{oid}'"),
+        &format!(
+            "UPDATE orders SET expires_at = created_at + interval '600 seconds' WHERE id='{oid}'"
+        ),
     )
     .await
     .unwrap();

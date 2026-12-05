@@ -1,6 +1,8 @@
 //! Kontrak OpenAPI (utoipa). `api openapi > openapi/openapi.json` meregenerasi berkasnya.
 
-use crate::routes::{auth_admin, auth_buyer, auth_common, auth_seller, me, notifications as nt, ops, public};
+use crate::routes::{
+    auth_admin, auth_buyer, auth_common, auth_seller, me, notifications as nt, ops, public,
+};
 use dto::*;
 use utoipa::OpenApi;
 

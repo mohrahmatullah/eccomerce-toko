@@ -7,7 +7,12 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 /// Simpan token FCM pada perangkat pemanggil; token yang sama dilepas dari perangkat lain (satu pemilik).
-pub async fn set_fcm_token(pool: &PgPool, user_id: Uuid, device_id: Uuid, token: &str) -> Result<bool, sqlx::Error> {
+pub async fn set_fcm_token(
+    pool: &PgPool,
+    user_id: Uuid,
+    device_id: Uuid,
+    token: &str,
+) -> Result<bool, sqlx::Error> {
     let mut tx = pool.begin().await?;
     sqlx::query("UPDATE devices SET fcm_token = NULL WHERE fcm_token = $1 AND id <> $2")
         .bind(token)
@@ -47,17 +52,23 @@ pub async fn upsert_push_subscription(
 }
 
 pub async fn set_wa_notify(pool: &PgPool, buyer_id: Uuid, on: bool) -> Result<bool, sqlx::Error> {
-    Ok(sqlx::query("UPDATE buyer_profiles SET wa_notify = $2 WHERE user_id = $1")
-        .bind(buyer_id)
-        .bind(on)
-        .execute(pool)
-        .await?
-        .rows_affected()
-        == 1)
+    Ok(
+        sqlx::query("UPDATE buyer_profiles SET wa_notify = $2 WHERE user_id = $1")
+            .bind(buyer_id)
+            .bind(on)
+            .execute(pool)
+            .await?
+            .rows_affected()
+            == 1,
+    )
 }
 
 /// Deep link: hanya pesanan milik toko penjual itu (IDOR: toko lain -> `None`).
-pub async fn resolve_order(pool: &PgPool, owner_id: Uuid, short_code: &str) -> Result<Option<(Uuid, String, String)>, sqlx::Error> {
+pub async fn resolve_order(
+    pool: &PgPool,
+    owner_id: Uuid,
+    short_code: &str,
+) -> Result<Option<(Uuid, String, String)>, sqlx::Error> {
     sqlx::query_as(
         "SELECT o.id, o.short_code, o.status::text FROM orders o JOIN stores s ON s.id = o.store_id \
          WHERE o.short_code = $1 AND s.owner_id = $2",
@@ -69,7 +80,12 @@ pub async fn resolve_order(pool: &PgPool, owner_id: Uuid, short_code: &str) -> R
 }
 
 /// Maju-saja dan idempoten: status yang sama atau lebih rendah tidak mengubah apa pun.
-pub async fn apply_wa_status(pool: &PgPool, message_id: &str, status: &str, error_code: Option<&str>) -> Result<u64, sqlx::Error> {
+pub async fn apply_wa_status(
+    pool: &PgPool,
+    message_id: &str,
+    status: &str,
+    error_code: Option<&str>,
+) -> Result<u64, sqlx::Error> {
     let q = match status {
         "delivered" => {
             "UPDATE notification_outbox SET status='DELIVERED', delivered_at=now() \
@@ -175,7 +191,11 @@ pub async fn health(pool: &PgPool) -> Result<Health, sqlx::Error> {
     )
     .fetch_one(pool)
     .await?;
-    let ratio = if wa_total == 0 { 0.0 } else { wa_failed as f64 / wa_total as f64 };
+    let ratio = if wa_total == 0 {
+        0.0
+    } else {
+        wa_failed as f64 / wa_total as f64
+    };
     Ok(Health {
         queue_depth: depth,
         failed_count: failed,
@@ -192,11 +212,12 @@ pub enum RetryResult {
 
 pub async fn retry(pool: &PgPool, id: Uuid, admin_id: Uuid) -> Result<RetryResult, sqlx::Error> {
     let mut tx = pool.begin().await?;
-    let row: Option<(String, i32)> =
-        sqlx::query_as("SELECT status::text, attempts FROM notification_outbox WHERE id = $1 FOR UPDATE")
-            .bind(id)
-            .fetch_optional(&mut *tx)
-            .await?;
+    let row: Option<(String, i32)> = sqlx::query_as(
+        "SELECT status::text, attempts FROM notification_outbox WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?;
     let Some((status, attempts)) = row else {
         return Ok(RetryResult::NotFound);
     };
@@ -309,10 +330,17 @@ pub async fn update_template(
     .bind(admin_id)
     .fetch_one(&mut *tx)
     .await?;
-    let snap = |t: &TemplateView| {
-        serde_json::json!({"body_preview": t.body_preview, "variables": t.variables, "is_active": t.is_active, "meta_status": t.meta_status})
-    };
-    audit(&mut tx, admin_id, "WA_TEMPLATE_UPDATE", "wa_template", name, Some(snap(&before)), Some(snap(&after))).await?;
+    let snap = |t: &TemplateView| serde_json::json!({"body_preview": t.body_preview, "variables": t.variables, "is_active": t.is_active, "meta_status": t.meta_status});
+    audit(
+        &mut tx,
+        admin_id,
+        "WA_TEMPLATE_UPDATE",
+        "wa_template",
+        name,
+        Some(snap(&before)),
+        Some(snap(&after)),
+    )
+    .await?;
     tx.commit().await?;
     Ok(Some(after))
 }

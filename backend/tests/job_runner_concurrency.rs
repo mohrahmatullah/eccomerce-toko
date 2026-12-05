@@ -43,9 +43,11 @@ async fn e03_two_workers_hundred_jobs_each_exactly_once(pool: PgPool) {
         a.unwrap();
         b.unwrap();
     }
-    let seen = seen.lock().unwrap();
-    assert_eq!(seen.len(), 100, "semua job diproses");
-    assert!(seen.values().all(|c| *c == 1), "tidak ada eksekusi ganda");
+    {
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen.len(), 100, "semua job diproses");
+        assert!(seen.values().all(|c| *c == 1), "tidak ada eksekusi ganda");
+    }
     let running: i64 =
         sqlx::query_scalar("SELECT count(*) FROM jobs WHERE status IN ('RUNNING','PENDING')")
             .fetch_one(&pool)

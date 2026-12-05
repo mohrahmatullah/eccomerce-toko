@@ -16,7 +16,9 @@ async fn order_baru_penjual_renders_required_fields_and_nothing_sensitive(pool: 
     seed_order_with_items(&pool, 1, "PENDING_SELLER", 3).await;
     let oid: Uuid = order_id(1).parse().unwrap();
     let mut conn = pool.acquire().await.unwrap();
-    order_notify::order_created(&mut conn, oid, APP).await.unwrap();
+    order_notify::order_created(&mut conn, oid, APP)
+        .await
+        .unwrap();
 
     let (template, params): (String, serde_json::Value) = sqlx::query_as(
         "SELECT template, params FROM notification_outbox WHERE channel='WHATSAPP' AND order_id=$1",
@@ -26,7 +28,10 @@ async fn order_baru_penjual_renders_required_fields_and_nothing_sensitive(pool: 
     .await
     .unwrap();
     assert_eq!(template, "order_baru_penjual");
-    let text = order_notify::render(&mut conn, &template, &params).await.unwrap().unwrap();
+    let text = order_notify::render(&mut conn, &template, &params)
+        .await
+        .unwrap()
+        .unwrap();
     let short: String = sqlx::query_scalar("SELECT short_code FROM orders WHERE id=$1")
         .bind(oid)
         .fetch_one(&mut *conn)
@@ -39,7 +44,10 @@ async fn order_baru_penjual_renders_required_fields_and_nothing_sensitive(pool: 
     assert!(text.contains(&format!("{APP}/o/{short}")), "{text}");
     assert!(text.contains("Respons sebelum"), "{text}");
     // M03: tidak ada PIN, nomor pembeli, atau alamat di teks maupun parameter manapun di outbox
-    assert!(!text.contains("6281200000001") && !text.contains("081200000001"), "{text}");
+    assert!(
+        !text.contains("6281200000001") && !text.contains("081200000001"),
+        "{text}"
+    );
     let all: Vec<serde_json::Value> =
         sqlx::query_scalar("SELECT params FROM notification_outbox WHERE order_id=$1")
             .bind(oid)

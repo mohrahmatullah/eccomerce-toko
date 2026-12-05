@@ -30,16 +30,21 @@ fn db_err(e: impl std::fmt::Display) -> String {
 }
 
 async fn setting(pool: &PgPool, key: &str) -> Result<i64, String> {
-    let v: serde_json::Value = sqlx::query_scalar("SELECT value FROM system_settings WHERE key = $1")
-        .bind(key)
-        .fetch_one(pool)
-        .await
-        .map_err(db_err)?;
-    v.as_i64().ok_or_else(|| format!("setting {key} bukan angka"))
+    let v: serde_json::Value =
+        sqlx::query_scalar("SELECT value FROM system_settings WHERE key = $1")
+            .bind(key)
+            .fetch_one(pool)
+            .await
+            .map_err(db_err)?;
+    v.as_i64()
+        .ok_or_else(|| format!("setting {key} bukan angka"))
 }
 
 pub fn register(runner: &mut Runner, ctx: Arc<OrderCtx>) {
-    for (kind, which) in [(job_type::SELLER_REMINDER_1, 1), (job_type::SELLER_REMINDER_2, 2)] {
+    for (kind, which) in [
+        (job_type::SELLER_REMINDER_1, 1),
+        (job_type::SELLER_REMINDER_2, 2),
+    ] {
         let c = ctx.clone();
         runner.register_outcome(kind, move |p| {
             let c = c.clone();
@@ -123,10 +128,20 @@ async fn auto_cancel(c: &OrderCtx, p: &Value) -> Result<Outcome, String> {
     let o = load_pending(&c.pool, id).await?;
 
     if o.extended {
-        return cancel(c, id, now, "PLATFORM_NOTIFY_FAILURE", None, "Notifikasi ke penjual gagal dikirim").await;
+        return cancel(
+            c,
+            id,
+            now,
+            "PLATFORM_NOTIFY_FAILURE",
+            None,
+            "Notifikasi ke penjual gagal dikirim",
+        )
+        .await;
     }
     let window = setting(&c.pool, "seller_notify_last_seen_sec").await?;
-    let seen_recently = o.last_seen.is_some_and(|t| now - t <= Duration::seconds(window));
+    let seen_recently = o
+        .last_seen
+        .is_some_and(|t| now - t <= Duration::seconds(window));
     if seen_recently && all_new_order_failed_by_platform(&c.pool, id).await? {
         let ext = Duration::seconds(setting(&c.pool, "seller_notify_extension_sec").await?);
         let new_expiry = o.expires_at.unwrap_or(now) + ext;
@@ -145,15 +160,29 @@ async fn auto_cancel(c: &OrderCtx, p: &Value) -> Result<Outcome, String> {
         if changed == 0 {
             return Ok(Outcome::Skipped);
         }
-        enqueue_conn(&mut tx, job_type::AUTO_CANCEL_SELLER_TIMEOUT, id, new_expiry, ":ext")
-            .await
-            .map_err(db_err)?;
+        enqueue_conn(
+            &mut tx,
+            job_type::AUTO_CANCEL_SELLER_TIMEOUT,
+            id,
+            new_expiry,
+            ":ext",
+        )
+        .await
+        .map_err(db_err)?;
         tx.commit().await.map_err(db_err)?;
         crate::metrics::inc_platform_notify_failure();
         tracing::warn!(order_id = %id, "PLATFORM_NOTIFY_FAILURE: batas respons diperpanjang sekali");
         return Ok(Outcome::Done);
     }
-    cancel(c, id, now, "SELLER_TIMEOUT", Some(o.seller_id), "Penjual tidak merespons tepat waktu").await
+    cancel(
+        c,
+        id,
+        now,
+        "SELLER_TIMEOUT",
+        Some(o.seller_id),
+        "Penjual tidak merespons tepat waktu",
+    )
+    .await
 }
 
 /// Batalkan + riwayat + (opsional) strike + notifikasi dalam satu transaksi.
@@ -167,9 +196,16 @@ async fn cancel(
 ) -> Result<Outcome, String> {
     let days = setting(&c.pool, "strike_seller_auto_cancel_days").await?;
     let mut tx = c.pool.begin().await.map_err(db_err)?;
-    let changed = orders::apply_system_transition(&mut tx, id, "PENDING_SELLER", "AUTO_CANCELLED", Some(reason), now)
-        .await
-        .map_err(db_err)?;
+    let changed = orders::apply_system_transition(
+        &mut tx,
+        id,
+        "PENDING_SELLER",
+        "AUTO_CANCELLED",
+        Some(reason),
+        now,
+    )
+    .await
+    .map_err(db_err)?;
     if !changed {
         return Ok(Outcome::Skipped);
     }
@@ -186,7 +222,9 @@ async fn cancel(
         .await
         .map_err(db_err)?;
     }
-    order_notify::order_cancelled(&mut tx, id, text).await.map_err(db_err)?;
+    order_notify::order_cancelled(&mut tx, id, text)
+        .await
+        .map_err(db_err)?;
     tx.commit().await.map_err(db_err)?;
     Ok(Outcome::Done)
 }

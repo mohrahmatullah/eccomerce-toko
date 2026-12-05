@@ -16,7 +16,16 @@ pub fn alarm_message(
     status: &str,
     version: i32,
 ) -> Value {
-    message(token, title, body, order_id, status, version, ALARM_CHANNEL, "high")
+    message(
+        token,
+        title,
+        body,
+        order_id,
+        status,
+        version,
+        ALARM_CHANNEL,
+        "high",
+    )
 }
 
 /// Pesan pembaruan biasa (pembeli, atau penjual selain pesanan baru).
@@ -28,7 +37,16 @@ pub fn update_message(
     status: &str,
     version: i32,
 ) -> Value {
-    message(token, title, body, order_id, status, version, UPDATES_CHANNEL, "high")
+    message(
+        token,
+        title,
+        body,
+        order_id,
+        status,
+        version,
+        UPDATES_CHANNEL,
+        "high",
+    )
 }
 
 #[allow(clippy::too_many_arguments)]

@@ -64,7 +64,7 @@ pub fn rupiah(amount: i64) -> String {
     let digits = amount.unsigned_abs().to_string();
     let mut grouped = String::new();
     for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             grouped.push('.');
         }
         grouped.push(c);
@@ -109,7 +109,10 @@ pub fn scan_params(params: &serde_json::Value) -> Result<(), String> {
 fn is_uuid(s: &str) -> bool {
     let parts: Vec<&str> = s.split('-').collect();
     parts.len() == 5
-        && [8, 4, 4, 4, 12].iter().zip(&parts).all(|(n, p)| p.len() == *n)
+        && [8, 4, 4, 4, 12]
+            .iter()
+            .zip(&parts)
+            .all(|(n, p)| p.len() == *n)
         && s.chars().all(|c| c == '-' || c.is_ascii_hexdigit())
 }
 
@@ -149,7 +152,10 @@ mod tests {
 
     #[test]
     fn render_and_validate() {
-        assert_eq!(render("A {{1}} B {{2}}", &["x".into(), "y".into()]), "A x B y");
+        assert_eq!(
+            render("A {{1}} B {{2}}", &["x".into(), "y".into()]),
+            "A x B y"
+        );
         assert_eq!(render("{{3}}!", &["x".into()]), "!");
         assert_eq!(max_placeholder("{{1}} {{9}}"), 9);
         assert!(validate("{{1}} {{2}}", 2).is_ok());

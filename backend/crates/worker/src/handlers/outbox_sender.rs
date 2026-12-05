@@ -66,14 +66,16 @@ async fn claim(pool: &PgPool, now: DateTime<Utc>) -> Result<Vec<Row>, sqlx::Erro
     .await?;
     Ok(rows
         .into_iter()
-        .map(|(id, channel, to_address, template, params, attempts)| Row {
-            id,
-            channel,
-            to_address,
-            template,
-            params,
-            attempts,
-        })
+        .map(
+            |(id, channel, to_address, template, params, attempts)| Row {
+                id,
+                channel,
+                to_address,
+                template,
+                params,
+                attempts,
+            },
+        )
         .collect())
 }
 
@@ -94,11 +96,19 @@ async fn send_one(ctx: &OutboxCtx, r: &Row) -> Result<Sent, SendError> {
     match r.channel.as_str() {
         "WHATSAPP" => send_wa(ctx, r).await,
         "FCM" => {
-            let c = ctx.senders.fcm.as_ref().ok_or_else(|| not_configured("FCM"))?;
+            let c = ctx
+                .senders
+                .fcm
+                .as_ref()
+                .ok_or_else(|| not_configured("FCM"))?;
             c.send(&fcm_message(r)).await.map(|id| Sent::Id(Some(id)))
         }
         "WEBPUSH" => {
-            let c = ctx.senders.push.as_ref().ok_or_else(|| not_configured("Web Push"))?;
+            let c = ctx
+                .senders
+                .push
+                .as_ref()
+                .ok_or_else(|| not_configured("Web Push"))?;
             c.send(&r.to_address).await.map(|()| Sent::Id(None))
         }
         other => Err(SendError::Provider {
@@ -113,12 +123,13 @@ async fn send_wa(ctx: &OutboxCtx, r: &Row) -> Result<Sent, SendError> {
         code: "DB_ERROR".into(),
         detail: e.to_string().chars().take(200).collect(),
     };
-    let tpl: Option<(String, String, Value)> =
-        sqlx::query_as("SELECT language, category, variables FROM wa_templates WHERE name = $1 AND is_active")
-            .bind(&r.template)
-            .fetch_optional(&ctx.pool)
-            .await
-            .map_err(db_err)?;
+    let tpl: Option<(String, String, Value)> = sqlx::query_as(
+        "SELECT language, category, variables FROM wa_templates WHERE name = $1 AND is_active",
+    )
+    .bind(&r.template)
+    .fetch_optional(&ctx.pool)
+    .await
+    .map_err(db_err)?;
     let Some((lang, category, variables)) = tpl else {
         return Err(SendError::Provider {
             code: "TEMPLATE_UNKNOWN".into(),
@@ -139,10 +150,18 @@ async fn send_wa(ctx: &OutboxCtx, r: &Row) -> Result<Sent, SendError> {
     }
     let names: Vec<String> = variables
         .as_array()
-        .map(|a| a.iter().filter_map(|v| v["name"].as_str().map(str::to_owned)).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v["name"].as_str().map(str::to_owned))
+                .collect()
+        })
         .unwrap_or_default();
     let values = order_notify::ordered_values(&names, &r.params);
-    let c = ctx.senders.wa.as_ref().ok_or_else(|| not_configured("WhatsApp"))?;
+    let c = ctx
+        .senders
+        .wa
+        .as_ref()
+        .ok_or_else(|| not_configured("WhatsApp"))?;
     c.send_template(&r.to_address, &r.template, &lang, &values)
         .await
         .map(|s| Sent::Id(Some(s.message_id)))
@@ -152,20 +171,48 @@ fn fcm_message(r: &Row) -> Value {
     let p = |k: &str| r.params[k].as_str().unwrap_or_default().to_owned();
     let version = r.params["version"].as_i64().unwrap_or(0) as i32;
     let (title, body, alarm) = match r.template.as_str() {
-        "order_baru_penjual" => ("Pesanan baru", "Segera buka aplikasi untuk merespons.", true),
+        "order_baru_penjual" => (
+            "Pesanan baru",
+            "Segera buka aplikasi untuk merespons.",
+            true,
+        ),
         "pengingat_pesanan" => ("Pengingat pesanan", "Pesanan menunggu respons Anda.", true),
-        "pesanan_dibatalkan_penjual" => ("Pesanan dibatalkan", "Buka aplikasi untuk melihat rincian.", false),
-        _ => ("Status pesanan", "Buka aplikasi untuk melihat rincian.", false),
+        "pesanan_dibatalkan_penjual" => (
+            "Pesanan dibatalkan",
+            "Buka aplikasi untuk melihat rincian.",
+            false,
+        ),
+        _ => (
+            "Status pesanan",
+            "Buka aplikasi untuk melihat rincian.",
+            false,
+        ),
     };
     if alarm {
-        fcm::alarm_message(&r.to_address, title, body, &p("order_id"), &p("status"), version)
+        fcm::alarm_message(
+            &r.to_address,
+            title,
+            body,
+            &p("order_id"),
+            &p("status"),
+            version,
+        )
     } else {
-        fcm::update_message(&r.to_address, title, body, &p("order_id"), &p("status"), version)
+        fcm::update_message(
+            &r.to_address,
+            title,
+            body,
+            &p("order_id"),
+            &p("status"),
+            version,
+        )
     }
 }
 
 fn backoff(attempts: i32) -> Duration {
-    let exp = u32::try_from(attempts.saturating_sub(1).max(0)).unwrap_or(0).min(20);
+    let exp = u32::try_from(attempts.saturating_sub(1).max(0))
+        .unwrap_or(0)
+        .min(20);
     Duration::seconds((BASE_BACKOFF_SECS << exp).min(MAX_BACKOFF_SECS))
 }
 

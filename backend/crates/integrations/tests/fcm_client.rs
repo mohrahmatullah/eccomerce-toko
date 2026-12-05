@@ -7,11 +7,21 @@ use serde_json::{json, Value};
 
 #[test]
 fn alarm_payload_has_channel_priority_and_minimal_data() {
-    let m = alarm_message("tok-1", "Pesanan baru", "Buka aplikasi", "ord-1", "PENDING_SELLER", 1);
+    let m = alarm_message(
+        "tok-1",
+        "Pesanan baru",
+        "Buka aplikasi",
+        "ord-1",
+        "PENDING_SELLER",
+        1,
+    );
     let msg = &m["message"];
     assert_eq!(msg["token"], "tok-1");
     assert_eq!(msg["android"]["priority"], "high");
-    assert_eq!(msg["android"]["notification"]["channel_id"], "new_order_alarm");
+    assert_eq!(
+        msg["android"]["notification"]["channel_id"],
+        "new_order_alarm"
+    );
     // data hanya order_id, status, version (semua string menurut FCM)
     let data: Vec<_> = msg["data"].as_object().unwrap().keys().cloned().collect();
     let mut data = data;
@@ -32,7 +42,13 @@ fn client(base: &str) -> FcmClient {
 
 #[tokio::test]
 async fn send_success_returns_message_name() {
-    let stub = support::spawn(|_| (200, json!({"name":"projects/proj/messages/0:1"}).to_string())).await;
+    let stub = support::spawn(|_| {
+        (
+            200,
+            json!({"name":"projects/proj/messages/0:1"}).to_string(),
+        )
+    })
+    .await;
     let m = alarm_message("t", "a", "b", "o", "PENDING_SELLER", 1);
     let id = client(&stub.base).send(&m).await.unwrap();
     assert_eq!(id, "projects/proj/messages/0:1");
@@ -48,7 +64,8 @@ async fn unregistered_token_is_recipient_caused() {
     let stub = support::spawn(|_| {
         (
             404,
-            json!({"error":{"status":"UNREGISTERED","message":"Requested entity was not found."}}).to_string(),
+            json!({"error":{"status":"UNREGISTERED","message":"Requested entity was not found."}})
+                .to_string(),
         )
     })
     .await;

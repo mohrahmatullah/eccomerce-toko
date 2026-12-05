@@ -88,13 +88,15 @@ async fn pending_order_is_auto_cancelled_with_strike_history_and_notifications(p
     let rep = runner(&pool, clock).run_once().await.unwrap();
     assert_eq!(rep.done, 1);
     assert_eq!(job_status(&pool, id).await, "DONE");
-    let (st, reason, by): (String, Option<String>, Option<String>) = sqlx::query_as(
-        "SELECT status::text, cancel_reason, cancelled_by::text FROM orders",
-    )
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert_eq!((st.as_str(), reason.as_deref(), by.as_deref()), ("AUTO_CANCELLED", Some("SELLER_TIMEOUT"), Some("SYSTEM")));
+    let (st, reason, by): (String, Option<String>, Option<String>) =
+        sqlx::query_as("SELECT status::text, cancel_reason, cancelled_by::text FROM orders")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(
+        (st.as_str(), reason.as_deref(), by.as_deref()),
+        ("AUTO_CANCELLED", Some("SELLER_TIMEOUT"), Some("SYSTEM"))
+    );
     let hist: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM order_status_history WHERE to_status='AUTO_CANCELLED' AND actor='SYSTEM'",
     )

@@ -26,18 +26,23 @@ async fn e05_rollback_removes_outbox_rows(pool: PgPool) {
     let oid: Uuid = order_id(1).parse().unwrap();
 
     let mut tx = pool.begin().await.unwrap();
-    order_notify::order_created(&mut tx, oid, APP).await.unwrap();
-    let inside: i64 = sqlx::query_scalar("SELECT count(*) FROM notification_outbox WHERE order_id=$1")
-        .bind(oid)
-        .fetch_one(&mut *tx)
+    order_notify::order_created(&mut tx, oid, APP)
         .await
         .unwrap();
+    let inside: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM notification_outbox WHERE order_id=$1")
+            .bind(oid)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
     assert_eq!(inside, 3, "WA + FCM + WEBPUSH di dalam transaksi");
     tx.rollback().await.unwrap();
     assert_eq!(count(&pool).await, 0, "rollback membuang outbox");
 
     let mut tx = pool.begin().await.unwrap();
-    order_notify::order_created(&mut tx, oid, APP).await.unwrap();
+    order_notify::order_created(&mut tx, oid, APP)
+        .await
+        .unwrap();
     tx.commit().await.unwrap();
     assert_eq!(count(&pool).await, 3);
     let chans: Vec<String> =

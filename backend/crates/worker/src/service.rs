@@ -81,7 +81,8 @@ impl NotifyEnv {
     pub fn from_env() -> Self {
         let wa = match (var("WA_PHONE_NUMBER_ID"), var("WA_ACCESS_TOKEN")) {
             (Some(phone_number_id), Some(access_token)) => Some(integrations::whatsapp::WaConfig {
-                base_url: var("WA_API_BASE").unwrap_or_else(|| "https://graph.facebook.com/v21.0".into()),
+                base_url: var("WA_API_BASE")
+                    .unwrap_or_else(|| "https://graph.facebook.com/v21.0".into()),
                 phone_number_id,
                 access_token,
             }),
@@ -90,7 +91,8 @@ impl NotifyEnv {
         // TODO(verify): token OAuth2 akun layanan FCM diperbarui di luar proses (deploy, tugas 10.x).
         let fcm = match (var("FCM_PROJECT_ID"), var("FCM_ACCESS_TOKEN")) {
             (Some(project_id), Some(access_token)) => Some(integrations::fcm::FcmConfig {
-                base_url: var("FCM_API_BASE").unwrap_or_else(|| "https://fcm.googleapis.com".into()),
+                base_url: var("FCM_API_BASE")
+                    .unwrap_or_else(|| "https://fcm.googleapis.com".into()),
                 project_id,
                 access_token,
             }),
@@ -117,7 +119,10 @@ impl NotifyEnv {
         Senders {
             wa: self.wa.clone().map(integrations::whatsapp::WaClient::new),
             fcm: self.fcm.clone().map(integrations::fcm::FcmClient::new),
-            push: self.vapid.clone().map(integrations::webpush::WebPushClient::new),
+            push: self
+                .vapid
+                .clone()
+                .map(integrations::webpush::WebPushClient::new),
         }
     }
 }

@@ -60,7 +60,11 @@ async fn provider_error_131026_is_reported_with_code() {
         }
         other => panic!("{other:?}"),
     }
-    assert!(!SendError::Provider { code: "131026".into(), detail: String::new() }.is_platform_cause());
+    assert!(!SendError::Provider {
+        code: "131026".into(),
+        detail: String::new()
+    }
+    .is_platform_cause());
 }
 
 #[tokio::test]

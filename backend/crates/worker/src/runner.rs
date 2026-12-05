@@ -120,7 +120,11 @@ impl Runner {
             };
             match result {
                 Ok(outcome) => {
-                    let status = if outcome == Outcome::Skipped { "SKIPPED" } else { "DONE" };
+                    let status = if outcome == Outcome::Skipped {
+                        "SKIPPED"
+                    } else {
+                        "DONE"
+                    };
                     sqlx::query("UPDATE jobs SET status=$2::job_status, locked_at=NULL, last_error=NULL WHERE id=$1")
                         .bind(id)
                         .bind(status)

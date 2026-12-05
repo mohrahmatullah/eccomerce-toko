@@ -24,18 +24,22 @@ async fn n05_handler_failing_eight_times_goes_to_dead_letter(pool: PgPool) {
     for attempt in 1..=8 {
         let rep = r.run_once().await.unwrap();
         let (status, attempts, run_at, last_error): (String, i32, DateTime<Utc>, Option<String>) =
-            sqlx::query_as("SELECT status::text, attempts, run_at, last_error FROM jobs WHERE id=$1")
-                .bind(id)
-                .fetch_one(&pool)
-                .await
-                .unwrap();
+            sqlx::query_as(
+                "SELECT status::text, attempts, run_at, last_error FROM jobs WHERE id=$1",
+            )
+            .bind(id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
         assert_eq!(attempts, attempt);
         assert_eq!(last_error.as_deref(), Some("boom"));
         if attempt < 8 {
             assert_eq!(status, "PENDING", "percobaan {attempt}");
             assert_eq!(rep.retried, 1);
             // Postgres membulatkan ke mikrodetik: bulatkan ke detik terdekat.
-            gaps.push(Duration::seconds(((run_at - clock.now()).num_milliseconds() + 500) / 1000));
+            gaps.push(Duration::seconds(
+                ((run_at - clock.now()).num_milliseconds() + 500) / 1000,
+            ));
             clock.advance(run_at - clock.now() + Duration::seconds(1));
         } else {
             assert_eq!(status, "FAILED");

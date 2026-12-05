@@ -11,8 +11,8 @@ use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, TimeZone, Utc};
 use domain::permissions::Permission;
 use dto::{
-    Envelope, NotificationHealth, NotificationItem, NotificationRetried, ResolvedOrder, TemplateTestResult,
-    TemplateVariable, WaTemplate,
+    Envelope, NotificationHealth, NotificationItem, NotificationRetried, ResolvedOrder,
+    TemplateTestResult, TemplateVariable, WaTemplate,
 };
 use hmac::{Hmac, KeyInit, Mac};
 use serde::Deserialize;
@@ -53,10 +53,17 @@ fn fcm_invalid(e: AppError) -> AppError {
     }
 }
 
-async fn save_fcm(state: &AppState, claims: &services::tokens::Claims, token: &str) -> Result<StatusCode, AppError> {
+async fn save_fcm(
+    state: &AppState,
+    claims: &services::tokens::Claims,
+    token: &str,
+) -> Result<StatusCode, AppError> {
     let user = Uuid::parse_str(&claims.sub).map_err(AppError::internal)?;
     let device = Uuid::parse_str(&claims.did).map_err(AppError::internal)?;
-    if db::notifications::set_fcm_token(&state.pool, user, device, token).await.map_err(db_err)? {
+    if db::notifications::set_fcm_token(&state.pool, user, device, token)
+        .await
+        .map_err(db_err)?
+    {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(AppError::not_found())
@@ -133,9 +140,15 @@ pub async fn web_push_subscribe(
     auth: AuthSeller,
     ValidatedJson(b): ValidatedJson<PushSubscribeBody>,
 ) -> Result<StatusCode, AppError> {
-    db::notifications::upsert_push_subscription(&state.pool, auth.user_id(), &b.endpoint, &b.keys.p256dh, &b.keys.auth)
-        .await
-        .map_err(db_err)?;
+    db::notifications::upsert_push_subscription(
+        &state.pool,
+        auth.user_id(),
+        &b.endpoint,
+        &b.keys.p256dh,
+        &b.keys.auth,
+    )
+    .await
+    .map_err(db_err)?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -163,7 +176,10 @@ pub async fn buyer_preferences(
     auth: AuthBuyer,
     ValidatedJson(b): ValidatedJson<WaNotifyBody>,
 ) -> Result<StatusCode, AppError> {
-    if db::notifications::set_wa_notify(&state.pool, auth.user_id(), b.wa_notify).await.map_err(db_err)? {
+    if db::notifications::set_wa_notify(&state.pool, auth.user_id(), b.wa_notify)
+        .await
+        .map_err(db_err)?
+    {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(AppError::not_found())
@@ -190,7 +206,11 @@ pub async fn resolve_order(
         .await
         .map_err(db_err)?;
     match found {
-        Some((order_id, short_code, status)) => Ok(ok(ResolvedOrder { order_id, short_code, status })),
+        Some((order_id, short_code, status)) => Ok(ok(ResolvedOrder {
+            order_id,
+            short_code,
+            status,
+        })),
         None => Err(AppError::not_found().with_message("Pesanan tidak ditemukan.")),
     }
 }
@@ -212,7 +232,10 @@ pub struct VerifyQuery {
     responses((status = 200, description = "hub.challenge", content_type = "text/plain"),
               (status = 403, description = "FORBIDDEN_ROLE: Verifikasi webhook gagal.", body = dto::ApiError))
 )]
-pub async fn wa_verify(State(state): State<AppState>, Query(q): Query<VerifyQuery>) -> Result<Response, AppError> {
+pub async fn wa_verify(
+    State(state): State<AppState>,
+    Query(q): Query<VerifyQuery>,
+) -> Result<Response, AppError> {
     let expected = state.config.notify.wa_verify_token.as_deref().unwrap_or("");
     let given = q.token.as_deref().unwrap_or("");
     let same = !expected.is_empty() && bool::from(given.as_bytes().ct_eq(expected.as_bytes()));
@@ -244,7 +267,11 @@ fn signature_ok(secret: &str, headers: &HeaderMap, body: &[u8]) -> bool {
     };
     mac.update(body);
     let expected = hex(&mac.finalize().into_bytes());
-    bool::from(expected.as_bytes().ct_eq(given.to_ascii_lowercase().as_bytes()))
+    bool::from(
+        expected
+            .as_bytes()
+            .ct_eq(given.to_ascii_lowercase().as_bytes()),
+    )
 }
 
 #[utoipa::path(
@@ -252,7 +279,11 @@ fn signature_ok(secret: &str, headers: &HeaderMap, body: &[u8]) -> bool {
     responses((status = 200, description = "Diterima (idempoten)"),
               (status = 401, description = "UNAUTHENTICATED: Tanda tangan tidak valid.", body = dto::ApiError))
 )]
-pub async fn wa_webhook(State(state): State<AppState>, headers: HeaderMap, body: Bytes) -> Result<StatusCode, AppError> {
+pub async fn wa_webhook(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<StatusCode, AppError> {
     let secret = state.config.notify.wa_app_secret.as_deref().unwrap_or("");
     if !signature_ok(secret, &headers, &body) {
         return Err(AppError::unauthenticated().with_message("Tanda tangan tidak valid."));
@@ -288,9 +319,15 @@ pub async fn process_webhook(state: &AppState, payload: &Value) -> Result<(), sq
             db::notifications::apply_wa_status(&state.pool, id, status, code.as_deref()).await?;
         }
         for m in value["messages"].as_array().into_iter().flatten() {
-            let Some(from) = m["from"].as_str() else { continue };
+            let Some(from) = m["from"].as_str() else {
+                continue;
+            };
             let e164 = format!("+{}", from.trim_start_matches('+'));
-            let text = m["text"]["body"].as_str().unwrap_or("").trim().to_uppercase();
+            let text = m["text"]["body"]
+                .as_str()
+                .unwrap_or("")
+                .trim()
+                .to_uppercase();
             if text == "STOP" {
                 db::notifications::opt_out(&state.pool, &e164).await?;
                 continue;
@@ -302,10 +339,15 @@ pub async fn process_webhook(state: &AppState, payload: &Value) -> Result<(), sq
 }
 
 async fn send_help(state: &AppState, e164: &str) {
-    let Some(cfg) = state.config.notify.wa.clone() else { return };
+    let Some(cfg) = state.config.notify.wa.clone() else {
+        return;
+    };
     let url = state.config.notify.app_url.trim_end_matches('/').to_owned();
     let text = format!("Buka aplikasi untuk menindaklanjuti pesanan: {url}");
-    if let Err(e) = integrations::whatsapp::WaClient::new(cfg).send_text(e164, &text).await {
+    if let Err(e) = integrations::whatsapp::WaClient::new(cfg)
+        .send_text(e164, &text)
+        .await
+    {
         tracing::warn!(code = %e.code(), "balasan bantuan WhatsApp gagal");
     }
 }
@@ -343,7 +385,10 @@ fn encode_cursor(t: DateTime<Utc>, id: Uuid) -> String {
 
 fn decode_cursor(c: &str) -> Option<(DateTime<Utc>, Uuid)> {
     let (micros, id) = c.split_once('_')?;
-    Some((Utc.timestamp_micros(micros.parse().ok()?).single()?, id.parse().ok()?))
+    Some((
+        Utc.timestamp_micros(micros.parse().ok()?).single()?,
+        id.parse().ok()?,
+    ))
 }
 
 #[derive(Deserialize)]
@@ -354,7 +399,15 @@ pub struct ListQuery {
 }
 
 const CHANNELS: [&str; 4] = ["WHATSAPP", "FCM", "WEBPUSH", "SMS"];
-const STATUSES: [&str; 7] = ["QUEUED", "SENDING", "SENT", "DELIVERED", "READ", "FAILED", "CANCELLED"];
+const STATUSES: [&str; 7] = [
+    "QUEUED",
+    "SENDING",
+    "SENT",
+    "DELIVERED",
+    "READ",
+    "FAILED",
+    "CANCELLED",
+];
 
 #[utoipa::path(
     get, path = "/api/v1/admin/notifications", tag = "admin",
@@ -421,9 +474,14 @@ pub async fn admin_list(
     get, path = "/api/v1/admin/notifications/health", tag = "admin",
     responses((status = 200, description = "Kesehatan antrean notifikasi", body = Envelope<NotificationHealth>))
 )]
-pub async fn admin_health(State(state): State<AppState>, auth: AuthAdmin) -> Result<impl IntoResponse, AppError> {
+pub async fn admin_health(
+    State(state): State<AppState>,
+    auth: AuthAdmin,
+) -> Result<impl IntoResponse, AppError> {
     auth.require(Permission::ViewNotificationLog)?;
-    let h = db::notifications::health(&state.pool).await.map_err(db_err)?;
+    let h = db::notifications::health(&state.pool)
+        .await
+        .map_err(db_err)?;
     Ok(ok(NotificationHealth {
         queue_depth: h.queue_depth,
         failed_count: h.failed_count,
@@ -446,10 +504,18 @@ pub async fn admin_retry(
     Path(id): Path<Uuid>,
 ) -> Result<impl IntoResponse, AppError> {
     auth.require(Permission::RetryNotification)?;
-    match db::notifications::retry(&state.pool, id, auth.0.user_id).await.map_err(db_err)? {
-        db::notifications::RetryResult::Queued => Ok(ok(NotificationRetried { id, status: "QUEUED".into() })),
+    match db::notifications::retry(&state.pool, id, auth.0.user_id)
+        .await
+        .map_err(db_err)?
+    {
+        db::notifications::RetryResult::Queued => Ok(ok(NotificationRetried {
+            id,
+            status: "QUEUED".into(),
+        })),
         db::notifications::RetryResult::NotFound => Err(AppError::not_found()),
-        db::notifications::RetryResult::NotFailed => Err(AppError::new(ErrorKind::INVALID_STATE_TRANSITION)),
+        db::notifications::RetryResult::NotFailed => {
+            Err(AppError::new(ErrorKind::INVALID_STATE_TRANSITION))
+        }
     }
 }
 
@@ -484,9 +550,14 @@ fn template_dto(t: db::notifications::TemplateView) -> WaTemplate {
     get, path = "/api/v1/admin/wa-templates", tag = "admin",
     responses((status = 200, description = "Daftar template", body = Envelope<Vec<WaTemplate>>))
 )]
-pub async fn templates_list(State(state): State<AppState>, auth: AuthAdmin) -> Result<impl IntoResponse, AppError> {
+pub async fn templates_list(
+    State(state): State<AppState>,
+    auth: AuthAdmin,
+) -> Result<impl IntoResponse, AppError> {
     auth.require(Permission::ViewNotificationLog)?;
-    let rows = db::notifications::list_templates(&state.pool).await.map_err(db_err)?;
+    let rows = db::notifications::list_templates(&state.pool)
+        .await
+        .map_err(db_err)?;
     Ok(ok(rows.into_iter().map(template_dto).collect::<Vec<_>>()))
 }
 
@@ -513,10 +584,19 @@ impl Validate for TemplateUpdateBody {
         if n == 0 || n > 1024 {
             bad.push(("body_preview", "LENGTH_1_1024"));
         }
-        if self.variables.len() > 20 || self.variables.iter().any(|v| v.name.is_empty() || v.name.len() > 40) {
+        if self.variables.len() > 20
+            || self
+                .variables
+                .iter()
+                .any(|v| v.name.is_empty() || v.name.len() > 40)
+        {
             bad.push(("variables", "INVALID"));
         }
-        if self.meta_status.as_deref().is_some_and(|s| !["PENDING", "APPROVED", "REJECTED"].contains(&s)) {
+        if self
+            .meta_status
+            .as_deref()
+            .is_some_and(|s| !["PENDING", "APPROVED", "REJECTED"].contains(&s))
+        {
             bad.push(("meta_status", "INVALID_ENUM"));
         }
         bad
@@ -539,9 +619,15 @@ pub async fn template_update(
 ) -> Result<impl IntoResponse, AppError> {
     auth.require(Permission::ManageCatalogMeta)?;
     if domain::wa_template::validate(&b.body_preview, b.variables.len()).is_err() {
-        return Err(AppError::validation("body_preview", "VARIABLE_MISMATCH").with_message("Variabel template tidak sesuai."));
+        return Err(AppError::validation("body_preview", "VARIABLE_MISMATCH")
+            .with_message("Variabel template tidak sesuai."));
     }
-    let vars: Value = Value::Array(b.variables.iter().map(|v| json!({"name": v.name, "example": v.example})).collect());
+    let vars: Value = Value::Array(
+        b.variables
+            .iter()
+            .map(|v| json!({"name": v.name, "example": v.example}))
+            .collect(),
+    );
     let updated = db::notifications::update_template(
         &state.pool,
         auth.0.user_id,
@@ -553,7 +639,9 @@ pub async fn template_update(
     )
     .await
     .map_err(db_err)?;
-    updated.map(|t| ok(template_dto(t))).ok_or_else(AppError::not_found)
+    updated
+        .map(|t| ok(template_dto(t)))
+        .ok_or_else(AppError::not_found)
 }
 
 #[utoipa::path(
@@ -574,21 +662,29 @@ pub async fn template_test(
         .await
         .map_err(db_err)?
         .ok_or_else(AppError::not_found)?;
-    let (Some(cfg), Some(phone)) = (state.config.notify.wa.clone(), state.config.notify.wa_admin_test_phone.clone())
-    else {
-        return Err(AppError::validation("wa", "NOT_CONFIGURED").with_message("Nomor uji admin belum dikonfigurasi."));
+    let (Some(cfg), Some(phone)) = (
+        state.config.notify.wa.clone(),
+        state.config.notify.wa_admin_test_phone.clone(),
+    ) else {
+        return Err(AppError::validation("wa", "NOT_CONFIGURED")
+            .with_message("Nomor uji admin belum dikonfigurasi."));
     };
     let examples: Vec<String> = t
         .variables
         .as_array()
-        .map(|a| a.iter().map(|v| v["example"].as_str().unwrap_or_default().to_owned()).collect())
+        .map(|a| {
+            a.iter()
+                .map(|v| v["example"].as_str().unwrap_or_default().to_owned())
+                .collect()
+        })
         .unwrap_or_default();
     integrations::whatsapp::WaClient::new(cfg)
         .send_template(&phone, &t.name, &t.language, &examples)
         .await
         .map_err(|e| {
             tracing::warn!(code = %e.code(), "uji kirim template gagal");
-            AppError::new(ErrorKind::SERVICE_UNAVAILABLE).with_message(format!("Uji kirim gagal: {}", e.code()))
+            AppError::new(ErrorKind::SERVICE_UNAVAILABLE)
+                .with_message(format!("Uji kirim gagal: {}", e.code()))
         })?;
     Ok(ok(TemplateTestResult {
         status: "SENT".into(),

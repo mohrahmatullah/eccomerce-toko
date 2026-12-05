@@ -40,11 +40,21 @@ async fn advance(pool: &sqlx::PgPool, hooks: bool, body: &str) -> StatusCode {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn hook_is_404_without_flag_and_moves_the_clock_with_it(pool: sqlx::PgPool) {
-    assert_eq!(advance(&pool, false, r#"{"seconds":300}"#).await, StatusCode::NOT_FOUND);
-    assert_eq!(OffsetClock::offset_secs(), 0, "tanpa flag jam tidak bergeser");
+    assert_eq!(
+        advance(&pool, false, r#"{"seconds":300}"#).await,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        OffsetClock::offset_secs(),
+        0,
+        "tanpa flag jam tidak bergeser"
+    );
 
     let before = OffsetClock.now();
-    assert_eq!(advance(&pool, true, r#"{"seconds":300}"#).await, StatusCode::OK);
+    assert_eq!(
+        advance(&pool, true, r#"{"seconds":300}"#).await,
+        StatusCode::OK
+    );
     assert_eq!(OffsetClock::offset_secs(), 300);
     assert!((OffsetClock.now() - before).num_seconds() >= 299);
 }

@@ -76,10 +76,16 @@ async fn owner_handlers_are_registered_and_overridable(pool: PgPool) {
     let mut r = Runner::new(pool.clone());
     registry::register_owner_placeholders(&mut r);
     let due = Utc::now() - Duration::seconds(1);
-    let pending = enqueue(&pool, job_type::COMPLETE_ORDER, &json!({"order_id":"x"}), due, None)
-        .await
-        .unwrap()
-        .unwrap();
+    let pending = enqueue(
+        &pool,
+        job_type::COMPLETE_ORDER,
+        &json!({"order_id":"x"}),
+        due,
+        None,
+    )
+    .await
+    .unwrap()
+    .unwrap();
     r.run_once().await.unwrap();
     let (status, err): (String, Option<String>) =
         sqlx::query_as("SELECT status::text, last_error FROM jobs WHERE id=$1")
@@ -87,7 +93,10 @@ async fn owner_handlers_are_registered_and_overridable(pool: PgPool) {
             .fetch_one(&pool)
             .await
             .unwrap();
-    assert_eq!(status, "PENDING", "placeholder gagal terlihat, bukan diam-diam selesai");
+    assert_eq!(
+        status, "PENDING",
+        "placeholder gagal terlihat, bukan diam-diam selesai"
+    );
     assert_eq!(err.as_deref(), Some("OWNER_HANDLER_PENDING"));
 
     let seen = Arc::new(AtomicUsize::new(0));

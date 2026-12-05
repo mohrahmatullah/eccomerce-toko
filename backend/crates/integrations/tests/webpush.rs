@@ -13,7 +13,9 @@ fn vapid_keys_roundtrip_and_public_key_is_uncompressed_p256() {
     let pk = URL_SAFE_NO_PAD.decode(keys.public_key_b64url()).unwrap();
     assert_eq!(pk.len(), 65);
     assert_eq!(pk[0], 0x04);
-    let again = VapidKeys::from_private_b64url(&keys.private_key_b64url(), "mailto:ops@example.test").unwrap();
+    let again =
+        VapidKeys::from_private_b64url(&keys.private_key_b64url(), "mailto:ops@example.test")
+            .unwrap();
     assert_eq!(again.public_key_b64url(), keys.public_key_b64url());
     assert!(VapidKeys::from_private_b64url("bukan-kunci", "mailto:x@y").is_err());
 }
@@ -23,7 +25,10 @@ async fn push_sends_vapid_authorization_and_ttl_without_body() {
     let stub = support::spawn(|_| (201, String::new())).await;
     let keys = VapidKeys::generate_for_tests();
     let endpoint = format!("{}/push/abc", stub.base);
-    WebPushClient::new(keys.clone()).send(&endpoint).await.unwrap();
+    WebPushClient::new(keys.clone())
+        .send(&endpoint)
+        .await
+        .unwrap();
     let reqs = stub.requests.lock().unwrap();
     assert_eq!(reqs[0].path, "/push/abc");
     let auth = reqs[0].headers["authorization"].to_str().unwrap();
@@ -32,10 +37,15 @@ async fn push_sends_vapid_authorization_and_ttl_without_body() {
     assert!(reqs[0].headers.contains_key("ttl"));
     assert!(reqs[0].body.is_empty());
     // JWT: tiga bagian, klaim aud = origin endpoint, exp di masa depan
-    let jwt = auth.trim_start_matches("vapid t=").split(',').next().unwrap();
+    let jwt = auth
+        .trim_start_matches("vapid t=")
+        .split(',')
+        .next()
+        .unwrap();
     let parts: Vec<_> = jwt.split('.').collect();
     assert_eq!(parts.len(), 3);
-    let claims: serde_json::Value = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(parts[1]).unwrap()).unwrap();
+    let claims: serde_json::Value =
+        serde_json::from_slice(&URL_SAFE_NO_PAD.decode(parts[1]).unwrap()).unwrap();
     assert_eq!(claims["aud"], json!(stub.base));
     assert_eq!(claims["sub"], "mailto:ops@example.test");
 }

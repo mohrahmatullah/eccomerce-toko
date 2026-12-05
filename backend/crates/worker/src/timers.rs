@@ -38,5 +38,12 @@ pub async fn schedule_seller_timers(
     let at = |pct: i64| created_at + Duration::seconds(timeout_sec * pct / 100);
     enqueue_conn(conn, job_type::SELLER_REMINDER_1, order_id, at(30), "").await?;
     enqueue_conn(conn, job_type::SELLER_REMINDER_2, order_id, at(70), "").await?;
-    enqueue_conn(conn, job_type::AUTO_CANCEL_SELLER_TIMEOUT, order_id, at(100), "").await
+    enqueue_conn(
+        conn,
+        job_type::AUTO_CANCEL_SELLER_TIMEOUT,
+        order_id,
+        at(100),
+        "",
+    )
+    .await
 }
