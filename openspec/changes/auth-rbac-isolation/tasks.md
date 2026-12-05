@@ -49,9 +49,9 @@
   - Bukti: `auth_log_hygiene` merah (`unresolved import api::redact`), lalu 3/3 hijau (3x berturut). Alur register, login salah, login perangkat baru, `/me` ber-Bearer, dan reset password ditangkap pada level TRACE tanpa redaksi: tidak ada password, OTP, token (termasuk payload JWT), atau NIK. `api::redact` (`scrub` + `RedactingWriter`) dipasang di subscriber produksi sebagai jaring pengaman. Playwright penuh 115 lulus 2x; satu run terpisah menampilkan 108 lulus/6 tidak jalan dan tidak berulang (tidak diselidiki).
 
 ## 5. Web
-- [ ] 5.1 Tambah `data-testid` pada `/seller/login`, `/seller/forgot`, `/seller/account`, `/admin/login`, `/admin/mfa` (design.md › Pages) sebelum tes
-- [ ] 5.2 TEST login/forgot/sesi penjual di `e2e/tests/auth-rbac-isolation/C04.spec.ts`, `M07.spec.ts`: see it fail. Then implement route `web/src/routes/(seller)/seller/login`, `forgot`, `account`
-- [ ] 5.3 TEST halaman admin login/mfa di `e2e/tests/auth-rbac-isolation/C05.spec.ts`, `N11.spec.ts`: see it fail. Then implement `web/src/routes/(admin)/admin/login`, `mfa`, guard `hooks.server.ts`
+- [x] 5.1 Tambah `data-testid` pada `/seller/login`, `/seller/forgot`, `/seller/account`, `/admin/login`, `/admin/mfa` (design.md › Pages) sebelum tes
+- [x] 5.2 TEST login/forgot/sesi penjual di `e2e/tests/auth-rbac-isolation/C04.spec.ts`, `M07.spec.ts`: see it fail. Then implement route `web/src/routes/(seller)/seller/login`, `forgot`, `account`
+- [x] 5.3 TEST halaman admin login/mfa di `e2e/tests/auth-rbac-isolation/C05.spec.ts`, `N11.spec.ts`: see it fail. Then implement `web/src/routes/(admin)/admin/login`, `mfa`, guard `hooks.server.ts`
 
 ## 6. After code
 - [ ] 6.1 Docs `docs/auth.md` (lapisan L1–L7, izin admin), regenerasi `openapi/openapi.json` dan klien TS/Dart
