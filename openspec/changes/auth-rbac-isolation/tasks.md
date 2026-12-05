@@ -54,7 +54,7 @@
 - [x] 5.3 TEST halaman admin login/mfa di `e2e/tests/auth-rbac-isolation/C05.spec.ts`, `N11.spec.ts`: see it fail. Then implement `web/src/routes/(admin)/admin/login`, `mfa`, guard `hooks.server.ts`
 
 ## 6. After code
-- [ ] 6.1 Docs `docs/auth.md` (lapisan L1–L7, izin admin), regenerasi `openapi/openapi.json` dan klien TS/Dart (TS selesai: `npm run gen:api` -> `web/src/lib/api/schema.d.ts`; klien Dart menunggu `mobile-*` di 8m)
+- [x] 6.1 Docs `docs/auth.md` (lapisan L1–L7, izin admin), regenerasi `openapi/openapi.json` dan klien TS/Dart (TS selesai: `npm run gen:api` -> `web/src/lib/api/schema.d.ts`; klien Dart: `python3 openapi/gen_dart_api.py mobile-buyer mobile-seller` -> `lib/core/api/api_models.dart` di kedua aplikasi; `--check` gagal bila basi; bukti 2026-12-05: tes `test/core/api_models_test.dart` gagal dulu (berkas belum ada), lalu lolos; `flutter analyze` bersih dan `flutter test` 31/31 buyer, 40/40 seller; dipakai oleh AuthUser/AuthSession/SessionItem/OtpChallenge/OtpRequested)
   - Sebagian: `docs/auth.md` selesai (L1–L7, sesi, admin, matriks izin, log) dan `openapi/openapi.json` identik dengan hasil regenerasi. Klien TS/Dart BELUM: `web/` dan Flutter belum ada. Tidak dicentang.
 
 ## 7. Test data

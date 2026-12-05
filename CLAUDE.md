@@ -44,6 +44,7 @@ npx playwright test e2e/tests/<change>/<id>.spec.ts --headed   # one scenario
 - Signing: debug keystore local; `buyer.jks` / `seller.jks` come from CI secrets, never committed
 - Mobile E2E: **Maestro** (`.maestro/`); Playwright is never used to drive a native app. Scaffold smoke flows: `maestro test --include-tags=scaffold .maestro/` (verified 2026-12-05, 2x)
 - Flutter 3.50 template uses `package:material_ui/material_ui.dart` (not `flutter/material.dart`); find Semantics ids in widget tests with `find.bySemanticsIdentifier`. `applicationId` is the same in every flavor (no suffix); only `dev` allows cleartext HTTP (`src/dev/AndroidManifest.xml`). Release builds need `android/key.properties` from CI and fail without it (no debug-key fallback)
+- Dart API models: `source ~/development/env.sh && python3 openapi/gen_dart_api.py mobile-buyer mobile-seller` after any `openapi.json` change (`--check` verifies; never hand-edit `lib/core/api/api_models.dart`; add schema names to `MODELS` in the script). The OpenAPI Generator jar is not used (needs a download)
 - Dart design tokens: `python3 design-system/daridanke/scripts/gen_dart_tokens.py mobile-buyer mobile-seller` (from `tokens.css`; never hand-edit `app_tokens.dart`). Inter font is not bundled yet (`TODO(font)` in `app_theme.dart`)
 ```bash
 (cd mobile-buyer && flutter pub get) && (cd mobile-seller && flutter pub get)

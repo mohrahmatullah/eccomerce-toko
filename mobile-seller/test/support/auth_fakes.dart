@@ -24,6 +24,7 @@ const sellerUser = AuthUser(
 
 const sellerSession = AuthSession(
   accessToken: 'access-1',
+  accessExpiresIn: 900,
   refreshToken: 'refresh-1',
   user: sellerUser,
 );

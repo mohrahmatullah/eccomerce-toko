@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../../../core/api/api_models.dart';
 import '../../../core/network/error_mapper.dart';
 import '../../../core/storage/secure_storage.dart';
 import '../domain/auth_models.dart';
@@ -60,6 +61,7 @@ class AuthRepositoryImpl implements AuthRepository {
     if (access == null || refresh == null || user == null) return null;
     return AuthSession(
       accessToken: access,
+      accessExpiresIn: 0, // tidak disimpan; 401 memicu refresh
       refreshToken: refresh,
       user: AuthUser.fromJson(jsonDecode(user) as Map<String, dynamic>),
     );
@@ -71,7 +73,7 @@ class AuthRepositoryImpl implements AuthRepository {
       'phone': phone,
       'purpose': purpose.wire,
     });
-    return (_data(r)['resend_after_sec'] as num).toInt();
+    return OtpRequested.fromJson(_data(r)).resendAfterSec;
   }
 
   @override
@@ -104,7 +106,7 @@ class AuthRepositoryImpl implements AuthRepository {
       'otp_code': otpCode,
     });
     if (r.statusCode == 202) {
-      return LoginOtpRequired((_data(r)['resend_after_sec'] as num).toInt());
+      return LoginOtpRequired(OtpChallenge.fromJson(_data(r)).resendAfterSec);
     }
     return LoginSignedIn(await _saveSession(_data(r)));
   }
