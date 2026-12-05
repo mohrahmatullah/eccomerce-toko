@@ -54,7 +54,7 @@
 - [x] 5.3 TEST halaman admin login/mfa di `e2e/tests/auth-rbac-isolation/C05.spec.ts`, `N11.spec.ts`: see it fail. Then implement `web/src/routes/(admin)/admin/login`, `mfa`, guard `hooks.server.ts`
 
 ## 6. After code
-- [ ] 6.1 Docs `docs/auth.md` (lapisan L1–L7, izin admin), regenerasi `openapi/openapi.json` dan klien TS/Dart (TS selesai: `npm run gen:api` -> `web/src/lib/api/schema.d.ts`; klien Dart menunggu `mobile-*` di 8m)
+- [x] 6.1 Docs `docs/auth.md` (lapisan L1–L7, izin admin), regenerasi `openapi/openapi.json` dan klien TS/Dart (TS selesai: `npm run gen:api` -> `web/src/lib/api/schema.d.ts`; klien Dart: `python3 openapi/gen_dart_api.py mobile-buyer mobile-seller` -> `lib/core/api/api_models.dart` di kedua aplikasi; `--check` gagal bila basi; bukti 2026-12-05: tes `test/core/api_models_test.dart` gagal dulu (berkas belum ada), lalu lolos; `flutter analyze` bersih dan `flutter test` 31/31 buyer, 40/40 seller; dipakai oleh AuthUser/AuthSession/SessionItem/OtpChallenge/OtpRequested)
   - Sebagian: `docs/auth.md` selesai (L1–L7, sesi, admin, matriks izin, log) dan `openapi/openapi.json` identik dengan hasil regenerasi. Klien TS/Dart BELUM: `web/` dan Flutter belum ada. Tidak dicentang.
 
 ## 7. Test data
@@ -67,16 +67,18 @@
   - Verified: 115/115 PASS, twice (`npx playwright test e2e/tests/auth-rbac-isolation`, 2026-12-04); suite penuh 117/117 twice
 
 ## 8m. Mobile (Flutter, Maestro)
-- [ ] 8m.1 Tambah `Semantics(identifier:)` pada layar di design.md › Screens (buyer: register, otp, login, forgot, home; seller: login, forgot, sesi, home) sebelum flow
-  - Progres 2026-12-05: sisi buyer selesai (semua id di design.md ada dan terbaca Maestro pada TextField asli); sisi seller belum
+- [x] 8m.1 Tambah `Semantics(identifier:)` pada layar di design.md › Screens (buyer: register, otp, login, forgot, home; seller: login, forgot, sesi, home) sebelum flow
+  - Progres 2026-12-05: buyer dan seller selesai (semua id di design.md ada dan terbaca Maestro pada TextField asli di emulator)
 - [x] 8m.2 TEST layar auth buyer di `mobile-buyer/test/auth_test.dart`: see it fail. Then implement `mobile-buyer/lib/features/auth/`
   - Verified 2026-12-05: tes ditulis dulu (merah: modul `auth_*` belum ada, kedua berkas gagal dimuat), lalu 27/27 PASS (20 baru: 12 layar di `test/auth_test.dart`, 8 repository di `test/features/auth/`); `flutter analyze` bersih. Smoke Maestro `scaffold-buyer-smoke` (id pada TextField asli, navigasi) PASS 2x di emulator. Belum ada: banner offline (design.md › Screens › Offline behaviour) dan layar `gps_gate` (change gps-integrity)
-- [ ] 8m.3 TEST layar auth seller di `mobile-seller/test/auth_test.dart`: see it fail. Then implement `mobile-seller/lib/features/auth/`
+- [x] 8m.3 TEST layar auth seller di `mobile-seller/test/auth_test.dart`: see it fail. Then implement `mobile-seller/lib/features/auth/`
+  - Verified 2026-12-05: tes ditulis dulu (merah: ketiga berkas baru gagal dimuat), lalu `flutter test` 36/36 PASS di `mobile-seller` (15 layar di `test/auth_test.dart` termasuk `seller_sessions`, 9 repository, 6 `AuthInterceptor`: Bearer, rotasi refresh sekali, single-flight, gagal refresh menghapus sesi, tanpa loop); `flutter analyze` bersih. Smoke Maestro `--include-tags=scaffold` 2/2 PASS dua kali di emulator. Belum ada: banner offline; interceptor refresh baru di seller (buyer belum memakainya)
 - [x] 8m.4 `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller`
   - Verified: `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller` (2026-12-05); `flutter analyze` bersih, `flutter test` 7/7 per aplikasi; smoke Maestro `--include-tags=scaffold` 2/2 PASS, dua kali, emulator `daridanke_api35`
-- [ ] 8m.5 Flow `.maestro/flows/auth-rbac-isolation/auth-rbac-isolation-C06.yaml`, `-C07.yaml`, `-M10.yaml`, subflow `.maestro/subflows/login.yaml`
-- [ ] 8m.6 Run twice on emulator: `maestro test --include-tags=auth-rbac-isolation .maestro/` green
-  - Verified (pending): <n>/<n> PASS, twice, android
+- [x] 8m.5 Flow `.maestro/flows/auth-rbac-isolation/auth-rbac-isolation-C06.yaml`, `-C07.yaml`, `-M10.yaml`, subflow `.maestro/subflows/login.yaml`
+  - Verified 2026-12-05: C06 (daftar buyer lewat UI, OTP tetap, `home_buyer`), C07 (login seller, OTP perangkat baru, `seller_home`), M10 (akun seller di APK buyer: "Akun ini bukan akun pembeli.", tetap di login) PASS di emulator `daridanke_api35`. Akun disiapkan sendiri oleh tiap flow (`.maestro/scripts/seed-account.js` memanggil API, nomor unik); DB E2E memuat 1 BUYER hasil UI dan seed SELLER, M10 tidak membuat perangkat. Belum ada: langkah `gps_gate` di C06 (change gps-integrity)
+- [x] 8m.6 Run twice on emulator: `maestro test --include-tags=auth-rbac-isolation .maestro/` green
+  - Verified 2026-12-05: `maestro test --include-tags=auth-rbac-isolation .maestro/` 3/3 PASS, dua kali berturut-turut, android (emulator API 35, backend `e2e/support/start-api.sh`, APK dev dengan `API_BASE_URL=http://10.0.2.2:8080/api/v1`)
 
 ## 9. Local gate
 - [x] 9.1 Full backend + web suites, lint, `sqlx prepare --check`, kontrak OpenAPI, `cargo audit`, Playwright penuh

@@ -1,11 +1,47 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../features/home/presentation/shell_page.dart';
+import '../../features/auth/presentation/auth_providers.dart';
+import '../../features/auth/presentation/forgot_page.dart';
+import '../../features/auth/presentation/login_page.dart';
+import '../../features/auth/presentation/sessions_page.dart';
+import '../../features/home/presentation/home_page.dart';
 
-/// Rute awal. Guard auth (auth) ditambahkan oleh change auth-rbac-isolation (8m).
-final appRouterProvider = Provider<GoRouter>((_) {
-  return GoRouter(
-    routes: [GoRoute(path: '/', builder: (_, _) => const ShellPage())],
+const _publicRoutes = {'/login', '/forgot'};
+
+/// Guard auth: tanpa sesi hanya rute publik; dengan sesi, rute publik mengarah ke beranda.
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(authControllerProvider, (_, _) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  final router = GoRouter(
+    initialLocation: '/splash',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final auth = ref.read(authControllerProvider);
+      final loc = state.matchedLocation;
+      if (auth.status == AuthStatus.unknown) {
+        return loc == '/splash' ? null : '/splash';
+      }
+      if (auth.status == AuthStatus.signedOut) {
+        return _publicRoutes.contains(loc) ? null : '/login';
+      }
+      return (loc == '/splash' || _publicRoutes.contains(loc)) ? '/' : null;
+    },
+    routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (_, _) =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
+      GoRoute(path: '/', builder: (_, _) => const HomePage()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+      GoRoute(path: '/forgot', builder: (_, _) => const ForgotPage()),
+      GoRoute(path: '/sessions', builder: (_, _) => const SessionsPage()),
+    ],
   );
+  ref.onDispose(router.dispose);
+  return router;
 });

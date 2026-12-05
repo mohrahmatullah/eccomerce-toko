@@ -1,0 +1,23 @@
+# auth-rbac-isolation-M10: akun penjual login di APK Pembeli (journey 3); ditolak, tetap di buyer_login.
+appId: com.daridanke.buyer
+tags:
+  - auth-rbac-isolation
+  - mischief
+env:
+  ROLE: seller
+---
+- runScript: ../../scripts/seed-account.js
+- launchApp:
+    clearState: true
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- assertVisible:
+    id: auth_error_text
+- assertVisible: "Akun ini bukan akun pembeli."
+- assertVisible:
+    id: auth_submit_button
+- assertNotVisible:
+    id: home_buyer

@@ -44,6 +44,7 @@ npx playwright test e2e/tests/<change>/<id>.spec.ts --headed   # one scenario
 - Signing: debug keystore local; `buyer.jks` / `seller.jks` come from CI secrets, never committed
 - Mobile E2E: **Maestro** (`.maestro/`); Playwright is never used to drive a native app. Scaffold smoke flows: `maestro test --include-tags=scaffold .maestro/` (verified 2026-12-05, 2x)
 - Flutter 3.50 template uses `package:material_ui/material_ui.dart` (not `flutter/material.dart`); find Semantics ids in widget tests with `find.bySemanticsIdentifier`. `applicationId` is the same in every flavor (no suffix); only `dev` allows cleartext HTTP (`src/dev/AndroidManifest.xml`). Release builds need `android/key.properties` from CI and fail without it (no debug-key fallback)
+- Dart API models: `source ~/development/env.sh && python3 openapi/gen_dart_api.py mobile-buyer mobile-seller` after any `openapi.json` change (`--check` verifies; never hand-edit `lib/core/api/api_models.dart`; add schema names to `MODELS` in the script). The OpenAPI Generator jar is not used (needs a download)
 - Dart design tokens: `python3 design-system/daridanke/scripts/gen_dart_tokens.py mobile-buyer mobile-seller` (from `tokens.css`; never hand-edit `app_tokens.dart`). Inter font is not bundled yet (`TODO(font)` in `app_theme.dart`)
 ```bash
 (cd mobile-buyer && flutter pub get) && (cd mobile-seller && flutter pub get)
@@ -56,8 +57,9 @@ adb install -r <apk>
 (cd mobile-buyer && flutter analyze && flutter test) && (cd mobile-seller && flutter analyze && flutter test)
 maestro test .maestro/                                  # all flows
 maestro test .maestro/flows/<change>/<id>.yaml          # one flow
-maestro test --include-tags=<change> .maestro/          # one change
+maestro test --include-tags=<change> .maestro/          # one change (auth flows need the E2E backend: `bash e2e/support/start-api.sh &` first, :8080; flows seed their own accounts via `.maestro/scripts/seed-account.js`; APKs built with API_BASE_URL=http://10.0.2.2:8080/api/v1)
 ```
+- Maestro subflows need a config header (`appId:` + `---`) too. Per-IP OTP limit is 10/h and the emulator shares one IP: restart the E2E backend (resets Redis) if flows hit `RATE_LIMITED`
 - Locate by stable id (`Semantics(identifier:)`), text only to check wording; never coordinates or index. Clean state per flow (`launchApp: clearState: true`), no fixed sleeps.
 - Tooling on this host (installed 2026-12-05, user-level, no sudo): Flutter 3.50.2 stable (`~/development/flutter`), Android SDK 35/36 + build-tools 28.0.3/35.0.0 (`~/Android/Sdk`), Maestro 2.13.0 (`~/.maestro-install/maestro`). Run `source ~/development/env.sh` first. AVD `daridanke_api35` (Pixel 6, API 35 google_apis x86_64, KVM works): `emulator -avd daridanke_api35 -no-snapshot -no-audio -gpu swiftshader_indirect -no-window &` (drop `-no-window` for a GUI). `flutter doctor`: Linux desktop toolchain is intentionally missing (out of scope).
 
