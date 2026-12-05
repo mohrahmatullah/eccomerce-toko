@@ -7,10 +7,22 @@ import 'storage/secure_storage.dart';
 
 final secureStoreProvider = Provider<SecureStore>((_) => KeystoreSecureStore());
 
+/// Naik tiap kali refresh token gagal (sesi habis); fitur auth mendengarkan dan keluar.
+class SessionExpiredNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+  void signal() => state++;
+}
+
+final sessionExpiredProvider = NotifierProvider<SessionExpiredNotifier, int>(
+  SessionExpiredNotifier.new,
+);
+
 final dioProvider = Provider<Dio>((ref) {
-  final store = ref.watch(secureStoreProvider);
   return buildDio(
     baseUrl: Env.requireApiBaseUrl(),
-    deviceId: () => deviceId(store),
+    store: ref.watch(secureStoreProvider),
+    refreshPath: '/auth/buyer/refresh',
+    onSessionExpired: () => ref.read(sessionExpiredProvider.notifier).signal(),
   );
 });
