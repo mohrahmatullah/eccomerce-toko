@@ -69,6 +69,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npm ci --prefix web
       - run: docker compose -f infra/docker-compose.yml up -d --wait postgres redis s3
       - run: docker compose -f infra/docker-compose.yml run --rm s3-init
       - name: Playwright dua kali (gerbang merge)
