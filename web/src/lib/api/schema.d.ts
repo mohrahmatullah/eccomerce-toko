@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/api/v1/admin/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/settings/{key}": {
         parameters: {
             query?: never;
@@ -14,6 +62,54 @@ export interface paths {
         get?: never;
         put: operations["put_setting"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/wa-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["templates_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/wa-templates/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["template_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/wa-templates/{name}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["template_test"];
         delete?: never;
         options?: never;
         head?: never;
@@ -276,6 +372,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/buyer/devices/fcm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["buyer_fcm"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/buyer/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["buyer_preferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -420,6 +548,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seller/devices/fcm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["seller_fcm"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/orders/resolve/{short_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["resolve_order"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/web-push/subscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["web_push_subscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -478,6 +654,22 @@ export interface paths {
         get: operations["readyz"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["wa_verify"];
+        put?: never;
+        post: operations["wa_webhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -625,6 +817,26 @@ export interface components {
             };
             meta: components["schemas"]["Meta"];
         };
+        Envelope_NotificationHealth: {
+            data: {
+                degraded: boolean;
+                /** Format: int64 */
+                failed_count: number;
+                /** Format: int64 */
+                queue_depth: number;
+                /** Format: double */
+                wa_failure_ratio: number;
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        Envelope_NotificationRetried: {
+            data: {
+                /** Format: uuid */
+                id: string;
+                status: string;
+            };
+            meta: components["schemas"]["Meta"];
+        };
         Envelope_OtpChallenge: {
             /** @description Login dari perangkat baru: OTP dikirim, ulangi login dengan `otp_code` (HTTP 202). */
             data: {
@@ -672,10 +884,26 @@ export interface components {
             };
             meta: components["schemas"]["Meta"];
         };
+        Envelope_ResolvedOrder: {
+            data: {
+                /** Format: uuid */
+                order_id: string;
+                short_code: string;
+                status: string;
+            };
+            meta: components["schemas"]["Meta"];
+        };
         Envelope_SettingValue: {
             data: {
                 key: string;
                 value: unknown;
+            };
+            meta: components["schemas"]["Meta"];
+        };
+        Envelope_TemplateTestResult: {
+            data: {
+                message: string;
+                status: string;
             };
             meta: components["schemas"]["Meta"];
         };
@@ -687,6 +915,28 @@ export interface components {
                 id: string;
                 name: string;
                 slug: string;
+            }[];
+            meta: components["schemas"]["Meta"];
+        };
+        Envelope_Vec_NotificationItem: {
+            data: {
+                /** Format: int32 */
+                attempts: number;
+                channel: string;
+                created_at: string;
+                delivered_at?: string | null;
+                error_code?: string | null;
+                error_detail?: string | null;
+                /** Format: uuid */
+                id: string;
+                order_code?: string | null;
+                /** Format: uuid */
+                order_id?: string | null;
+                sent_at?: string | null;
+                status: string;
+                template: string;
+                /** @description Alamat tujuan tersamar (nomor/token/endpoint tidak pernah utuh). */
+                to_address: string;
             }[];
             meta: components["schemas"]["Meta"];
         };
@@ -707,6 +957,32 @@ export interface components {
             }[];
             meta: components["schemas"]["Meta"];
         };
+        Envelope_Vec_WaTemplate: {
+            data: {
+                body_preview: string;
+                category: string;
+                is_active: boolean;
+                language: string;
+                meta_status: string;
+                name: string;
+                updated_at: string;
+                variables: components["schemas"]["TemplateVariable"][];
+            }[];
+            meta: components["schemas"]["Meta"];
+        };
+        Envelope_WaTemplate: {
+            data: {
+                body_preview: string;
+                category: string;
+                is_active: boolean;
+                language: string;
+                meta_status: string;
+                name: string;
+                updated_at: string;
+                variables: components["schemas"]["TemplateVariable"][];
+            };
+            meta: components["schemas"]["Meta"];
+        };
         ErrorDetail: {
             field: string;
             issue: string;
@@ -714,6 +990,9 @@ export interface components {
         ErrorMeta: {
             /** Format: uuid */
             request_id: string;
+        };
+        FcmTokenBody: {
+            fcm_token: string;
         };
         GeoPoint: {
             /** Format: double */
@@ -754,6 +1033,39 @@ export interface components {
         MinAppVersion: {
             buyer: string;
             seller: string;
+        };
+        NotificationHealth: {
+            degraded: boolean;
+            /** Format: int64 */
+            failed_count: number;
+            /** Format: int64 */
+            queue_depth: number;
+            /** Format: double */
+            wa_failure_ratio: number;
+        };
+        NotificationItem: {
+            /** Format: int32 */
+            attempts: number;
+            channel: string;
+            created_at: string;
+            delivered_at?: string | null;
+            error_code?: string | null;
+            error_detail?: string | null;
+            /** Format: uuid */
+            id: string;
+            order_code?: string | null;
+            /** Format: uuid */
+            order_id?: string | null;
+            sent_at?: string | null;
+            status: string;
+            template: string;
+            /** @description Alamat tujuan tersamar (nomor/token/endpoint tidak pernah utuh). */
+            to_address: string;
+        };
+        NotificationRetried: {
+            /** Format: uuid */
+            id: string;
+            status: string;
         };
         /**
          * @description 13 status pesanan (FRD §3.5). Nama JSON = nama enum database.
@@ -801,6 +1113,14 @@ export interface components {
             /** Format: int64 */
             completed_orders: number;
         };
+        PushKeys: {
+            auth: string;
+            p256dh: string;
+        };
+        PushSubscribeBody: {
+            endpoint: string;
+            keys: components["schemas"]["PushKeys"];
+        };
         Readiness: {
             database: string;
             migrations: string;
@@ -827,6 +1147,12 @@ export interface components {
             otp_code: string;
             phone: string;
         };
+        ResolvedOrder: {
+            /** Format: uuid */
+            order_id: string;
+            short_code: string;
+            status: string;
+        };
         /** @description Sesi aktif (satu per perangkat); `id` dipakai di `DELETE /me/sessions/{id}`. */
         SessionItem: {
             app_pkg: string;
@@ -850,6 +1176,37 @@ export interface components {
             key: string;
             value: unknown;
         };
+        TemplateTestResult: {
+            message: string;
+            status: string;
+        };
+        TemplateUpdateBody: {
+            body_preview: string;
+            is_active: boolean;
+            meta_status?: string | null;
+            variables: components["schemas"]["TemplateVariableBody"][];
+        };
+        TemplateVariable: {
+            example: string;
+            name: string;
+        };
+        TemplateVariableBody: {
+            example: string;
+            name: string;
+        };
+        WaNotifyBody: {
+            wa_notify: boolean;
+        };
+        WaTemplate: {
+            body_preview: string;
+            category: string;
+            is_active: boolean;
+            language: string;
+            meta_status: string;
+            name: string;
+            updated_at: string;
+            variables: components["schemas"]["TemplateVariable"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -859,6 +1216,116 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    admin_list: {
+        parameters: {
+            query?: {
+                /** @description WHATSAPP|FCM|WEBPUSH|SMS */
+                channel?: string;
+                /** @description Status outbox */
+                status?: string;
+                /** @description Kode pesanan */
+                order_code?: string;
+                /** @description Maksimal 50 */
+                limit?: number;
+                /** @description Kursor halaman berikutnya */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Log notifikasi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Vec_NotificationItem"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    admin_health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kesehatan antrean notifikasi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_NotificationHealth"];
+                };
+            };
+        };
+    };
+    admin_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id baris outbox */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dijadwalkan ulang */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_NotificationRetried"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INVALID_STATE_TRANSITION (bukan FAILED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     put_setting: {
         parameters: {
             query?: never;
@@ -913,6 +1380,130 @@ export interface operations {
             };
             /** @description NOT_FOUND (key tidak dikenal) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    templates_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Vec_WaTemplate"];
+                };
+            };
+        };
+    };
+    template_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Nama template */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateUpdateBody"];
+            };
+        };
+        responses: {
+            /** @description Template diubah */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_WaTemplate"];
+                };
+            };
+            /** @description VALIDATION_ERROR: Variabel template tidak sesuai. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    template_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Nama template */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Uji kirim terkirim */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_TemplateTestResult"];
+                };
+            };
+            /** @description FORBIDDEN_ROLE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description SERVICE_UNAVAILABLE (provider gagal) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1678,6 +2269,59 @@ export interface operations {
             };
         };
     };
+    buyer_fcm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FcmTokenBody"];
+            };
+        };
+        responses: {
+            /** @description Token tersimpan */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_ERROR: Token FCM tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    buyer_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaNotifyBody"];
+            };
+        };
+        responses: {
+            /** @description Preferensi tersimpan */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -2022,6 +2666,100 @@ export interface operations {
             };
         };
     };
+    seller_fcm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FcmTokenBody"];
+            };
+        };
+        responses: {
+            /** @description Token tersimpan */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_ERROR: Token FCM tidak valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    resolve_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Kode pendek pesanan */
+                short_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pesanan milik toko penjual */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_ResolvedOrder"];
+                };
+            };
+            /** @description Pesanan tidak ditemukan. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    web_push_subscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscribeBody"];
+            };
+        };
+        responses: {
+            /** @description Langganan tersimpan */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_ERROR */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     healthz: {
         parameters: {
             query?: never;
@@ -2107,6 +2845,62 @@ export interface operations {
             };
             /** @description DB tidak terjangkau atau migrasi belum head */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    wa_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description hub.challenge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": unknown;
+                };
+            };
+            /** @description FORBIDDEN_ROLE: Verifikasi webhook gagal. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    wa_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Diterima (idempoten) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED: Tanda tangan tidak valid. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

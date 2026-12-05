@@ -364,8 +364,7 @@ const STATUSES: [&str; 7] = ["QUEUED", "SENDING", "SENT", "DELIVERED", "READ", "
            ("limit" = Option<u32>, Query, description = "Maksimal 50"),
            ("cursor" = Option<String>, Query, description = "Kursor halaman berikutnya")),
     responses((status = 200, description = "Log notifikasi", body = Envelope<Vec<NotificationItem>>),
-              (status = 403, description = "FORBIDDEN_ROLE", body = dto::ApiError)),
-    security(("admin_session" = []))
+              (status = 403, description = "FORBIDDEN_ROLE", body = dto::ApiError))
 )]
 pub async fn admin_list(
     State(state): State<AppState>,
@@ -420,8 +419,7 @@ pub async fn admin_list(
 
 #[utoipa::path(
     get, path = "/api/v1/admin/notifications/health", tag = "admin",
-    responses((status = 200, description = "Kesehatan antrean notifikasi", body = Envelope<NotificationHealth>)),
-    security(("admin_session" = []))
+    responses((status = 200, description = "Kesehatan antrean notifikasi", body = Envelope<NotificationHealth>))
 )]
 pub async fn admin_health(State(state): State<AppState>, auth: AuthAdmin) -> Result<impl IntoResponse, AppError> {
     auth.require(Permission::ViewNotificationLog)?;
@@ -440,8 +438,7 @@ pub async fn admin_health(State(state): State<AppState>, auth: AuthAdmin) -> Res
     responses((status = 200, description = "Dijadwalkan ulang", body = Envelope<NotificationRetried>),
               (status = 403, description = "FORBIDDEN_ROLE", body = dto::ApiError),
               (status = 404, description = "NOT_FOUND", body = dto::ApiError),
-              (status = 409, description = "INVALID_STATE_TRANSITION (bukan FAILED)", body = dto::ApiError)),
-    security(("admin_session" = []))
+              (status = 409, description = "INVALID_STATE_TRANSITION (bukan FAILED)", body = dto::ApiError))
 )]
 pub async fn admin_retry(
     State(state): State<AppState>,
@@ -485,8 +482,7 @@ fn template_dto(t: db::notifications::TemplateView) -> WaTemplate {
 
 #[utoipa::path(
     get, path = "/api/v1/admin/wa-templates", tag = "admin",
-    responses((status = 200, description = "Daftar template", body = Envelope<Vec<WaTemplate>>)),
-    security(("admin_session" = []))
+    responses((status = 200, description = "Daftar template", body = Envelope<Vec<WaTemplate>>))
 )]
 pub async fn templates_list(State(state): State<AppState>, auth: AuthAdmin) -> Result<impl IntoResponse, AppError> {
     auth.require(Permission::ViewNotificationLog)?;
@@ -533,8 +529,7 @@ impl Validate for TemplateUpdateBody {
     responses((status = 200, description = "Template diubah", body = Envelope<WaTemplate>),
               (status = 400, description = "VALIDATION_ERROR: Variabel template tidak sesuai.", body = dto::ApiError),
               (status = 403, description = "FORBIDDEN_ROLE", body = dto::ApiError),
-              (status = 404, description = "NOT_FOUND", body = dto::ApiError)),
-    security(("admin_session" = []))
+              (status = 404, description = "NOT_FOUND", body = dto::ApiError))
 )]
 pub async fn template_update(
     State(state): State<AppState>,
@@ -567,8 +562,7 @@ pub async fn template_update(
     responses((status = 200, description = "Uji kirim terkirim", body = Envelope<TemplateTestResult>),
               (status = 403, description = "FORBIDDEN_ROLE", body = dto::ApiError),
               (status = 404, description = "NOT_FOUND", body = dto::ApiError),
-              (status = 503, description = "SERVICE_UNAVAILABLE (provider gagal)", body = dto::ApiError)),
-    security(("admin_session" = []))
+              (status = 503, description = "SERVICE_UNAVAILABLE (provider gagal)", body = dto::ApiError))
 )]
 pub async fn template_test(
     State(state): State<AppState>,

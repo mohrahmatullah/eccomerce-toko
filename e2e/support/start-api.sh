@@ -28,4 +28,11 @@ export ENABLE_TEST_ROUTES=true            # rute /_test/* hanya untuk E2E
 export TRUST_PROXY=true                   # X-Forwarded-For dipakai agar tiap tes punya IP sendiri
 export CORS_ALLOWED_ORIGINS="http://localhost:5173"
 export METRICS_BASIC_AUTH="metrics:e2e-metrics"
+# notifications-worker: stub Meta/FCM (infra/stubs/meta-fcm.mjs), hook jam, webhook
+export E2E_TEST_HOOKS=1
+export WA_API_BASE="http://127.0.0.1:${STUB_PORT:-9100}"
+export WA_PHONE_NUMBER_ID=PNID WA_ACCESS_TOKEN=stub-token
+export FCM_API_BASE="http://127.0.0.1:${STUB_PORT:-9100}" FCM_PROJECT_ID=stub FCM_ACCESS_TOKEN=stub-token
+export WA_APP_SECRET=e2e-wa-app-secret WA_VERIFY_TOKEN=e2e-verify-token
+export APP_URL=https://app.daridanke.id
 exec backend/target/debug/api --mode all

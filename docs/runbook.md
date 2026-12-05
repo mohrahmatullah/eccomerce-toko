@@ -88,3 +88,13 @@ Job harian (dedupe per tanggal): `PURGE_EXPIRED_OTP`, `PURGE_EXPIRED_TOKENS`, `A
 ## 8. Anggaran kinerja
 
 `bash infra/k6/run.sh` menyemai 5.000 toko dan memeriksa p95 discovery ≤ 300 ms serta endpoint lain ≤ 200 ms (FRD §7.5). CI menjalankannya terjadwal.
+
+## Notifikasi dan job (notifications-worker)
+
+Variabel lingkungan baru ada di `backend/.env.example` (bagian *notifications-worker*): `APP_URL`, `WA_*`, `FCM_*`, `VAPID_*`, `E2E_TEST_HOOKS`. Kanal tanpa kredensial dianggap belum dikonfigurasi: barisnya `FAILED` dengan `CHANNEL_NOT_CONFIGURED`, bukan hilang diam-diam. `E2E_TEST_HOOKS` **tidak boleh** aktif di produksi (server menolak start bila `APP_ENV=prod`).
+
+- **Worker**: tiap 5 detik menjalankan runner job (retry 8x, backoff 5 dtk berlipat maksimal 1 jam, lalu dead-letter `FAILED`) dan pengirim outbox (WA, FCM, Web Push).
+- **Timer order**: pengingat penjual di 30% dan 70% `seller_response_timeout_sec`, batal otomatis di 100%. Pengecualian adil: bila semua notifikasi pesanan baru gagal karena platform dan penjual terlihat dalam `seller_notify_last_seen_sec`, batas diperpanjang sekali `seller_notify_extension_sec`; bila tetap tidak ada respons, pesanan dibatalkan `PLATFORM_NOTIFY_FAILURE` tanpa strike.
+- **Metrik** (`/metrics`): `job_lag_seconds`, `job_failed_total`, `outbox_queue_depth`, `wa_failure_ratio`, `platform_notify_failure_total`. Alert yang disarankan: `job_lag_seconds > 60`, `job_failed_total` naik, `wa_failure_ratio >= 0.5`.
+- **Admin**: `/admin/notifications` (log tersamar, filter, retry untuk OPS/SUPER) dan `/admin/wa-templates` (ubah, uji kirim, tercatat di `admin_audit_logs`).
+- **WhatsApp mati**: lihat `docs/runbook-wa-down.md`.
