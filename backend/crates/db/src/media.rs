@@ -18,8 +18,6 @@ pub struct MediaRow {
     pub created_at: DateTime<Utc>,
 }
 
-const COLS: &str = "id, owner_id, purpose, object_key, mime_type, size_bytes, sha256, is_private, verified_at, created_at";
-
 pub struct NewMedia<'a> {
     pub id: Uuid,
     pub owner_id: Uuid,
@@ -55,9 +53,10 @@ pub async fn find_owned(
     id: Uuid,
     owner_id: Uuid,
 ) -> Result<Option<MediaRow>, sqlx::Error> {
-    sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {COLS} FROM media_files WHERE id = $1 AND owner_id = $2"
-    )))
+    sqlx::query_as(
+        "SELECT id, owner_id, purpose, object_key, mime_type, size_bytes, sha256, is_private, verified_at, created_at \
+         FROM media_files WHERE id = $1 AND owner_id = $2",
+    )
     .bind(id)
     .bind(owner_id)
     .fetch_optional(pool)

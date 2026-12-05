@@ -1299,6 +1299,175 @@
         ]
       }
     },
+    "/api/v1/buyer/media/presign": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "operationId": "buyer_presign",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresignBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Presign berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_PresignResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: Berkas tidak valid. (MIME_NOT_ALLOWED, SIZE_EXCEEDED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE: purpose di luar izin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/buyer/media/{id}/complete": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "operationId": "buyer_complete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "media_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Terverifikasi (idempoten)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MediaCompleted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: MIME_MISMATCH, HASH_MISMATCH, SIZE_EXCEEDED, DURATION_EXCEEDED, OBJECT_MISSING",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/buyer/media/{id}/url": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "operationId": "buyer_url",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "media_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "URL baca berumur pendek (<= 60 detik)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MediaUrl"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/buyer/notification-preferences": {
       "put": {
         "tags": [
@@ -1753,6 +1922,175 @@
           },
           "400": {
             "description": "VALIDATION_ERROR: Token FCM tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/seller/media/presign": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "operationId": "seller_presign",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresignBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Presign berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_PresignResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: Berkas tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE: purpose di luar izin role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/seller/media/{id}/complete": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "operationId": "seller_complete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "media_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Terverifikasi (idempoten)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MediaCompleted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/seller/media/{id}/url": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "operationId": "seller_url",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "media_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "URL baca berumur pendek (<= 60 detik)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MediaUrl"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {
@@ -2416,6 +2754,75 @@
           }
         }
       },
+      "Envelope_MediaCompleted": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "media_id",
+              "verified",
+              "purpose",
+              "mime_type",
+              "size_bytes"
+            ],
+            "properties": {
+              "media_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "mime_type": {
+                "type": "string"
+              },
+              "purpose": {
+                "type": "string"
+              },
+              "size_bytes": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "verified": {
+                "type": "boolean"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_MediaUrl": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "url",
+              "expires_in"
+            ],
+            "properties": {
+              "expires_in": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
       "Envelope_NotificationHealth": {
         "type": "object",
         "required": [
@@ -2539,6 +2946,50 @@
               "resend_after_sec": {
                 "type": "integer",
                 "format": "int64"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        }
+      },
+      "Envelope_PresignResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "media_id",
+              "upload_url",
+              "headers",
+              "expires_in"
+            ],
+            "properties": {
+              "expires_in": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "headers": {
+                "type": "object",
+                "description": "Field form yang dikirim sebelum field `file` pada POST multipart ke `upload_url`.",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "propertyNames": {
+                  "type": "string"
+                }
+              },
+              "media_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "upload_url": {
+                "type": "string"
               }
             }
           },
@@ -3147,6 +3598,51 @@
         },
         "additionalProperties": false
       },
+      "MediaCompleted": {
+        "type": "object",
+        "required": [
+          "media_id",
+          "verified",
+          "purpose",
+          "mime_type",
+          "size_bytes"
+        ],
+        "properties": {
+          "media_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MediaUrl": {
+        "type": "object",
+        "required": [
+          "url",
+          "expires_in"
+        ],
+        "properties": {
+          "expires_in": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "Meta": {
         "type": "object",
         "required": [
@@ -3419,6 +3915,65 @@
           }
         },
         "additionalProperties": false
+      },
+      "PresignBody": {
+        "type": "object",
+        "required": [
+          "purpose",
+          "mime_type",
+          "size_bytes",
+          "sha256"
+        ],
+        "properties": {
+          "mime_type": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "description": "KTP, SELFIE, STORE, PRODUCT, DISPUTE_PHOTO, DISPUTE_VIDEO, HANDOVER, DELIVERY_FAIL, AVATAR."
+          },
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 isi berkas (hex, 64 karakter)."
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PresignResponse": {
+        "type": "object",
+        "required": [
+          "media_id",
+          "upload_url",
+          "headers",
+          "expires_in"
+        ],
+        "properties": {
+          "expires_in": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "headers": {
+            "type": "object",
+            "description": "Field form yang dikirim sebelum field `file` pada POST multipart ke `upload_url`.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "media_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "upload_url": {
+            "type": "string"
+          }
+        }
       },
       "PublicConfig": {
         "type": "object",
