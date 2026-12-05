@@ -15,25 +15,25 @@ Guidance for Claude Code in this repository. Scope source of truth: `FRD.md` (v1
 - Spec language: Indonesian prose; keywords SHALL/WHEN/THEN, error codes and ids stay English [ASSUMPTION]
 
 ## Commands
-Backend commands were verified 2026-12-03 (`backend/Cargo.toml` exists; `backend/scripts/check.sh` runs lint + tests twice). Web and mobile commands stay `TODO(verify)` until `web/` and the Flutter apps are scaffolded.
+Backend commands were verified 2026-12-03 (`backend/Cargo.toml` exists; `backend/scripts/check.sh` runs lint + tests twice). Web commands verified 2026-12-05 (`web/` scaffolded: SvelteKit 3, Svelte 5, Tailwind 3, vitest, adapter-node; Svelte config lives inside the `sveltekit()` plugin in `vite.config.ts`, there is no `svelte.config.js`). Mobile commands verified 2026-12-05 except release AABs (need CI keystores).
 ```bash
 docker compose -f infra/docker-compose.yml up -d        # postgres+postgis (host port 5433), redis, rustfs S3 (9000/9001)
 cargo fetch --manifest-path backend/Cargo.toml
-(cd web && npm ci)                                      # TODO(verify)
+(cd web && npm ci)
 cargo run -p api -- --mode all                          # dev API+worker
-(cd web && npm run dev)                                 # TODO(verify)
+(cd web && npm run dev)
 cargo fmt --check && cargo clippy --all-targets -- -D warnings   # backend lint
-(cd web && npm run lint && npm run check)               # TODO(verify) web lint + svelte-check
+(cd web && npm run lint && npm run check)               # web lint + svelte-check
 cargo test --workspace                                  # backend, everything
 cargo test -p <crate> <test_name>                       # backend, one test
-(cd web && npm run test)                                # TODO(verify) vitest
+(cd web && npm run test)                                # vitest
 sqlx migrate run --source backend/migrations            # apply migrations
 sqlx migrate add <name> --source backend/migrations     # new migration; forward-only, so no `-r` (no down files)
 cargo sqlx prepare --check --workspace                  # query metadata matches migrations
 cargo run -p api -- openapi > openapi/openapi.json      # regenerate contract
 git diff --exit-code openapi/openapi.json               # contract check after regenerate
 cargo build --release -p api
-(cd web && npm run build)                               # TODO(verify)
+(cd web && npm run build)
 npm i -D @playwright/test && npx playwright install --with-deps chromium   # once per machine
 npx playwright test                                     # all web/API E2E
 npx playwright test e2e/tests/<change>/<id>.spec.ts --headed   # one scenario
@@ -42,22 +42,24 @@ npx playwright test e2e/tests/<change>/<id>.spec.ts --headed   # one scenario
 ## Mobile app (android, Flutter, Maestro)
 - Flavors: `dev` (throwaway backend, Play Integrity stub), `staging`, `prod`; API base URL via `--dart-define=API_BASE_URL=...`, never hardcoded
 - Signing: debug keystore local; `buyer.jks` / `seller.jks` come from CI secrets, never committed
-- Mobile E2E: **Maestro** (`.maestro/`); Playwright is never used to drive a native app
+- Mobile E2E: **Maestro** (`.maestro/`); Playwright is never used to drive a native app. Scaffold smoke flows: `maestro test --include-tags=scaffold .maestro/` (verified 2026-12-05, 2x)
+- Flutter 3.50 template uses `package:material_ui/material_ui.dart` (not `flutter/material.dart`); find Semantics ids in widget tests with `find.bySemanticsIdentifier`. `applicationId` is the same in every flavor (no suffix); only `dev` allows cleartext HTTP (`src/dev/AndroidManifest.xml`). Release builds need `android/key.properties` from CI and fail without it (no debug-key fallback)
+- Dart design tokens: `python3 design-system/daridanke/scripts/gen_dart_tokens.py mobile-buyer mobile-seller` (from `tokens.css`; never hand-edit `app_tokens.dart`). Inter font is not bundled yet (`TODO(font)` in `app_theme.dart`)
 ```bash
-(cd mobile-buyer && flutter pub get) && (cd mobile-seller && flutter pub get)            # TODO(verify)
-(cd mobile-buyer && flutter build apk --debug --flavor dev)                              # TODO(verify) APK 1 -> build/app/outputs/flutter-apk/
-(cd mobile-seller && flutter build apk --debug --flavor dev)                             # TODO(verify) APK 2
+(cd mobile-buyer && flutter pub get) && (cd mobile-seller && flutter pub get)
+(cd mobile-buyer && flutter build apk --debug --flavor dev)                              # APK 1 -> build/app/outputs/flutter-apk/app-dev-debug.apk (first build ~12 min: Gradle downloads)
+(cd mobile-seller && flutter build apk --debug --flavor dev)                             # APK 2
 (cd mobile-buyer && flutter build appbundle --release --flavor prod)                     # TODO(verify) release AAB, CI keys
 (cd mobile-seller && flutter build appbundle --release --flavor prod)                    # TODO(verify)
-emulator -avd <AVD> -no-snapshot                        # TODO(verify) AVD name
+emulator -avd daridanke_api35 -no-snapshot               # AVD verified 2026-12-05
 adb install -r <apk>
-(cd mobile-buyer && flutter test) && (cd mobile-seller && flutter test)                  # TODO(verify)
+(cd mobile-buyer && flutter analyze && flutter test) && (cd mobile-seller && flutter analyze && flutter test)
 maestro test .maestro/                                  # all flows
 maestro test .maestro/flows/<change>/<id>.yaml          # one flow
 maestro test --include-tags=<change> .maestro/          # one change
 ```
 - Locate by stable id (`Semantics(identifier:)`), text only to check wording; never coordinates or index. Clean state per flow (`launchApp: clearState: true`), no fixed sleeps.
-- Tooling on this host: `adb`, `maestro`, `flutter`, `cargo` not installed (checked 2026-12-02). Install before the first mobile task.
+- Tooling on this host (installed 2026-12-05, user-level, no sudo): Flutter 3.50.2 stable (`~/development/flutter`), Android SDK 35/36 + build-tools 28.0.3/35.0.0 (`~/Android/Sdk`), Maestro 2.13.0 (`~/.maestro-install/maestro`). Run `source ~/development/env.sh` first. AVD `daridanke_api35` (Pixel 6, API 35 google_apis x86_64, KVM works): `emulator -avd daridanke_api35 -no-snapshot -no-audio -gpu swiftshader_indirect -no-window &` (drop `-no-window` for a GUI). `flutter doctor`: Linux desktop toolchain is intentionally missing (out of scope).
 
 ## Testing: what to run when
 | When | Run |

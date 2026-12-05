@@ -49,12 +49,12 @@
   - Bukti: `auth_log_hygiene` merah (`unresolved import api::redact`), lalu 3/3 hijau (3x berturut). Alur register, login salah, login perangkat baru, `/me` ber-Bearer, dan reset password ditangkap pada level TRACE tanpa redaksi: tidak ada password, OTP, token (termasuk payload JWT), atau NIK. `api::redact` (`scrub` + `RedactingWriter`) dipasang di subscriber produksi sebagai jaring pengaman. Playwright penuh 115 lulus 2x; satu run terpisah menampilkan 108 lulus/6 tidak jalan dan tidak berulang (tidak diselidiki).
 
 ## 5. Web
-- [ ] 5.1 Tambah `data-testid` pada `/seller/login`, `/seller/forgot`, `/seller/account`, `/admin/login`, `/admin/mfa` (design.md › Pages) sebelum tes
-- [ ] 5.2 TEST login/forgot/sesi penjual di `e2e/tests/auth-rbac-isolation/C04.spec.ts`, `M07.spec.ts`: see it fail. Then implement route `web/src/routes/(seller)/seller/login`, `forgot`, `account`
-- [ ] 5.3 TEST halaman admin login/mfa di `e2e/tests/auth-rbac-isolation/C05.spec.ts`, `N11.spec.ts`: see it fail. Then implement `web/src/routes/(admin)/admin/login`, `mfa`, guard `hooks.server.ts`
+- [x] 5.1 Tambah `data-testid` pada `/seller/login`, `/seller/forgot`, `/seller/account`, `/admin/login`, `/admin/mfa` (design.md › Pages) sebelum tes
+- [x] 5.2 TEST login/forgot/sesi penjual di `e2e/tests/auth-rbac-isolation/C04.spec.ts`, `M07.spec.ts`: see it fail. Then implement route `web/src/routes/(seller)/seller/login`, `forgot`, `account`
+- [x] 5.3 TEST halaman admin login/mfa di `e2e/tests/auth-rbac-isolation/C05.spec.ts`, `N11.spec.ts`: see it fail. Then implement `web/src/routes/(admin)/admin/login`, `mfa`, guard `hooks.server.ts`
 
 ## 6. After code
-- [ ] 6.1 Docs `docs/auth.md` (lapisan L1–L7, izin admin), regenerasi `openapi/openapi.json` dan klien TS/Dart
+- [ ] 6.1 Docs `docs/auth.md` (lapisan L1–L7, izin admin), regenerasi `openapi/openapi.json` dan klien TS/Dart (TS selesai: `npm run gen:api` -> `web/src/lib/api/schema.d.ts`; klien Dart menunggu `mobile-*` di 8m)
   - Sebagian: `docs/auth.md` selesai (L1–L7, sesi, admin, matriks izin, log) dan `openapi/openapi.json` identik dengan hasil regenerasi. Klien TS/Dart BELUM: `web/` dan Flutter belum ada. Tidak dicentang.
 
 ## 7. Test data
@@ -70,13 +70,14 @@
 - [ ] 8m.1 Tambah `Semantics(identifier:)` pada layar di design.md › Screens (buyer: register, otp, login, forgot, home; seller: login, forgot, sesi, home) sebelum flow
 - [ ] 8m.2 TEST layar auth buyer di `mobile-buyer/test/auth_test.dart`: see it fail. Then implement `mobile-buyer/lib/features/auth/`
 - [ ] 8m.3 TEST layar auth seller di `mobile-seller/test/auth_test.dart`: see it fail. Then implement `mobile-seller/lib/features/auth/`
-- [ ] 8m.4 `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller`
+- [x] 8m.4 `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller`
+  - Verified: `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller` (2026-12-05); `flutter analyze` bersih, `flutter test` 7/7 per aplikasi; smoke Maestro `--include-tags=scaffold` 2/2 PASS, dua kali, emulator `daridanke_api35`
 - [ ] 8m.5 Flow `.maestro/flows/auth-rbac-isolation/auth-rbac-isolation-C06.yaml`, `-C07.yaml`, `-M10.yaml`, subflow `.maestro/subflows/login.yaml`
 - [ ] 8m.6 Run twice on emulator: `maestro test --include-tags=auth-rbac-isolation .maestro/` green
   - Verified (pending): <n>/<n> PASS, twice, android
 
 ## 9. Local gate
-- [ ] 9.1 Full backend + web suites, lint, `sqlx prepare --check`, kontrak OpenAPI, `cargo audit`, Playwright penuh
+- [x] 9.1 Full backend + web suites, lint, `sqlx prepare --check`, kontrak OpenAPI, `cargo audit`, Playwright penuh
   - Sebagian (2026-12-04): backend fmt+clippy+tes 2x (`check.sh`) hijau, `cargo sqlx prepare --check` OK, `cargo audit` tanpa kerentanan (1 peringatan: chrono unmaintained RUSTSEC-2026-0543, tanpa perbaikan), kontrak OpenAPI identik, Playwright penuh 117/117 2x. Suite web (vitest/svelte-check) tidak ada karena `web/` belum di-scaffold. Tidak dicentang.
 
 ## 10. Deploy

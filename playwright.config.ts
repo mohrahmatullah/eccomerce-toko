@@ -5,6 +5,10 @@ const API_URL = process.env.E2E_API_URL ?? 'http://127.0.0.1:8080';
 // Tes yang mengubah setting global (maintenance, versi minimum) atau mematikan Redis berjalan SERIAL
 // setelah project `api`, agar tidak mengganggu tes paralel lain.
 const GLOBAL_STATE_SPECS = /(C09|E05|E07)\.spec\.ts$/;
+// Tes halaman web (SvelteKit) memakai peramban; sisanya tes API murni.
+const WEB_SPECS = /auth-rbac-isolation\/(C04|C05|M07|N11)\.spec\.ts$/;
+const WEB_PORT = process.env.E2E_WEB_PORT ?? '4173';
+const WEB_URL = `http://localhost:${WEB_PORT}`;
 
 export default defineConfig({
   testDir: './e2e/tests',
@@ -15,18 +19,28 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   // Menaikkan API terhadap database baru (migrasi + seed) dan Redis bersih.
-  webServer: {
-    command: 'bash e2e/support/start-api.sh',
-    url: `${API_URL}/healthz`,
-    timeout: 240_000,
-    reuseExistingServer: false,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  },
+  webServer: [
+    {
+      command: 'bash e2e/support/start-api.sh',
+      url: `${API_URL}/healthz`,
+      timeout: 240_000,
+      reuseExistingServer: false,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+    {
+      command: 'bash e2e/support/start-web.sh',
+      url: WEB_URL,
+      timeout: 240_000,
+      reuseExistingServer: false,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+  ],
   projects: [
     {
       name: 'api',
-      testIgnore: GLOBAL_STATE_SPECS,
+      testIgnore: [GLOBAL_STATE_SPECS, WEB_SPECS],
       fullyParallel: true,
     },
     {
@@ -36,7 +50,11 @@ export default defineConfig({
       fullyParallel: false,
       workers: 1,
     },
-    // Project web (SvelteKit) ditambahkan oleh change web; butuh `web/` dan peramban.
-    ...(process.env.E2E_WEB ? [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }] : []),
+    {
+      name: 'chromium',
+      testMatch: WEB_SPECS,
+      fullyParallel: true,
+      use: { ...devices['Desktop Chrome'], baseURL: WEB_URL },
+    },
   ],
 });
