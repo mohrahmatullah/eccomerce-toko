@@ -55,3 +55,11 @@ path = "../../tests/auth_tokens.rs"
 [[test]]
 name = "auth_otp"
 path = "../../tests/auth_otp.rs"
+
+[[test]]
+name = "media_verify"
+path = "../../tests/media_verify.rs"
+
+[[test]]
+name = "media_exif"
+path = "../../tests/media_exif.rs"
