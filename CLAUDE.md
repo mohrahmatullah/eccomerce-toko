@@ -15,25 +15,25 @@ Guidance for Claude Code in this repository. Scope source of truth: `FRD.md` (v1
 - Spec language: Indonesian prose; keywords SHALL/WHEN/THEN, error codes and ids stay English [ASSUMPTION]
 
 ## Commands
-Backend commands were verified 2026-12-03 (`backend/Cargo.toml` exists; `backend/scripts/check.sh` runs lint + tests twice). Web and mobile commands stay `TODO(verify)` until `web/` and the Flutter apps are scaffolded.
+Backend commands were verified 2026-12-03 (`backend/Cargo.toml` exists; `backend/scripts/check.sh` runs lint + tests twice). Web commands verified 2026-12-05 (`web/` scaffolded: SvelteKit 3, Svelte 5, Tailwind 3, vitest, adapter-node; Svelte config lives inside the `sveltekit()` plugin in `vite.config.ts`, there is no `svelte.config.js`). Mobile commands stay `TODO(verify)` until the Flutter apps are scaffolded.
 ```bash
 docker compose -f infra/docker-compose.yml up -d        # postgres+postgis (host port 5433), redis, rustfs S3 (9000/9001)
 cargo fetch --manifest-path backend/Cargo.toml
-(cd web && npm ci)                                      # TODO(verify)
+(cd web && npm ci)
 cargo run -p api -- --mode all                          # dev API+worker
-(cd web && npm run dev)                                 # TODO(verify)
+(cd web && npm run dev)
 cargo fmt --check && cargo clippy --all-targets -- -D warnings   # backend lint
-(cd web && npm run lint && npm run check)               # TODO(verify) web lint + svelte-check
+(cd web && npm run lint && npm run check)               # web lint + svelte-check
 cargo test --workspace                                  # backend, everything
 cargo test -p <crate> <test_name>                       # backend, one test
-(cd web && npm run test)                                # TODO(verify) vitest
+(cd web && npm run test)                                # vitest
 sqlx migrate run --source backend/migrations            # apply migrations
 sqlx migrate add <name> --source backend/migrations     # new migration; forward-only, so no `-r` (no down files)
 cargo sqlx prepare --check --workspace                  # query metadata matches migrations
 cargo run -p api -- openapi > openapi/openapi.json      # regenerate contract
 git diff --exit-code openapi/openapi.json               # contract check after regenerate
 cargo build --release -p api
-(cd web && npm run build)                               # TODO(verify)
+(cd web && npm run build)
 npm i -D @playwright/test && npx playwright install --with-deps chromium   # once per machine
 npx playwright test                                     # all web/API E2E
 npx playwright test e2e/tests/<change>/<id>.spec.ts --headed   # one scenario
