@@ -1,0 +1,9 @@
+# Smoke scaffold: APK Pembeli terpasang, terbuka, dan menampilkan shell (id Semantics stabil).
+appId: com.daridanke.buyer
+tags:
+  - scaffold
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: app_shell_buyer

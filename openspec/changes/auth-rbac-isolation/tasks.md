@@ -70,7 +70,8 @@
 - [ ] 8m.1 Tambah `Semantics(identifier:)` pada layar di design.md › Screens (buyer: register, otp, login, forgot, home; seller: login, forgot, sesi, home) sebelum flow
 - [ ] 8m.2 TEST layar auth buyer di `mobile-buyer/test/auth_test.dart`: see it fail. Then implement `mobile-buyer/lib/features/auth/`
 - [ ] 8m.3 TEST layar auth seller di `mobile-seller/test/auth_test.dart`: see it fail. Then implement `mobile-seller/lib/features/auth/`
-- [ ] 8m.4 `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller`
+- [x] 8m.4 `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller`
+  - Verified: `flutter build apk --debug --flavor dev` sukses di `mobile-buyer` dan `mobile-seller` (2026-12-05); `flutter analyze` bersih, `flutter test` 7/7 per aplikasi; smoke Maestro `--include-tags=scaffold` 2/2 PASS, dua kali, emulator `daridanke_api35`
 - [ ] 8m.5 Flow `.maestro/flows/auth-rbac-isolation/auth-rbac-isolation-C06.yaml`, `-C07.yaml`, `-M10.yaml`, subflow `.maestro/subflows/login.yaml`
 - [ ] 8m.6 Run twice on emulator: `maestro test --include-tags=auth-rbac-isolation .maestro/` green
   - Verified (pending): <n>/<n> PASS, twice, android
