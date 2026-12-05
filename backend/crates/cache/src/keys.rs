@@ -87,6 +87,10 @@ pub const KEY_CATALOG: &[CatalogEntry] = &[
         ttl: "3m",
     },
     CatalogEntry {
+        prefix: "gps:last:",
+        ttl: "10m",
+    },
+    CatalogEntry {
         prefix: "lock:order:",
         ttl: "10s",
     },
@@ -209,6 +213,10 @@ pub fn idempotency(user_id: &str, endpoint: &str, idem_key: &str) -> Key {
 }
 pub fn integrity_nonce(nonce_hash: &Digest) -> Key {
     key(format!("integ:nonce:{}", nonce_hash.as_str()), 180, false)
+}
+/// Fix terakhir pengguna untuk cek kecepatan (gps-integrity, [DERIVED] TTL 600 dtk). Hanya Digest, tanpa id mentah.
+pub fn gps_last(user: &Digest) -> Key {
+    key(format!("gps:last:{}", user.as_str()), 600, false)
 }
 pub fn order_lock(order_id: &str) -> Key {
     key(format!("lock:order:{order_id}"), 10, false)

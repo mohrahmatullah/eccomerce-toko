@@ -21,6 +21,7 @@ pub struct Inner {
     pub settings: SettingsService,
     pub limiter: RateLimiter,
     pub auth: AuthService,
+    pub gps: services::gps::GpsService,
     pub metrics: Metrics,
     /// `None` bila S3 belum dikonfigurasi (endpoint media menjawab 503).
     pub media: Option<MediaService>,
@@ -94,7 +95,21 @@ impl Inner {
             settings: SettingsService::new(pool.clone(), redis.clone()),
             clock: media_clock,
         });
+        let gps = services::gps::GpsService::new(
+            pool.clone(),
+            redis.clone(),
+            SettingsService::new(pool.clone(), redis.clone()),
+            services::integrity::IntegrityService::new(
+                config
+                    .auth
+                    .integrity_config()
+                    .expect("konfigurasi integritas sudah divalidasi"),
+                redis.clone(),
+            ),
+            Arc::new(SystemClock),
+        );
         Arc::new(Self {
+            gps,
             media,
             auth,
             settings: SettingsService::new(pool.clone(), redis.clone()),

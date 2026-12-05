@@ -62,6 +62,9 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         // media-upload-pipeline (migrasi 0017) [DERIVED]
         ("media_presign_ttl_sec", json!(300)),
         ("media_signed_url_ttl_sec", json!(60)),
+        // gps-integrity (migrasi 0018) [DERIVED]
+        ("gps_risk_challenge_min", json!(30)),
+        ("gps_risk_block_min", json!(70)),
     ]
 }
 
