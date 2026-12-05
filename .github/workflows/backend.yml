@@ -70,6 +70,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm ci --prefix web
+      - run: npx playwright install --with-deps chromium
       - run: docker compose -f infra/docker-compose.yml up -d --wait postgres redis s3
       - run: docker compose -f infra/docker-compose.yml run --rm s3-init
       - name: Playwright dua kali (gerbang merge)
