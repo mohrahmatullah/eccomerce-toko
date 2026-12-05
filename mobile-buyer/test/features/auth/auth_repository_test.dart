@@ -174,7 +174,10 @@ void main() {
     await repo.login(phone: '0812', password: 'pw');
     await repo.logout();
     expect(store.m, isEmpty);
-    expect(adapter.requests.last.headers['Authorization'], 'Bearer a-1');
+    expect(
+      adapter.requests.last.extra['auth'],
+      true,
+    ); // Bearer dipasang AuthInterceptor
   });
 
   test('restore membaca sesi tersimpan, null bila kosong', () async {
