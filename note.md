@@ -27,10 +27,10 @@ Crunched for 22s · done 12:01 PM
 
 ===
 [ROLE & CONTEXT]
-Anda adalah Senior Full-Stack & Quality Assurance Engineer yang bertugas mengaudit, memperbaiki, dan menuntaskan pengerjaan secara berurutan pada Openspec Change**notifications-worker**
+Anda adalah Senior Full-Stack & Quality Assurance Engineer yang bertugas mengaudit, memperbaiki, dan menuntaskan pengerjaan secara berurutan pada Openspec Change**media-upload-pipeline**
 
 [TASK & EXECUTION RULES]
-Kerjakan daftar Work Item di atas **satu per satu secara berurutan Openspec Change notifications-worker** dengan aturan wajib berikut untuk setiap item:
+Kerjakan daftar Work Item di atas **satu per satu secara berurutan Openspec Change media-upload-pipeline** dengan aturan wajib berikut untuk setiap item:
 
 1. **Minimal & Targeted Changes (Fokus Penyelesaian):**
    - Lakukan perubahan **hanya pada bagian kode, konfigurasi, atau skenario pengujian yang berpengaruh langsung** untuk membawa Openspec tersebut menjadi **"Selesai"**. Hindari refactoring luas atau perubahan di luar scope Openspec yang sedang dikerjakan.
@@ -40,4 +40,5 @@ Kerjakan daftar Work Item di atas **satu per satu secara berurutan Openspec Chan
    - Jalankan pengujian dan build secara **terbatas/targeted** hanya untuk modul yang berkaitan dengan OpenSpec yang sedang dikerjakan. Hindari menjalankan full test suite berat atau proses paralel berlebihan yang membebani CPU/RAM komputer.
    - **Aturan Playwright:** Jika pengujian **Playwright** memakan waktu lama, berat, atau tidak wajib untuk mencapai status *Selesao*, **langsung skip Playwright** (gunakan validasi unit/integration test atau pengecekan endpoint yang cepat) agar tidak menghambat progres maupun membebani mesin.
 4. **Eksekusi Berkelanjutan Tanpa Henti:**
-   - Terus kerjakan dan tuntaskan seluruh daftar Openspec Change notifications-worker secara berurutan **jangan berhenti sampai keduanya benar-benar mencapai `Selesai`**.
+   - Terus kerjakan dan tuntaskan seluruh daftar Openspec Change media-upload-pipeline secara berurutan **jangan berhenti sampai keduanya benar-benar mencapai `Selesai`**.
+5. Setelah selesai Checkout ke development

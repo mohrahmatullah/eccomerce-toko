@@ -35,4 +35,7 @@ export WA_PHONE_NUMBER_ID=PNID WA_ACCESS_TOKEN=stub-token
 export FCM_API_BASE="http://127.0.0.1:${STUB_PORT:-9100}" FCM_PROJECT_ID=stub FCM_ACCESS_TOKEN=stub-token
 export WA_APP_SECRET=e2e-wa-app-secret WA_VERIFY_TOKEN=e2e-verify-token
 export APP_URL=https://app.daridanke.id
+# media-upload-pipeline: RustFS dev (bucket dibuat compose)
+export S3_ENDPOINT="${S3_ENDPOINT:-http://localhost:9000}" S3_BUCKET="${S3_BUCKET:-daridanke-media}" S3_REGION=us-east-1
+export S3_ACCESS_KEY="${S3_ACCESS_KEY:-minioadmin}" S3_SECRET_KEY="${S3_SECRET_KEY:-minioadmin}"
 exec backend/target/debug/api --mode all

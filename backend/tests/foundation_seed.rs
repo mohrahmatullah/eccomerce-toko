@@ -59,6 +59,9 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         ("seller_notify_extension_sec", json!(300)),
         ("seller_notify_last_seen_sec", json!(60)),
         ("strike_seller_auto_cancel_days", json!(30)),
+        // media-upload-pipeline (migrasi 0017) [DERIVED]
+        ("media_presign_ttl_sec", json!(300)),
+        ("media_signed_url_ttl_sec", json!(60)),
     ]
 }
 

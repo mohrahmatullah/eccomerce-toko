@@ -11,3 +11,7 @@ workspace = true
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 serde_json = "1.0.154"
 thiserror = "2.0.21"
+
+[[test]]
+name = "media_policy"
+path = "../../tests/media_policy.rs"

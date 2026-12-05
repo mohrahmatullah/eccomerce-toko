@@ -3,6 +3,7 @@ pub mod auth_buyer;
 pub mod auth_common;
 pub mod auth_seller;
 pub mod me;
+pub mod media;
 pub mod notifications;
 pub mod ops;
 pub mod public;

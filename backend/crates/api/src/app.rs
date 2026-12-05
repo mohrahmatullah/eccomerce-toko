@@ -5,7 +5,7 @@
 use crate::config::Config;
 use crate::middleware::{app_version, maintenance, misc, request_id};
 use crate::routes::{
-    self, auth_admin, auth_buyer, auth_seller, me, notifications, ops, public, testing,
+    self, auth_admin, auth_buyer, auth_seller, me, media, notifications, ops, public, testing,
 };
 use crate::state::AppState;
 use axum::http::{header, HeaderName, HeaderValue, Method};
@@ -118,6 +118,12 @@ pub fn router(state: AppState) -> Router {
             "/admin/wa-templates/{name}/test",
             post(notifications::template_test),
         )
+        .route("/buyer/media/presign", post(media::buyer_presign))
+        .route("/buyer/media/{id}/complete", post(media::buyer_complete))
+        .route("/buyer/media/{id}/url", get(media::buyer_url))
+        .route("/seller/media/presign", post(media::seller_presign))
+        .route("/seller/media/{id}/complete", post(media::seller_complete))
+        .route("/seller/media/{id}/url", get(media::seller_url))
         .route("/buyer/{*rest}", any(routes::buyer_group))
         .route("/seller/{*rest}", any(routes::seller_group))
         .route("/admin/{*rest}", any(routes::admin_group));

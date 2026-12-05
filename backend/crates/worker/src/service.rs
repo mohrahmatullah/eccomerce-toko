@@ -23,6 +23,12 @@ pub async fn run(pool: PgPool, mut shutdown: watch::Receiver<bool>) {
     };
     let mut runner = Runner::with_clock(pool.clone(), clock.clone());
     housekeeping::register(&mut runner, clock.clone());
+    housekeeping::register_media(
+        &mut runner,
+        clock.clone(),
+        integrations::s3::S3Config::from_env()
+            .map(|c| Arc::new(integrations::s3::S3Client::new(c))),
+    );
     orders::register(
         &mut runner,
         Arc::new(orders::OrderCtx {

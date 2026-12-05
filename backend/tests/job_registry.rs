@@ -26,6 +26,7 @@ fn registry_lists_every_required_job_type() {
         "RELEASE_COD_BAN",
         "STRIKE_DECAY",
         "FINALIZE_DELIVERY_FAILED",
+        "PURGE_ORPHAN_MEDIA",
     ];
     for t in want {
         assert!(registry::is_known(t), "{t}");

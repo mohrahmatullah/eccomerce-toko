@@ -15,6 +15,7 @@ cache = { version = "0.1.0", path = "../cache" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 db = { version = "0.1.0", path = "../db" }
 domain = { version = "0.1.0", path = "../domain" }
+integrations = { version = "0.1.0", path = "../integrations" }
 ed25519-dalek = "3.0.0"
 hmac = "0.13.0"
 rand = "0.10"
@@ -27,7 +28,7 @@ subtle = "2.6.1"
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["rt", "time"] }
 tracing = "0.1.44"
-uuid = { version = "1.29.3", features = ["v4"] }
+uuid = { version = "1.29.3", features = ["v4", "v7"] }
 
 [dev-dependencies]
 base64 = "0.23.1"
@@ -55,3 +56,11 @@ path = "../../tests/auth_tokens.rs"
 [[test]]
 name = "auth_otp"
 path = "../../tests/auth_otp.rs"
+
+[[test]]
+name = "media_verify"
+path = "../../tests/media_verify.rs"
+
+[[test]]
+name = "media_exif"
+path = "../../tests/media_exif.rs"

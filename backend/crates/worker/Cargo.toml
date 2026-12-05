@@ -12,6 +12,7 @@ db = { version = "0.1.0", path = "../db" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 integrations = { version = "0.1.0", path = "../integrations" }
 domain = { version = "0.1.0", path = "../domain" }
+services = { version = "0.1.0", path = "../services" }
 serde_json = "1.0.154"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "json", "chrono"] }
 thiserror = "2.0.21"

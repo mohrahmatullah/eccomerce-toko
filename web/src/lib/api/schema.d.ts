@@ -388,6 +388,54 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/buyer/media/presign': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['buyer_presign'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/media/{id}/complete': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['buyer_complete'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/media/{id}/url': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['buyer_url'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/buyer/notification-preferences': {
 		parameters: {
 			query?: never;
@@ -557,6 +605,54 @@ export interface paths {
 		};
 		get?: never;
 		put: operations['seller_fcm'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/media/presign': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['seller_presign'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/media/{id}/complete': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['seller_complete'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/media/{id}/url': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['seller_url'];
+		put?: never;
 		post?: never;
 		delete?: never;
 		options?: never;
@@ -817,6 +913,26 @@ export interface components {
 			};
 			meta: components['schemas']['Meta'];
 		};
+		Envelope_MediaCompleted: {
+			data: {
+				/** Format: uuid */
+				media_id: string;
+				mime_type: string;
+				purpose: string;
+				/** Format: int64 */
+				size_bytes: number;
+				verified: boolean;
+			};
+			meta: components['schemas']['Meta'];
+		};
+		Envelope_MediaUrl: {
+			data: {
+				/** Format: int64 */
+				expires_in: number;
+				url: string;
+			};
+			meta: components['schemas']['Meta'];
+		};
 		Envelope_NotificationHealth: {
 			data: {
 				degraded: boolean;
@@ -856,6 +972,20 @@ export interface components {
 				expires_in_sec: number;
 				/** Format: int64 */
 				resend_after_sec: number;
+			};
+			meta: components['schemas']['Meta'];
+		};
+		Envelope_PresignResponse: {
+			data: {
+				/** Format: int64 */
+				expires_in: number;
+				/** @description Field form yang dikirim sebelum field `file` pada POST multipart ke `upload_url`. */
+				headers: {
+					[key: string]: string;
+				};
+				/** Format: uuid */
+				media_id: string;
+				upload_url: string;
 			};
 			meta: components['schemas']['Meta'];
 		};
@@ -1018,6 +1148,20 @@ export interface components {
 			password: string;
 			phone: string;
 		};
+		MediaCompleted: {
+			/** Format: uuid */
+			media_id: string;
+			mime_type: string;
+			purpose: string;
+			/** Format: int64 */
+			size_bytes: number;
+			verified: boolean;
+		};
+		MediaUrl: {
+			/** Format: int64 */
+			expires_in: number;
+			url: string;
+		};
 		Meta: {
 			next_cursor?: string | null;
 			/** Format: uuid */
@@ -1113,6 +1257,26 @@ export interface components {
 		};
 		PhoneOtpBody: {
 			new_phone: string;
+		};
+		PresignBody: {
+			mime_type: string;
+			/** @description KTP, SELFIE, STORE, PRODUCT, DISPUTE_PHOTO, DISPUTE_VIDEO, HANDOVER, DELIVERY_FAIL, AVATAR. */
+			purpose: string;
+			/** @description SHA-256 isi berkas (hex, 64 karakter). */
+			sha256: string;
+			/** Format: int64 */
+			size_bytes: number;
+		};
+		PresignResponse: {
+			/** Format: int64 */
+			expires_in: number;
+			/** @description Field form yang dikirim sebelum field `file` pada POST multipart ke `upload_url`. */
+			headers: {
+				[key: string]: string;
+			};
+			/** Format: uuid */
+			media_id: string;
+			upload_url: string;
 		};
 		PublicConfig: {
 			buyer_radius_options_m: number[];
@@ -2313,6 +2477,130 @@ export interface operations {
 			};
 		};
 	};
+	buyer_presign: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PresignBody'];
+			};
+		};
+		responses: {
+			/** @description Presign berhasil */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Envelope_PresignResponse'];
+				};
+			};
+			/** @description VALIDATION_ERROR: Berkas tidak valid. (MIME_NOT_ALLOWED, SIZE_EXCEEDED) */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description FORBIDDEN_ROLE: purpose di luar izin role */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description RATE_LIMITED */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	buyer_complete: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description media_id */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Terverifikasi (idempoten) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Envelope_MediaCompleted'];
+				};
+			};
+			/** @description VALIDATION_ERROR: MIME_MISMATCH, HASH_MISMATCH, SIZE_EXCEEDED, DURATION_EXCEEDED, OBJECT_MISSING */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description NOT_FOUND */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	buyer_url: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description media_id */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description URL baca berumur pendek (<= 60 detik) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Envelope_MediaUrl'];
+				};
+			};
+			/** @description NOT_FOUND */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	buyer_preferences: {
 		parameters: {
 			query?: never;
@@ -2701,6 +2989,130 @@ export interface operations {
 			};
 			/** @description VALIDATION_ERROR: Token FCM tidak valid. */
 			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	seller_presign: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PresignBody'];
+			};
+		};
+		responses: {
+			/** @description Presign berhasil */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Envelope_PresignResponse'];
+				};
+			};
+			/** @description VALIDATION_ERROR: Berkas tidak valid. */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description FORBIDDEN_ROLE: purpose di luar izin role */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description RATE_LIMITED */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	seller_complete: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description media_id */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Terverifikasi (idempoten) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Envelope_MediaCompleted'];
+				};
+			};
+			/** @description VALIDATION_ERROR */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description NOT_FOUND */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	seller_url: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description media_id */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description URL baca berumur pendek (<= 60 detik) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Envelope_MediaUrl'];
+				};
+			};
+			/** @description NOT_FOUND */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};
