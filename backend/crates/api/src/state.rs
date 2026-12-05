@@ -22,6 +22,8 @@ pub struct Inner {
     pub limiter: RateLimiter,
     pub auth: AuthService,
     pub onboarding: services::onboarding::OnboardingService,
+    /// Dipakai juga oleh OTP bertujuan lain (mis. `ADD_STAFF_PHONE`).
+    pub otp: Arc<OtpService>,
     pub metrics: Metrics,
     /// `None` bila S3 belum dikonfigurasi (endpoint media menjawab 503).
     pub media: Option<MediaService>,
@@ -73,7 +75,7 @@ impl Inner {
         );
         let auth = AuthService::new(AuthDeps {
             pool: pool.clone(),
-            otp,
+            otp: otp.clone(),
             tokens,
             clock,
             settings: SettingsService::new(pool.clone(), redis.clone()),
@@ -105,6 +107,7 @@ impl Inner {
         );
         Arc::new(Self {
             onboarding,
+            otp,
             media,
             auth,
             settings: SettingsService::new(pool.clone(), redis.clone()),

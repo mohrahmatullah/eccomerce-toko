@@ -1,6 +1,8 @@
 //! store-onboarding-kyc: wizard + KYC, area layanan, pengaturan toko, heartbeat, dan keputusan admin
 //! lewat router sungguhan (tanpa soket, tanpa Redis; DB sumber kebenaran).
 
+mod common;
+
 use api::config::{AuthSettings, Config, NotifySettings};
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
@@ -29,6 +31,14 @@ fn rig(pool: &PgPool) -> Rig {
 }
 
 fn rig_with(pool: &PgPool, s3: Option<integrations::s3::S3Config>) -> Rig {
+    rig_full(pool, s3, None)
+}
+
+fn rig_full(
+    pool: &PgPool,
+    s3: Option<integrations::s3::S3Config>,
+    redis: Option<cache::redis::RedisCache>,
+) -> Rig {
     let config = Config {
         database_url: String::new(),
         redis_url: None,
@@ -42,7 +52,7 @@ fn rig_with(pool: &PgPool, s3: Option<integrations::s3::S3Config>) -> Rig {
         auth: AuthSettings::insecure_for_tests(),
         notify: NotifySettings::default(),
     };
-    let state = api::state::Inner::new_with_s3(config, pool.clone(), None, s3);
+    let state = api::state::Inner::new_with_s3(config, pool.clone(), redis, s3);
     Rig {
         router: api::app::router(state.clone()),
         state,
@@ -912,4 +922,201 @@ async fn lokasi_diajukan_cooldown_disetujui_atau_ditolak(pool: PgPool) {
         (st, code(&v)),
         (StatusCode::CONFLICT, "LOCATION_CHANGE_COOLDOWN")
     );
+}
+
+/// store-onboarding-kyc 3.5: staf notifikasi maks 2, OTP ADD_STAFF_PHONE, IDOR pada hapus.
+#[sqlx::test(migrations = "../../migrations")]
+async fn staf_notifikasi_maks_dua_dengan_otp(pool: PgPool) {
+    let redis = cache::redis::RedisCache::connect(&common::redis_url(14))
+        .await
+        .expect("redis lokal");
+    redis.flush_db().await.ok();
+    let r = rig_full(&pool, None, Some(redis));
+    let (s, _id) = registered(&r, &pool, NIK).await;
+    let t = &s.token;
+    let add = |phone: &'static str, code: &'static str| json!({"phone": phone, "otp_code": code});
+
+    // OTP salah: ditolak, tidak tersimpan.
+    let (st, v) = call(
+        &r,
+        "POST",
+        "/seller/store/staff/otp",
+        t,
+        Some(json!({"phone": "081311110001"})),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    let (st, v) = call(
+        &r,
+        "POST",
+        "/seller/store/staff",
+        t,
+        Some(add("081311110001", "000000")),
+    )
+    .await;
+    assert_eq!(
+        (st, code(&v)),
+        (StatusCode::UNPROCESSABLE_ENTITY, "OTP_INVALID")
+    );
+    let (_, v) = call(&r, "GET", "/seller/store/staff", t, None).await;
+    assert_eq!(v["data"]["staff"].as_array().unwrap().len(), 0);
+
+    // Dua nomor berhasil; yang ketiga ditolak sebelum OTP dikirim.
+    let mut first = String::new();
+    for p in ["081311110001", "081311110002"] {
+        if p.ends_with('2') {
+            // nomor pertama masih punya OTP aktif; cooldown 60 detik per nomor berlaku untuk permintaan ulang
+            let (st, v) = call(
+                &r,
+                "POST",
+                "/seller/store/staff/otp",
+                t,
+                Some(json!({"phone": p})),
+            )
+            .await;
+            assert_eq!(st, StatusCode::OK, "{v}");
+        }
+        let body = json!({"phone": p, "otp_code": "123456"});
+        let (st, v) = call(&r, "POST", "/seller/store/staff", t, Some(body)).await;
+        assert_eq!(st, StatusCode::CREATED, "{v}");
+        if first.is_empty() {
+            first = v["data"]["id"].as_str().unwrap().to_owned();
+        }
+    }
+    let (st, v) = call(
+        &r,
+        "POST",
+        "/seller/store/staff/otp",
+        t,
+        Some(json!({"phone": "081311110003"})),
+    )
+    .await;
+    assert_eq!(
+        (st, code(&v)),
+        (StatusCode::BAD_REQUEST, "VALIDATION_ERROR")
+    );
+    assert_eq!(msg(&v), "Maksimal 2 nomor staf.");
+
+    // IDOR: penjual lain tidak bisa menghapus nomor ini (404); pemilik bisa.
+    let (other, _) = {
+        let o = seller(&r, &pool).await;
+        let body = payload(&pool, &o, NIK2).await;
+        let (st, _) = call(&r, "POST", "/seller/store/onboarding", &o.token, Some(body)).await;
+        assert_eq!(st, StatusCode::CREATED);
+        (o, ())
+    };
+    let (st, _) = call(
+        &r,
+        "DELETE",
+        &format!("/seller/store/staff/{first}"),
+        &other.token,
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+    let (st, _) = call(
+        &r,
+        "DELETE",
+        &format!("/seller/store/staff/{first}"),
+        t,
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK);
+    let (_, v) = call(&r, "GET", "/seller/store/staff", t, None).await;
+    assert_eq!(v["data"]["staff"].as_array().unwrap().len(), 1);
+}
+
+/// store-onboarding-kyc 3.2/3.6: GET /seller/store memuat buka efektif dan badge offline; hanya milik sendiri.
+#[sqlx::test(migrations = "../../migrations")]
+async fn status_toko_buka_efektif_dan_offline(pool: PgPool) {
+    let r = rig(&pool);
+    let (s, id) = registered(&r, &pool, NIK).await;
+    let (st, v) = call(&r, "GET", "/seller/store", &s.token, None).await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(v["data"]["id"], json!(id));
+    assert_eq!(v["data"]["open_effective"], json!(false)); // saklar manual belum nyala
+    assert_eq!(v["data"]["offline"], json!(true)); // belum pernah terlihat
+    let (st, _) = call(
+        &r,
+        "PUT",
+        "/seller/store/open",
+        &s.token,
+        Some(json!({"open": true})),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK);
+    let (_, v) = call(&r, "GET", "/seller/store", &s.token, None).await;
+    assert_eq!(v["data"]["open_effective"], json!(true)); // tanpa jam: manual menentukan
+    let (st, _) = call(&r, "POST", "/seller/heartbeat", &s.token, Some(json!({}))).await;
+    assert_eq!(st, StatusCode::NO_CONTENT);
+    let (_, v) = call(&r, "GET", "/seller/store", &s.token, None).await;
+    assert_eq!(v["data"]["offline"], json!(false));
+    // Penjual tanpa toko: 404.
+    let other = seller(&r, &pool).await;
+    let (st, _) = call(&r, "GET", "/seller/store", &other.token, None).await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+}
+
+/// store-onboarding-kyc 4.2: matriks izin untuk setiap aksi admin atas toko (FRD §2.2 ManageStores).
+#[sqlx::test(migrations = "../../migrations")]
+async fn matriks_izin_admin_atas_toko(pool: PgPool) {
+    let r = rig(&pool);
+    let (_s, id) = registered(&r, &pool, NIK).await;
+    let actions: [(&str, String, Option<Value>); 7] = [
+        (
+            "POST",
+            format!("/admin/stores/{id}/approve"),
+            Some(json!({})),
+        ),
+        (
+            "POST",
+            format!("/admin/stores/{id}/reject"),
+            Some(json!({"reason": "x"})),
+        ),
+        (
+            "POST",
+            format!("/admin/stores/{id}/suspend"),
+            Some(json!({"reason": "x"})),
+        ),
+        (
+            "POST",
+            format!("/admin/stores/{id}/activate"),
+            Some(json!({})),
+        ),
+        (
+            "POST",
+            format!("/admin/stores/{id}/location/approve"),
+            Some(json!({})),
+        ),
+        (
+            "POST",
+            format!("/admin/stores/{id}/location/reject"),
+            Some(json!({"reason": "x"})),
+        ),
+        ("GET", format!("/admin/stores/{id}/documents/KTP/url"), None),
+    ];
+    for (role, allowed) in [
+        ("SUPPORT_VIEWER", false),
+        ("DISPUTE_MEDIATOR", false),
+        ("OPS_ADMIN", true),
+        ("SUPER_ADMIN", true),
+    ] {
+        let a = admin(&r, &pool, role).await;
+        for (m, p, b) in &actions {
+            let (st, v) = send(&r, admin_req(m, p, &a, b.clone())).await;
+            if allowed {
+                // lolos izin: hasilnya bukan 403 (bisa 409/404/503 sesuai keadaan toko)
+                assert_ne!(st, StatusCode::FORBIDDEN, "{role} {m} {p}: {v}");
+            } else {
+                assert_eq!(
+                    (st, code(&v)),
+                    (StatusCode::FORBIDDEN, "FORBIDDEN_ROLE"),
+                    "{role} {m} {p}"
+                );
+            }
+        }
+    }
+    // OPS/SUPER di atas boleh memutuskan; yang penting peran tanpa izin tidak mengubah status:
+    // diperiksa terpisah di admin_approve_reject_suspend_activate_dengan_audit_dan_outbox.
 }

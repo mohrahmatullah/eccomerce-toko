@@ -85,7 +85,7 @@ impl OnboardingService {
         }
     }
 
-    async fn setting_i64(&self, key: &str) -> Result<i64, OnboardError> {
+    pub async fn setting_i64(&self, key: &str) -> Result<i64, OnboardError> {
         self.settings
             .get(key)
             .await

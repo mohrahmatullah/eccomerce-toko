@@ -136,6 +136,7 @@ pub fn router(state: AppState) -> Router {
             "/seller/store/radius",
             put(routes::seller_store::put_radius),
         )
+        .route("/seller/store", get(routes::seller_store::get_store))
         .route("/seller/store/open", put(routes::seller_store::put_open))
         .route("/seller/store/hours", put(routes::seller_store::put_hours))
         .route(
@@ -145,6 +146,18 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/seller/store/location",
             put(routes::seller_store::put_location),
+        )
+        .route(
+            "/seller/store/staff/otp",
+            post(routes::seller_store::staff_otp),
+        )
+        .route(
+            "/seller/store/staff",
+            get(routes::seller_store::staff_list).post(routes::seller_store::staff_add),
+        )
+        .route(
+            "/seller/store/staff/{id}",
+            axum::routing::delete(routes::seller_store::staff_delete),
         )
         .route("/seller/heartbeat", post(routes::seller_store::heartbeat))
         .route("/admin/stores/{id}", get(routes::admin_stores::detail))

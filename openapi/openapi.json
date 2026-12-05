@@ -2664,6 +2664,33 @@
         ]
       }
     },
+    "/api/v1/seller/store": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "operationId": "get_store",
+        "responses": {
+          "200": {
+            "description": "Status toko: buka efektif, jeda, badge offline"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/seller/store/delivery-fee": {
       "put": {
         "tags": [
@@ -3024,6 +3051,155 @@
             }
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/seller/store/staff": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "operationId": "staff_list",
+        "responses": {
+          "200": {
+            "description": "Nomor staf toko ini"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "operationId": "staff_add",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffAddBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Nomor staf ditambahkan"
+          },
+          "400": {
+            "description": "MAX_2 atau format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OTP_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/seller/store/staff/otp": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "operationId": "staff_otp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffOtpBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OTP ADD_STAFF_PHONE dikirim ke nomor staf"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/seller/store/staff/{id}": {
+      "delete": {
+        "tags": [
+          "store"
+        ],
+        "operationId": "staff_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID nomor staf",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dihapus"
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -5264,6 +5440,34 @@
           },
           "value": {}
         }
+      },
+      "StaffAddBody": {
+        "type": "object",
+        "required": [
+          "phone",
+          "otp_code"
+        ],
+        "properties": {
+          "otp_code": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "StaffOtpBody": {
+        "type": "object",
+        "required": [
+          "phone"
+        ],
+        "properties": {
+          "phone": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "TemplateTestResult": {
         "type": "object",

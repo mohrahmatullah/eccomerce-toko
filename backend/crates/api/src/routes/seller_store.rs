@@ -265,6 +265,267 @@ pub async fn put_location(
     Ok(ok(json!({ "status": "PENDING_APPROVAL" })))
 }
 
+// ---------- status toko ----------
+
+#[utoipa::path(
+    get, path = "/api/v1/seller/store", tag = "store",
+    responses((status = 200, description = "Status toko: buka efektif, jeda, badge offline"), (status = 404, body = dto::ApiError)),
+    security(("bearer" = []))
+)]
+pub async fn get_store(
+    State(state): State<AppState>,
+    auth: Result<AuthSeller, AppError>,
+) -> Result<impl IntoResponse, AppError> {
+    use sqlx::Row;
+    let auth = seller(auth)?;
+    let row = sqlx::query(
+        "SELECT id, name, status::text AS status, status_reason, delivery_radius_m, is_open_manual, closed_until, \
+                last_seen_at, timezone, pending_location IS NOT NULL AS location_pending \
+         FROM stores WHERE owner_id = $1",
+    )
+    .bind(owner_id(&auth))
+    .fetch_optional(&state.pool)
+    .await
+    .map_err(db_err)?
+    .ok_or_else(AppError::not_found)?;
+    let id: Uuid = row.get("id");
+    let hours: Vec<(i16, chrono::NaiveTime, chrono::NaiveTime)> = sqlx::query_as(
+        "SELECT weekday, open_time, close_time FROM store_hours WHERE store_id = $1 ORDER BY weekday, open_time",
+    )
+    .bind(id)
+    .fetch_all(&state.pool)
+    .await
+    .map_err(db_err)?;
+    let slots: Vec<HourSlot> = hours
+        .iter()
+        .map(|(d, o, c)| {
+            use chrono::Timelike;
+            HourSlot {
+                weekday: *d as u8,
+                open: (o.hour() * 60 + o.minute()) as u16,
+                close: (c.hour() * 60 + c.minute()) as u16,
+            }
+        })
+        .collect();
+    let now = Utc::now();
+    let manual: bool = row.get("is_open_manual");
+    let until: Option<DateTime<Utc>> = row.get("closed_until");
+    let tz: String = row.get("timezone");
+    let last_seen: Option<DateTime<Utc>> = row.get("last_seen_at");
+    let after = state
+        .onboarding
+        .setting_i64("seller_offline_after_min")
+        .await
+        .map_err(map_onboard)?;
+    Ok(ok(json!({
+        "id": id,
+        "name": row.get::<String, _>("name"),
+        "status": row.get::<String, _>("status"),
+        "status_reason": row.get::<Option<String>, _>("status_reason"),
+        "delivery_radius_m": row.get::<i32, _>("delivery_radius_m"),
+        "open_manual": manual,
+        "closed_until": until,
+        "open_effective": domain::store_hours::effective_open(manual, until, &slots, &tz, now),
+        "offline": domain::store_hours::is_offline(last_seen, after, now),
+        "location_pending": row.get::<bool, _>("location_pending"),
+    })))
+}
+
+// ---------- nomor staf notifikasi ----------
+
+/// Batas nomor staf per toko (FRD SEL-STO-05).
+const MAX_STAFF: i64 = 2;
+
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StaffOtpBody {
+    pub phone: String,
+}
+impl Validate for StaffOtpBody {
+    fn validate(&mut self) -> Vec<(&'static str, &'static str)> {
+        match services::auth::normalize_phone(&self.phone) {
+            Some(p) => {
+                self.phone = p;
+                vec![]
+            }
+            None => vec![("phone", "INVALID_PHONE")],
+        }
+    }
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StaffAddBody {
+    pub phone: String,
+    pub otp_code: String,
+}
+impl Validate for StaffAddBody {
+    fn validate(&mut self) -> Vec<(&'static str, &'static str)> {
+        let mut out = vec![];
+        match services::auth::normalize_phone(&self.phone) {
+            Some(p) => self.phone = p,
+            None => out.push(("phone", "INVALID_PHONE")),
+        }
+        if self.otp_code.len() != 6 || !self.otp_code.bytes().all(|b| b.is_ascii_digit()) {
+            out.push(("otp_code", "INVALID_FORMAT"));
+        }
+        out
+    }
+}
+
+async fn staff_count(state: &AppState, store: Uuid) -> Result<i64, AppError> {
+    sqlx::query_scalar("SELECT count(*) FROM store_notify_phones WHERE store_id = $1")
+        .bind(store)
+        .fetch_one(&state.pool)
+        .await
+        .map_err(db_err)
+}
+
+fn staff_full() -> AppError {
+    invalid("Maksimal 2 nomor staf.", "phone", "MAX_2")
+}
+
+#[utoipa::path(
+    post, path = "/api/v1/seller/store/staff/otp", tag = "store", request_body = StaffOtpBody,
+    responses((status = 200, description = "OTP ADD_STAFF_PHONE dikirim ke nomor staf"), (status = 400, body = dto::ApiError), (status = 429, body = dto::ApiError)),
+    security(("bearer" = []))
+)]
+pub async fn staff_otp(
+    State(state): State<AppState>,
+    meta: crate::extract::ClientMeta,
+    auth: Result<AuthSeller, AppError>,
+    body: Result<ValidatedJson<StaffOtpBody>, AppError>,
+) -> Result<impl IntoResponse, AppError> {
+    let auth = seller(auth)?;
+    let ValidatedJson(b) = body?;
+    let owner = owner_id(&auth);
+    let (store, _) = my_store(&state, owner).await?;
+    if staff_count(&state, store).await? >= MAX_STAFF {
+        return Err(staff_full());
+    }
+    let issued = state
+        .otp
+        .request(
+            &b.phone,
+            "SELLER",
+            services::otp::OtpPurpose::AddStaffPhone,
+            &meta.ip,
+            &owner.to_string(),
+            true,
+        )
+        .await?;
+    Ok(ok(json!({
+        "expires_in": issued.expires_in_secs,
+        "resend_after": issued.resend_after_secs,
+    })))
+}
+
+#[utoipa::path(
+    post, path = "/api/v1/seller/store/staff", tag = "store", request_body = StaffAddBody,
+    responses((status = 201, description = "Nomor staf ditambahkan"), (status = 400, description = "MAX_2 atau format", body = dto::ApiError), (status = 422, description = "OTP_INVALID", body = dto::ApiError)),
+    security(("bearer" = []))
+)]
+pub async fn staff_add(
+    State(state): State<AppState>,
+    auth: Result<AuthSeller, AppError>,
+    body: Result<ValidatedJson<StaffAddBody>, AppError>,
+) -> Result<impl IntoResponse, AppError> {
+    let auth = seller(auth)?;
+    let ValidatedJson(b) = body?;
+    let (store, _) = my_store(&state, owner_id(&auth)).await?;
+    if staff_count(&state, store).await? >= MAX_STAFF {
+        return Err(staff_full());
+    }
+    state
+        .otp
+        .verify(
+            &b.phone,
+            services::otp::OtpPurpose::AddStaffPhone,
+            &b.otp_code,
+        )
+        .await?;
+    // Batas dijaga di transaksi dengan kunci baris toko (dua permintaan bersamaan tidak melewati 2).
+    let mut tx = state.pool.begin().await.map_err(db_err)?;
+    sqlx::query("SELECT 1 FROM stores WHERE id = $1 FOR UPDATE")
+        .bind(store)
+        .execute(&mut *tx)
+        .await
+        .map_err(db_err)?;
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM store_notify_phones WHERE store_id = $1")
+        .bind(store)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(db_err)?;
+    if n >= MAX_STAFF {
+        return Err(staff_full());
+    }
+    let id: Option<Uuid> = sqlx::query_scalar(
+        "INSERT INTO store_notify_phones (store_id, phone_e164) VALUES ($1, $2) \
+         ON CONFLICT (store_id, phone_e164) DO NOTHING RETURNING id",
+    )
+    .bind(store)
+    .bind(&b.phone)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db_err)?;
+    let id = id.ok_or_else(|| AppError::new(ErrorKind::ALREADY_EXISTS))?;
+    tx.commit().await.map_err(db_err)?;
+    Ok((
+        StatusCode::CREATED,
+        ok(json!({ "id": id, "phone": b.phone })),
+    ))
+}
+
+#[utoipa::path(
+    get, path = "/api/v1/seller/store/staff", tag = "store",
+    responses((status = 200, description = "Nomor staf toko ini")),
+    security(("bearer" = []))
+)]
+pub async fn staff_list(
+    State(state): State<AppState>,
+    auth: Result<AuthSeller, AppError>,
+) -> Result<impl IntoResponse, AppError> {
+    let auth = seller(auth)?;
+    let (store, _) = my_store(&state, owner_id(&auth)).await?;
+    let rows: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, phone_e164 FROM store_notify_phones WHERE store_id = $1 ORDER BY verified_at, id",
+    )
+    .bind(store)
+    .fetch_all(&state.pool)
+    .await
+    .map_err(db_err)?;
+    Ok(ok(json!({
+        "staff": rows.into_iter().map(|(id, phone)| json!({"id": id, "phone": phone})).collect::<Vec<Value>>(),
+        "max": MAX_STAFF,
+    })))
+}
+
+#[utoipa::path(
+    delete, path = "/api/v1/seller/store/staff/{id}", tag = "store",
+    params(("id" = Uuid, Path, description = "ID nomor staf")),
+    responses((status = 200, description = "Dihapus"), (status = 404, body = dto::ApiError)),
+    security(("bearer" = []))
+)]
+pub async fn staff_delete(
+    State(state): State<AppState>,
+    auth: Result<AuthSeller, AppError>,
+    axum::extract::Path(id): axum::extract::Path<Uuid>,
+) -> Result<impl IntoResponse, AppError> {
+    let auth = seller(auth)?;
+    let (store, _) = my_store(&state, owner_id(&auth)).await?;
+    // Filter store_id pemanggil: nomor toko lain = 404 (IDOR).
+    let res = sqlx::query("DELETE FROM store_notify_phones WHERE id = $1 AND store_id = $2")
+        .bind(id)
+        .bind(store)
+        .execute(&state.pool)
+        .await
+        .map_err(db_err)?;
+    if res.rows_affected() == 0 {
+        return Err(AppError::not_found());
+    }
+    Ok(ok(json!({ "id": id })))
+}
+
 // ---------- buka/tutup ----------
 
 #[derive(Deserialize, ToSchema)]
