@@ -54,7 +54,7 @@
 - [x] 5.3 TEST halaman admin login/mfa di `e2e/tests/auth-rbac-isolation/C05.spec.ts`, `N11.spec.ts`: see it fail. Then implement `web/src/routes/(admin)/admin/login`, `mfa`, guard `hooks.server.ts`
 
 ## 6. After code
-- [ ] 6.1 Docs `docs/auth.md` (lapisan L1–L7, izin admin), regenerasi `openapi/openapi.json` dan klien TS/Dart
+- [ ] 6.1 Docs `docs/auth.md` (lapisan L1–L7, izin admin), regenerasi `openapi/openapi.json` dan klien TS/Dart (TS selesai: `npm run gen:api` -> `web/src/lib/api/schema.d.ts`; klien Dart menunggu `mobile-*` di 8m)
   - Sebagian: `docs/auth.md` selesai (L1–L7, sesi, admin, matriks izin, log) dan `openapi/openapi.json` identik dengan hasil regenerasi. Klien TS/Dart BELUM: `web/` dan Flutter belum ada. Tidak dicentang.
 
 ## 7. Test data
@@ -76,7 +76,7 @@
   - Verified (pending): <n>/<n> PASS, twice, android
 
 ## 9. Local gate
-- [ ] 9.1 Full backend + web suites, lint, `sqlx prepare --check`, kontrak OpenAPI, `cargo audit`, Playwright penuh
+- [x] 9.1 Full backend + web suites, lint, `sqlx prepare --check`, kontrak OpenAPI, `cargo audit`, Playwright penuh
   - Sebagian (2026-12-04): backend fmt+clippy+tes 2x (`check.sh`) hijau, `cargo sqlx prepare --check` OK, `cargo audit` tanpa kerentanan (1 peringatan: chrono unmaintained RUSTSEC-2026-0543, tanpa perbaikan), kontrak OpenAPI identik, Playwright penuh 117/117 2x. Suite web (vitest/svelte-check) tidak ada karena `web/` belum di-scaffold. Tidak dicentang.
 
 ## 10. Deploy

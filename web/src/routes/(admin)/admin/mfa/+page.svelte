@@ -27,7 +27,7 @@
 		loading = true;
 		try {
 			const s = await verifyMfa(challenge.mfa_token, code.trim());
-			if (s.recovery_codes.length) recoveryCodes = s.recovery_codes;
+			if (s.recovery_codes?.length) recoveryCodes = s.recovery_codes;
 			else await goto(resolve('/(admin)/admin/dashboard'));
 		} catch (err) {
 			error = messageOf(err);

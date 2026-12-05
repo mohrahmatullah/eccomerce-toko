@@ -1,20 +1,12 @@
 import { request } from './client';
+import type { components } from './schema';
 
 const app = 'web-admin' as const;
 const MFA_KEY = 'ddk_mfa';
 
-export interface MfaChallenge {
-	mfa_token: string;
-	totp_enrollment_required: boolean;
-	totp_secret: string | null;
-	otpauth_uri: string | null;
-}
-export interface AdminSession {
-	csrf_token: string;
-	expires_at: string;
-	recovery_codes: string[];
-	user: { id: string; email: string; full_name: string; admin_role: string };
-}
+type Schemas = components['schemas'];
+export type MfaChallenge = Schemas['AdminLoginResult'];
+export type AdminSession = Schemas['AdminSessionData'];
 
 /** Tantangan MFA disimpan di sessionStorage (tab ini saja, hilang saat tab ditutup). */
 export const readChallenge = (): MfaChallenge | null => {

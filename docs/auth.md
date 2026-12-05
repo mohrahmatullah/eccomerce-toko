@@ -56,3 +56,9 @@ Kode tidak menulis password, OTP, token, atau NIK ke log (dipindai oleh `backend
 ## 6. Konfigurasi
 
 Variabel baru ada di `backend/.env.example`: `OTP_HMAC_SECRET`, `OTP_TEST_CODE` (hanya dev/test; proses menolak start bila `APP_ENV=prod` dan variabel ini terisi), `JWT_SIGNING_KEYS`, `JWT_CURRENT_KID`, `JWT_ISSUER`, `KEK_KEYS`, `KEK_CURRENT`, `TOS_VERSION`, `APP_ENV`.
+
+## Web (`web/`)
+- Browser memanggil API lewat proxy same-origin `/api/*` (`web/src/routes/api/[...path]`), sehingga cookie admin (`HttpOnly; Secure; SameSite=Strict`) jatuh ke origin web. `API_URL` dibaca dari environment.
+- Penjual: token di `localStorage` (`ddk_session`), `X-App-Id: web-seller`; satu kali refresh otomatis saat 401. Grup `/seller` dirender di peramban (`ssr = false`) dan mengarahkan ke `/seller/login` tanpa token.
+- Admin: `hooks.server.ts` memvalidasi cookie lewat `GET /me` (`X-App-Id: web-admin`); sesi tidak sah (termasuk sesi penjual) mendapat `403 Anda tidak memiliki akses.` dari `admin/+layout.server.ts`. `mfa_token` hanya di `sessionStorage` tab itu.
+- Tipe API dibangkitkan dari `openapi/openapi.json`: `cd web && npm run gen:api`.

@@ -1,25 +1,10 @@
 import { ApiError, request } from './client';
+import type { components } from './schema';
 
-export interface AuthUser {
-	id: string;
-	role: string;
-	full_name: string;
-	phone_e164: string;
-	status: string;
-}
-export interface Tokens {
-	access_token: string;
-	refresh_token: string;
-}
-export interface SessionItem {
-	id: string;
-	platform: string;
-	app_pkg: string;
-	app_version: string | null;
-	first_seen_at: string;
-	last_seen_at: string;
-	current: boolean;
-}
+type Schemas = components['schemas'];
+export type AuthUser = Schemas['AuthUser'];
+export type Tokens = Pick<Schemas['AuthSession'], 'access_token' | 'refresh_token'>;
+export type SessionItem = Schemas['SessionItem'];
 export type LoginResult = { kind: 'session' } | { kind: 'otp'; resendAfterSec: number };
 
 const KEY = 'ddk_session';
