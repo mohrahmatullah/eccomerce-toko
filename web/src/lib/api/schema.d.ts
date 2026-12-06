@@ -548,6 +548,86 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/buyer/addresses': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['list_addresses'];
+		put?: never;
+		post: operations['create_address'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/addresses/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put: operations['update_address'];
+		post?: never;
+		delete: operations['delete_address'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/cart': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['get_cart'];
+		put?: never;
+		post?: never;
+		delete: operations['clear_cart'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/cart/items/{product_id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put: operations['put_item'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/checkout/quote': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['quote'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/buyer/devices/fcm': {
 		parameters: {
 			query?: never;
@@ -670,6 +750,22 @@ export interface paths {
 		get?: never;
 		put: operations['buyer_preferences'];
 		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/orders': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['create_order'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -1336,6 +1432,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
 	schemas: {
+		AddressBody: {
+			address_text: string;
+			is_default?: boolean | null;
+			label: string;
+			landmark?: string | null;
+			/** Format: double */
+			lat: number;
+			/** Format: double */
+			lng: number;
+			recipient_name: string;
+			recipient_phone: string;
+		};
 		AdminLoginBody: {
 			email: string;
 			password: string;
@@ -1404,6 +1512,12 @@ export interface components {
 		BulkStatusBody: {
 			ids: string[];
 			status: string;
+		};
+		CartItemBody: {
+			note?: string | null;
+			/** Format: double */
+			qty: number;
+			replace_cart?: boolean | null;
 		};
 		CategoryBody: {
 			icon?: string | null;
@@ -1835,6 +1949,14 @@ export interface components {
 			closed_until?: string | null;
 			open: boolean;
 		};
+		OrderBody: {
+			buyer_note?: string | null;
+			confirm_pin?: boolean | null;
+			gps: unknown;
+			payment_method?: string | null;
+			/** Format: uuid */
+			quote_id: string;
+		};
 		/**
 		 * @description 13 status pesanan (FRD §3.5). Nama JSON = nama enum database.
 		 * @enum {string}
@@ -1944,6 +2066,14 @@ export interface components {
 		PushSubscribeBody: {
 			endpoint: string;
 			keys: components['schemas']['PushKeys'];
+		};
+		QuoteBody: {
+			/** Format: uuid */
+			address_id?: string | null;
+			address_input?: components['schemas']['AddressBody'] | null;
+			confirm_pin?: boolean | null;
+			/** @description Fix GPS (`lat,lng,accuracy_m,captured_at,is_mock`), diperiksa gps-integrity. */
+			gps: unknown;
 		};
 		RadiusBody: {
 			/** Format: int64 */
@@ -3643,6 +3773,259 @@ export interface operations {
 			};
 		};
 	};
+	list_addresses: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Alamat tersimpan (maks 10) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	create_address: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AddressBody'];
+			};
+		};
+		responses: {
+			/** @description Alamat dibuat */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description ALREADY_EXISTS: Maksimal 10 alamat. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	update_address: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID alamat */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AddressBody'];
+			};
+		};
+		responses: {
+			/** @description Alamat diperbarui */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description NOT_FOUND */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	delete_address: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID alamat */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Alamat dihapus (soft delete) */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description NOT_FOUND */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	get_cart: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Keranjang (harga hasil server) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description FORBIDDEN_ROLE */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	clear_cart: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Keranjang dikosongkan */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	put_item: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID produk */
+				product_id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CartItemBody'];
+			};
+		};
+		responses: {
+			/** @description Keranjang setelah perubahan */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description VALIDATION_ERROR */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description CART_STORE_MISMATCH, ITEM_UNAVAILABLE */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	quote: {
+		parameters: {
+			query?: never;
+			header?: {
+				/** @description Token Play Integrity (dev: STUB-OK) */
+				'X-Integrity-Token'?: string | null;
+			};
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['QuoteBody'];
+			};
+		};
+		responses: {
+			/** @description Quote 300 detik, sekali pakai; eligibility dengan alasan */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description VALIDATION_ERROR */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description FORBIDDEN_ROLE, ACCOUNT_*, MOCK_LOCATION_DETECTED, INTEGRITY_FAILED */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description NOT_FOUND (alamat milik orang lain) */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	buyer_fcm: {
 		parameters: {
 			query?: never;
@@ -3969,6 +4352,94 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	create_order: {
+		parameters: {
+			query?: never;
+			header: {
+				/** @description UUID wajib */
+				'Idempotency-Key': string;
+				/** @description Token Play Integrity (dev: STUB-OK) */
+				'X-Integrity-Token'?: string | null;
+			};
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['OrderBody'];
+			};
+		};
+		responses: {
+			/** @description Replay kunci sama (Idempotent-Replay: true) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Pesanan dibuat PENDING_SELLER */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description VALIDATION_ERROR */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description FORBIDDEN_ROLE, ACCOUNT_*, COD_BLOCKED, MOCK_LOCATION_DETECTED */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description PRICE_CHANGED (+ quote baru), STORE_CLOSED, INSUFFICIENT_STOCK, ITEM_UNAVAILABLE */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description QUOTE_EXPIRED */
+			410: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description OUT_OF_RADIUS, BELOW_MIN_ORDER, COD_LIMIT_EXCEEDED, IDEMPOTENCY_KEY_REUSED, ADDRESS_CONFIRMATION_REQUIRED */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description ORDER_LIMIT, RATE_LIMITED */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
 			};
 		};
 	};

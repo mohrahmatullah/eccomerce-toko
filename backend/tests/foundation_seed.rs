@@ -70,6 +70,8 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         ("prohibited_keywords", json!([])),
         // discovery-radius (migrasi 0024)
         ("allow_non_id", json!(false)),
+        ("cod_max_amount_regular", json!(500000)),
+        ("order_max_lines", json!(30)),
     ]
 }
 

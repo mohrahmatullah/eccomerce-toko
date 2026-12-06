@@ -110,6 +110,24 @@ pub fn router(state: AppState) -> Router {
             "/buyer/products/{id}",
             get(routes::buyer_discover::product_detail),
         )
+        .route(
+            "/buyer/cart",
+            get(routes::buyer_cart::get_cart).delete(routes::buyer_cart::clear_cart),
+        )
+        .route(
+            "/buyer/cart/items/{product_id}",
+            put(routes::buyer_cart::put_item),
+        )
+        .route(
+            "/buyer/addresses",
+            get(routes::buyer_cart::list_addresses).post(routes::buyer_cart::create_address),
+        )
+        .route(
+            "/buyer/addresses/{id}",
+            put(routes::buyer_cart::update_address).delete(routes::buyer_cart::delete_address),
+        )
+        .route("/buyer/checkout/quote", post(routes::buyer_checkout::quote))
+        .route("/buyer/orders", post(routes::buyer_checkout::create_order))
         .route("/buyer/location/check", post(routes::location::check))
         .route("/buyer/devices/fcm", put(notifications::buyer_fcm))
         .route(

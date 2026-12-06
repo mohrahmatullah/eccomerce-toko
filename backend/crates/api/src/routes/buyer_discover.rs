@@ -29,7 +29,7 @@ fn bad(msg: &'static str, field: &str, issue: &str) -> AppError {
     AppError::validation(field, issue).with_message(msg)
 }
 
-fn buyer(r: Result<AuthBuyer, AppError>) -> Result<AuthBuyer, AppError> {
+pub(super) fn buyer(r: Result<AuthBuyer, AppError>) -> Result<AuthBuyer, AppError> {
     r.map_err(|e| {
         if e.kind == ErrorKind::AUDIENCE_MISMATCH {
             AppError::new(ErrorKind::FORBIDDEN_ROLE).with_message("Anda tidak memiliki akses.")
@@ -48,7 +48,7 @@ struct Ctx {
     gmax: i64,
 }
 
-async fn setting(state: &AppState, key: &str) -> Result<Value, AppError> {
+pub(super) async fn setting(state: &AppState, key: &str) -> Result<Value, AppError> {
     state.settings.get(key).await.map_err(AppError::internal)
 }
 
@@ -256,7 +256,7 @@ struct StoreMeta {
     fee: i64,
 }
 
-async fn slots_of(state: &AppState, store: Uuid) -> Result<Vec<HourSlot>, AppError> {
+pub(super) async fn slots_of(state: &AppState, store: Uuid) -> Result<Vec<HourSlot>, AppError> {
     use chrono::Timelike;
     let rows: Vec<(i16, chrono::NaiveTime, chrono::NaiveTime)> = sqlx::query_as(
         "SELECT weekday, open_time, close_time FROM store_hours WHERE store_id = $1 ORDER BY weekday, open_time",
@@ -275,7 +275,7 @@ async fn slots_of(state: &AppState, store: Uuid) -> Result<Vec<HourSlot>, AppErr
         .collect())
 }
 
-fn tiers_of(v: Option<Value>) -> Vec<Tier> {
+pub(super) fn tiers_of(v: Option<Value>) -> Vec<Tier> {
     v.and_then(|v| v.as_array().cloned())
         .unwrap_or_default()
         .iter()

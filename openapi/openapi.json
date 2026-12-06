@@ -1970,6 +1970,324 @@
         }
       }
     },
+    "/api/v1/buyer/addresses": {
+      "get": {
+        "tags": [
+          "cart-checkout-cod"
+        ],
+        "operationId": "list_addresses",
+        "responses": {
+          "200": {
+            "description": "Alamat tersimpan (maks 10)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "cart-checkout-cod"
+        ],
+        "operationId": "create_address",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Alamat dibuat"
+          },
+          "409": {
+            "description": "ALREADY_EXISTS: Maksimal 10 alamat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/buyer/addresses/{id}": {
+      "put": {
+        "tags": [
+          "cart-checkout-cod"
+        ],
+        "operationId": "update_address",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID alamat",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddressBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Alamat diperbarui"
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "cart-checkout-cod"
+        ],
+        "operationId": "delete_address",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID alamat",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Alamat dihapus (soft delete)"
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/buyer/cart": {
+      "get": {
+        "tags": [
+          "cart-checkout-cod"
+        ],
+        "operationId": "get_cart",
+        "responses": {
+          "200": {
+            "description": "Keranjang (harga hasil server)"
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "cart-checkout-cod"
+        ],
+        "operationId": "clear_cart",
+        "responses": {
+          "204": {
+            "description": "Keranjang dikosongkan"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/buyer/cart/items/{product_id}": {
+      "put": {
+        "tags": [
+          "cart-checkout-cod"
+        ],
+        "operationId": "put_item",
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "description": "ID produk",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartItemBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Keranjang setelah perubahan"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CART_STORE_MISMATCH, ITEM_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/buyer/checkout/quote": {
+      "post": {
+        "tags": [
+          "cart-checkout-cod"
+        ],
+        "operationId": "quote",
+        "parameters": [
+          {
+            "name": "X-Integrity-Token",
+            "in": "header",
+            "description": "Token Play Integrity (dev: STUB-OK)",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Quote 300 detik, sekali pakai; eligibility dengan alasan"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, ACCOUNT_*, MOCK_LOCATION_DETECTED, INTEGRITY_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND (alamat milik orang lain)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/buyer/devices/fcm": {
       "put": {
         "tags": [
@@ -2456,6 +2774,120 @@
         "responses": {
           "204": {
             "description": "Preferensi tersimpan"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/buyer/orders": {
+      "post": {
+        "tags": [
+          "cart-checkout-cod"
+        ],
+        "operationId": "create_order",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID wajib",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Integrity-Token",
+            "in": "header",
+            "description": "Token Play Integrity (dev: STUB-OK)",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Replay kunci sama (Idempotent-Replay: true)"
+          },
+          "201": {
+            "description": "Pesanan dibuat PENDING_SELLER"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN_ROLE, ACCOUNT_*, COD_BLOCKED, MOCK_LOCATION_DETECTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PRICE_CHANGED (+ quote baru), STORE_CLOSED, INSUFFICIENT_STOCK, ITEM_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "QUOTE_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OUT_OF_RADIUS, BELOW_MIN_ORDER, COD_LIMIT_EXCEEDED, IDEMPOTENCY_KEY_REUSED, ADDRESS_CONFIRMATION_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ORDER_LIMIT, RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4570,6 +5002,52 @@
   },
   "components": {
     "schemas": {
+      "AddressBody": {
+        "type": "object",
+        "required": [
+          "label",
+          "recipient_name",
+          "recipient_phone",
+          "address_text",
+          "lat",
+          "lng"
+        ],
+        "properties": {
+          "address_text": {
+            "type": "string"
+          },
+          "is_default": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "landmark": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lng": {
+            "type": "number",
+            "format": "double"
+          },
+          "recipient_name": {
+            "type": "string"
+          },
+          "recipient_phone": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "AdminLoginBody": {
         "type": "object",
         "required": [
@@ -4782,6 +5260,31 @@
           },
           "status": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CartItemBody": {
+        "type": "object",
+        "required": [
+          "qty"
+        ],
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "qty": {
+            "type": "number",
+            "format": "double"
+          },
+          "replace_cart": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "additionalProperties": false
@@ -6296,6 +6799,39 @@
         },
         "additionalProperties": false
       },
+      "OrderBody": {
+        "type": "object",
+        "required": [
+          "quote_id",
+          "gps"
+        ],
+        "properties": {
+          "buyer_note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confirm_pin": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "gps": {},
+          "payment_method": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quote_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
       "OrderStatus": {
         "type": "string",
         "description": "13 status pesanan (FRD §3.5). Nama JSON = nama enum database.",
@@ -6590,6 +7126,41 @@
           },
           "keys": {
             "$ref": "#/components/schemas/PushKeys"
+          }
+        },
+        "additionalProperties": false
+      },
+      "QuoteBody": {
+        "type": "object",
+        "required": [
+          "gps"
+        ],
+        "properties": {
+          "address_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "address_input": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AddressBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirm_pin": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "gps": {
+            "description": "Fix GPS (`lat,lng,accuracy_m,captured_at,is_mock`), diperiksa gps-integrity."
           }
         },
         "additionalProperties": false

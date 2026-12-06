@@ -46,6 +46,8 @@ Tanda **[DERIVED]**: angka/key tidak ada di FRD; ditambahkan saat Gate 0 dan per
 | `delivery_failed_min_wait_min` | `15` | bilangan bulat 5–60 | [DERIVED] Waktu tunggu minimum sebelum menandai gagal antar (menit, T12) |
 | `prohibited_keywords` | `[]` | daftar teks | Kata terlarang pada nama/deskripsi produk (case-insensitive); produk cocok ditandai moderasi (catalog-products, frd-review A6) |
 | `allow_non_id` | `false` | boolean | Izinkan koordinat di luar bounding box Indonesia pada discovery (hanya uji/pengembangan, SYS-03) |
+| `cod_max_amount_regular` | `500000` | integer (Rp) | Batas COD tier REGULAR [DERIVED: FRD §4.0 hanya memuat NEW dan TRUSTED] |
+| `order_max_lines` | `30` | integer 1–100 | Maksimum jenis produk per pesanan [DERIVED] |
 
 ## Catatan
 

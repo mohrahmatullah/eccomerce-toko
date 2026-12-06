@@ -40,7 +40,7 @@ const fn at_least(min: i64) -> Rule {
 }
 
 /// Semua key yang disemai `9000_seed.sql` (34 + 4 login [DERIVED]) beserta aturannya.
-const RULES: [(&str, Rule); 52] = [
+const RULES: [(&str, Rule); 54] = [
     ("radius_global_min_m", int(200, 2000)),
     ("radius_global_max_m", int(2000, 25000)),
     ("buyer_radius_options_m", Rule::IntList),
@@ -104,13 +104,16 @@ const RULES: [(&str, Rule); 52] = [
     // catalog-products 0023 [VERIFY isi]
     ("prohibited_keywords", Rule::StrList),
     ("allow_non_id", Rule::Bool),
+    // cart-checkout-cod 0025 [DERIVED]
+    ("cod_max_amount_regular", at_least(0)),
+    ("order_max_lines", int(1, 100)),
 ];
 
 /// Daftar key (untuk tes kesesuaian dengan seed).
-pub const KEYS: [&str; 52] = {
-    let mut out = [""; 52];
+pub const KEYS: [&str; 54] = {
+    let mut out = [""; 54];
     let mut i = 0;
-    while i < 52 {
+    while i < 54 {
         out[i] = RULES[i].0;
         i += 1;
     }

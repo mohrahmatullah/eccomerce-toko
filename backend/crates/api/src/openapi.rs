@@ -1,9 +1,9 @@
 //! Kontrak OpenAPI (utoipa). `api openapi > openapi/openapi.json` meregenerasi berkasnya.
 
 use crate::routes::{
-    admin_categories, admin_stores, auth_admin, auth_buyer, auth_common, auth_seller,
-    buyer_discover, location, me, media, notifications as nt, ops, public, seller_products,
-    seller_store,
+    admin_categories, admin_stores, auth_admin, auth_buyer, auth_common, auth_seller, buyer_cart,
+    buyer_checkout, buyer_discover, location, me, media, notifications as nt, ops, public,
+    seller_products, seller_store,
 };
 use dto::*;
 use utoipa::OpenApi;
@@ -17,6 +17,7 @@ use utoipa::OpenApi;
         nt::buyer_fcm, nt::seller_fcm, nt::web_push_subscribe, nt::buyer_preferences, nt::resolve_order, nt::wa_verify, nt::wa_webhook, nt::admin_list, nt::admin_health, nt::admin_retry, nt::templates_list, nt::template_update, nt::template_test,
         media::buyer_presign, media::seller_presign, media::buyer_complete, media::seller_complete, media::buyer_url, media::seller_url,
         buyer_discover::discover_stores, buyer_discover::discover_products, buyer_discover::store_detail, buyer_discover::store_products, buyer_discover::product_detail, buyer_discover::store_reviews,
+        buyer_cart::get_cart, buyer_cart::put_item, buyer_cart::clear_cart, buyer_cart::list_addresses, buyer_cart::create_address, buyer_cart::update_address, buyer_cart::delete_address, buyer_checkout::quote, buyer_checkout::create_order,
         seller_products::create, seller_products::update, seller_products::detail, seller_products::remove, seller_products::list, seller_products::patch_stock, seller_products::patch_status, seller_products::patch_status_bulk,
         admin_categories::list, admin_categories::create, admin_categories::update, admin_categories::remove,
         seller_store::put_draft, seller_store::get_draft, seller_store::onboarding, seller_store::put_radius, seller_store::put_location, seller_store::get_store, seller_store::staff_otp, seller_store::staff_add, seller_store::staff_list, seller_store::staff_delete, seller_store::put_open, seller_store::put_hours, seller_store::put_fee, seller_store::heartbeat,
@@ -25,6 +26,7 @@ use utoipa::OpenApi;
         ops::healthz, ops::readyz, ops::metrics, ops::openapi
     ),
     components(schemas(
+        buyer_cart::CartItemBody, buyer_cart::AddressBody, buyer_checkout::QuoteBody, buyer_checkout::OrderBody,
         seller_products::ProductInput, seller_products::StockBody, seller_products::StatusBody, seller_products::BulkStatusBody, admin_categories::CategoryBody,
         GeoPoint, GpsFix, location::LocationCheckBody, location::LocationCheckResult, seller_store::DraftBody, seller_store::RadiusBody, seller_store::StaffOtpBody, seller_store::StaffAddBody, seller_store::OpenBody, seller_store::HourItem, seller_store::HoursBody, seller_store::FeeBody, admin_stores::DecisionBody, OrderStatus, Meta, ApiError, ApiErrorBody, ErrorDetail, ErrorMeta,
         PublicConfig, MinAppVersion, PublicStats, CategoryNode, Readiness,

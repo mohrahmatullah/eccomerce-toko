@@ -96,5 +96,9 @@ name = "products_api"
 path = "../../tests/products_api.rs"
 
 [[test]]
+name = "checkout_api"
+path = "../../tests/checkout_api.rs"
+
+[[test]]
 name = "discovery_api"
 path = "../../tests/discovery_api.rs"

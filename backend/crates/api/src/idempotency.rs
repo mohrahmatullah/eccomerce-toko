@@ -24,7 +24,11 @@ pub fn request_hash<T: Serialize>(payload: &T) -> Vec<u8> {
 }
 
 fn replay(status: i16, body: Value) -> Response {
-    let code = StatusCode::from_u16(status as u16).unwrap_or(StatusCode::OK);
+    // Pembuatan sukses (201) diputar ulang sebagai 200 (FRD G15): order yang sama, bukan order baru.
+    let code = match StatusCode::from_u16(status as u16) {
+        Ok(StatusCode::CREATED) | Err(_) => StatusCode::OK,
+        Ok(c) => c,
+    };
     let mut res = (code, ok(body)).into_response();
     res.headers_mut()
         .insert("idempotent-replay", HeaderValue::from_static("true"));
