@@ -116,6 +116,7 @@ dependencies = [
  "db",
  "domain",
  "dto",
+ "futures-util",
  "hmac",
  "http-body-util",
  "integrations",
@@ -3170,6 +3171,7 @@ name = "worker"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "cache",
  "chrono",
  "db",
  "domain",

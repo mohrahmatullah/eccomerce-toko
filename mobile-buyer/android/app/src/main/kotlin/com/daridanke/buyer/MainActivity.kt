@@ -7,5 +7,6 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MockLocationChannel.register(flutterEngine, applicationContext)
+        SecureScreenChannel.register(flutterEngine, this)
     }
 }

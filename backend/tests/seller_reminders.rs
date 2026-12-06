@@ -34,6 +34,7 @@ async fn setup(pool: &PgPool) -> (Uuid, DateTime<Utc>, Arc<FixedClock>, Runner) 
             pool: pool.clone(),
             clock: clock.clone(),
             app_url: APP.into(),
+            redis: None,
         }),
     );
     (oid, created, clock, r)

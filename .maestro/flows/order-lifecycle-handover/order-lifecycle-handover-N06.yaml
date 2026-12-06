@@ -1,0 +1,36 @@
+# order-lifecycle-handover-N06: dialog batal 400 detik setelah ACCEPTED menyebut strike; konfirmasi nonaktif tanpa alasan,
+# aktif setelah alasan dipilih. Jalankan lewat scripts/e2e-orders.sh N06.
+appId: com.daridanke.buyer
+tags:
+  - order-lifecycle-handover
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: home_orders_button
+- tapOn:
+    id: order_card_${ORDER_CODE}
+- extendedWaitUntil:
+    visible:
+      id: order_cancel_btn
+    timeout: 20000
+- tapOn:
+    id: order_cancel_btn
+- assertVisible: "Pembatalan ini akan mendapat 1 strike"
+- assertVisible: "Pilih alasan pembatalan"
+- assertVisible:
+    id: cancel_confirm_btn
+    enabled: false
+- tapOn:
+    id: cancel_reason_CHANGED_MIND
+- assertVisible:
+    id: cancel_confirm_btn
+    enabled: true

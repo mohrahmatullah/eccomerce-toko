@@ -47,6 +47,10 @@ Tanda **[DERIVED]**: angka/key tidak ada di FRD; ditambahkan saat Gate 0 dan per
 | `prohibited_keywords` | `[]` | daftar teks | Kata terlarang pada nama/deskripsi produk (case-insensitive); produk cocok ditandai moderasi (catalog-products, frd-review A6) |
 | `allow_non_id` | `false` | boolean | Izinkan koordinat di luar bounding box Indonesia pada discovery (hanya uji/pengembangan, SYS-03) |
 | `cod_max_amount_regular` | `500000` | integer (Rp) | Batas COD tier REGULAR [DERIVED: FRD §4.0 hanya memuat NEW dan TRUSTED] |
+| `dispatch_radius_tolerance_m` | `100` | integer 0–1000 (m) | Toleransi GPS penjual di luar radius toko saat Mulai antar (T10) [DERIVED][VERIFY: ditetapkan 100 m] |
+| `require_handover_photo` | `false` | boolean | Foto bukti serah-terima wajib; selalu wajib bila memakai override jarak (T11) [DERIVED] |
+| `mask_phone` | `true` | boolean | Samarkan nomor pembeli sebelum ACCEPTED [DERIVED] |
+| `strike_expiry_days` | `90` | integer 1–365 (hari) | Masa berlaku strike yang diminta transisi order (`strike_decay` FRD §6.10) [DERIVED] |
 | `order_max_lines` | `30` | integer 1–100 | Maksimum jenis produk per pesanan [DERIVED] |
 
 ## Catatan

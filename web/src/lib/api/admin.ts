@@ -255,3 +255,51 @@ export const deleteCategory = async (id: string) =>
 /** Tombol tambah/ubah kategori: hanya OPS_ADMIN/SUPER_ADMIN (API tetap menolak peran lain). */
 export const canManageCategories = (role: string | null): boolean =>
 	!!role && ['OPS_ADMIN', 'SUPER_ADMIN'].includes(role);
+
+// ---- Pesanan (order-lifecycle-handover) ----
+export interface AdminOrderRow {
+	id: string;
+	order_code: string;
+	short_code: string;
+	status: string;
+	total_amount: number;
+	store: { id: string; name: string };
+	created_at: string;
+	updated_at: string;
+	stuck: boolean;
+}
+
+export interface AdminOrderDetail extends AdminOrderRow {
+	items: Array<{ product_name: string; qty: number; unit_price: number; line_total: number }>;
+	timeline: Array<{
+		from: string | null;
+		to: string;
+		actor: string;
+		reason: string | null;
+		at: string;
+	}>;
+}
+
+export async function listAdminOrders(
+	f: { status?: string; stuck?: boolean; cursor?: string } = {}
+): Promise<{ rows: AdminOrderRow[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	if (f.status) q.set('status', f.status);
+	if (f.stuck) q.set('stuck', 'true');
+	if (f.cursor) q.set('cursor', f.cursor);
+	const r = await request<AdminOrderRow[]>(`/admin/orders${q.size ? `?${q}` : ''}`, { app });
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+export const getAdminOrder = async (id: string): Promise<AdminOrderDetail> =>
+	(await request<AdminOrderDetail>(`/admin/orders/${encodeURIComponent(id)}`, { app })).data;
+export const forceCancelOrder = async (id: string, reason: string): Promise<void> => {
+	await request(`/admin/orders/${encodeURIComponent(id)}/force-cancel`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: { reason }
+	});
+};
+/** Peran yang boleh batalkan paksa (sama dengan izin server ForceCancelOrder). */
+export const canForceCancel = (role: string | null): boolean =>
+	!!role && ['OPS_ADMIN', 'DISPUTE_MEDIATOR', 'SUPER_ADMIN'].includes(role);

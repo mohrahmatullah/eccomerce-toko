@@ -86,6 +86,9 @@ catalog! {
     IDEMPOTENCY_KEY_REUSED => (StatusCode::UNPROCESSABLE_ENTITY, "Kunci idempotensi sudah dipakai untuk permintaan lain."),
     OTP_INVALID => (StatusCode::UNPROCESSABLE_ENTITY, "Kode OTP tidak valid."),
     PIN_INVALID => (StatusCode::UNPROCESSABLE_ENTITY, "PIN tidak valid."),
+    // [DERIVED] order-lifecycle-handover (design.md Gate 0): jarak dan tunggu T10–T12.
+    OUT_OF_RANGE => (StatusCode::UNPROCESSABLE_ENTITY, "Anda terlalu jauh dari titik antar."),
+    DELIVERY_FAILED_TOO_EARLY => (StatusCode::UNPROCESSABLE_ENTITY, "Tunggu beberapa menit sebelum menandai gagal."),
     COMPLAINT_WINDOW_CLOSED => (StatusCode::UNPROCESSABLE_ENTITY, "Batas waktu pengaduan telah lewat."),
     PIN_LOCKED => (StatusCode::LOCKED, "PIN terkunci."),
     OTP_LOCKED => (StatusCode::LOCKED, "Verifikasi OTP terkunci sementara."),
@@ -190,7 +193,7 @@ mod tests {
         codes.dedup();
         assert_eq!(codes.len(), n, "kode ganda");
         // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED] + OUT_OF_SERVICE_AREA + LOCATION_CHANGE_COOLDOWN + 3 kode catalog-products + 3 kode cart-checkout-cod
-        assert_eq!(n, 48);
+        assert_eq!(n, 50);
         for k in ErrorKind::ALL {
             assert!(!k.message().is_empty());
         }

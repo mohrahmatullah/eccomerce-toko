@@ -1,0 +1,19 @@
+# Subflow: masuk sebagai penjual (perangkat baru meminta OTP tetap) sampai beranda penjual.
+# Env: PHONE, PASSWORD. appId flow pemanggil yang dipakai.
+appId: com.daridanke.seller
+---
+- runFlow:
+    file: login.yaml
+    env:
+      PHONE: ${PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: auth_otp_input
+- inputText: "123456"
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- extendedWaitUntil:
+    visible:
+      id: seller_home
+    timeout: 30000

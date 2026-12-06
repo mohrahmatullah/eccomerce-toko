@@ -14,6 +14,9 @@ import '../../features/checkout/presentation/order_status_page.dart';
 import '../../features/discovery/data/discovery_api.dart';
 import '../../features/discovery/presentation/detail_pages.dart';
 import '../../features/discovery/presentation/home_page.dart';
+import '../../features/orders/presentation/handover_page.dart';
+import '../../features/orders/presentation/order_detail_page.dart';
+import '../../features/orders/presentation/orders_page.dart';
 import '../location/gps_gate_host.dart';
 
 const _publicRoutes = {'/login', '/register', '/register/otp', '/forgot'};
@@ -77,6 +80,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/orders/pending',
             builder: (_, st) => OrderStatusPage(order: st.extra as PlacedOrder),
+          ),
+          GoRoute(path: '/orders', builder: (_, _) => const OrdersPage()),
+          GoRoute(
+            path: '/orders/:id',
+            builder: (_, st) =>
+                OrderDetailPage(orderId: st.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/orders/:id/pin',
+            builder: (_, st) => HandoverPage(orderId: st.pathParameters['id']!),
           ),
           GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
           GoRoute(path: '/register', builder: (_, _) => const RegisterPage()),

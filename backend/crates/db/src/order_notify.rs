@@ -195,6 +195,17 @@ pub async fn order_cancelled(
     buyer_status(conn, order_id, "dibatalkan").await
 }
 
+/// Hanya penjual: pembeli membatalkan sendiri (tanpa notifikasi balik ke pembeli).
+pub async fn seller_cancelled(
+    conn: &mut PgConnection,
+    order_id: Uuid,
+    reason_text: &str,
+) -> Result<(), OutboxError> {
+    let o = load(conn, order_id).await?;
+    let params = json!({"kode_pesanan": o.code, "alasan": reason_text});
+    to_seller(conn, &o, order_id, "pesanan_dibatalkan_penjual", params).await
+}
+
 /// Pembeli: FCM selalu (kanal utama); WA hanya bila `buyer_profiles.wa_notify = true` (E06).
 pub async fn buyer_status(
     conn: &mut PgConnection,

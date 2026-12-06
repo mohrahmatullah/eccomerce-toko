@@ -29,12 +29,17 @@ pub async fn run(pool: PgPool, mut shutdown: watch::Receiver<bool>) {
         integrations::s3::S3Config::from_env()
             .map(|c| Arc::new(integrations::s3::S3Client::new(c))),
     );
+    let redis = match var("REDIS_URL") {
+        Some(url) => cache::redis::RedisCache::connect(&url).await.ok(),
+        None => None,
+    };
     orders::register(
         &mut runner,
         Arc::new(orders::OrderCtx {
             pool: pool.clone(),
             clock: clock.clone(),
             app_url: cfg.app_url.clone(),
+            redis,
         }),
     );
     let outbox = OutboxCtx {

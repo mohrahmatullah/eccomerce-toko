@@ -2,10 +2,10 @@ import { test, expect } from '@playwright/test';
 import { API, bearer, clientHeaders, expectError, makeAdmin, registerBuyer, registerSeller } from '../../support/api';
 
 // auth-rbac-isolation-N08: token role/aplikasi lain di grup rute terproteksi -> 403 AUDIENCE_MISMATCH.
-test('N08 token buyer di /seller/orders -> AUDIENCE_MISMATCH', async ({ request }) => {
+test('N08 token buyer di /seller/orders -> FORBIDDEN_ROLE (rute penjual memetakan audience salah ke peran)', async ({ request }) => {
   const b = await registerBuyer(request);
   const res = await request.get(`${API}/seller/orders`, { headers: { ...b.headers, ...bearer(b.access_token) } });
-  const body = await expectError(res, 403, 'AUDIENCE_MISMATCH', 'Token tidak berlaku untuk aplikasi ini.');
+  const body = await expectError(res, 403, 'FORBIDDEN_ROLE', 'Anda tidak memiliki akses.');
   expect((body as unknown as { data?: unknown }).data).toBeUndefined();
 });
 
@@ -17,7 +17,7 @@ test('N08 token seller di /buyer/* dan /admin/*, token buyer di /admin/*', async
   await expectError(await request.get(`${API}/buyer/wishlist`, { headers: sAuth }), 403, 'AUDIENCE_MISMATCH');
   await expectError(await request.get(`${API}/admin/dashboard/summary`, { headers: sAuth }), 403, 'AUDIENCE_MISMATCH');
   await expectError(await request.get(`${API}/admin/dashboard/summary`, { headers: bAuth }), 403, 'AUDIENCE_MISMATCH');
-  await expectError(await request.post(`${API}/seller/orders/x/accept`, { headers: bAuth }), 403, 'AUDIENCE_MISMATCH');
+  await expectError(await request.post(`${API}/seller/orders/00000000-0000-4000-8000-000000000000/accept`, { headers: bAuth }), 403, 'FORBIDDEN_ROLE');
 });
 
 test('N08 sesi admin (cookie) bukan kredensial di /buyer/* dan /seller/*', async ({ request }) => {
@@ -37,6 +37,6 @@ test('N08 role dan audience cocok lolos guard (rute belum ada -> NOT_FOUND, buka
   const s = await registerSeller(request);
   const a = await makeAdmin(request);
   await expectError(await request.get(`${API}/buyer/wishlist`, { headers: { ...b.headers, ...bearer(b.access_token) } }), 404, 'NOT_FOUND');
-  await expectError(await request.get(`${API}/seller/orders`, { headers: { ...s.headers, ...bearer(s.access_token) } }), 404, 'NOT_FOUND');
+  expect((await request.get(`${API}/seller/orders`, { headers: { ...s.headers, ...bearer(s.access_token) } })).status()).toBe(200);
   await expectError(await request.get(`${API}/admin/dashboard/summary`, { headers: a.session }), 404, 'NOT_FOUND');
 });

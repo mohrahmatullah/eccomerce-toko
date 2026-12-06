@@ -5,6 +5,7 @@ pub mod gps_events;
 pub mod idempotency;
 pub mod media;
 pub mod notifications;
+pub mod order_flow;
 pub mod order_notify;
 pub mod orders;
 pub mod outbox;

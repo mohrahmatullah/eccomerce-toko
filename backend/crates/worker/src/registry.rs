@@ -48,10 +48,7 @@ pub fn is_known(job_type: &str) -> bool {
 
 /// Tipe yang logikanya dimiliki change lain (lihat proposal Non-goals). Dipanggil sebelum handler
 /// nyata didaftarkan, sehingga pemilik cukup memanggil `register` untuk tipenya.
-const OWNED_ELSEWHERE: [&str; 11] = [
-    job_type::AUTO_CANCEL_NOT_DISPATCHED,
-    job_type::OUT_FOR_DELIVERY_OVERDUE,
-    job_type::COMPLETE_ORDER,
+const OWNED_ELSEWHERE: [&str; 8] = [
     job_type::DISPUTE_SELLER_DEADLINE,
     job_type::DISPUTE_ADMIN_SLA_ALERT,
     job_type::REFUND_SETTLEMENT_CHECK,

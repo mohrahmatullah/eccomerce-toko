@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/network/error_mapper.dart';
 import '../../auth/presentation/widgets/auth_widgets.dart';
 import '../../onboarding/data/store_api.dart';
-import '../../onboarding/presentation/onboarding_page.dart' show filePickerProvider;
+import '../../onboarding/presentation/onboarding_page.dart'
+    show filePickerProvider;
 import '../data/products_api.dart';
 import '../domain/product_rules.dart';
 
@@ -31,9 +32,13 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   @override
   void initState() {
     super.initState();
-    ref.read(productsApiProvider).categories().then((c) {
-      if (mounted) setState(() => _cats = c);
-    }).catchError((_) {});
+    ref
+        .read(productsApiProvider)
+        .categories()
+        .then((c) {
+          if (mounted) setState(() => _cats = c);
+        })
+        .catchError((_) {});
   }
 
   @override
@@ -106,7 +111,11 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     return AuthScaffold(
       title: 'Tambah produk',
       children: [
-        AuthTextField(id: 'prd_name_input', label: 'Nama produk', controller: _name),
+        AuthTextField(
+          id: 'prd_name_input',
+          label: 'Nama produk',
+          controller: _name,
+        ),
         AuthErrorText(_errors['name']),
         const SizedBox(height: 12),
         Semantics(
@@ -114,23 +123,45 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
           child: DropdownButtonFormField<String>(
             initialValue: _category,
             decoration: const InputDecoration(labelText: 'Kategori'),
-            items: [for (final c in _cats) DropdownMenuItem(value: c.id, child: Text(c.name))],
+            items: [
+              for (final c in _cats)
+                DropdownMenuItem(value: c.id, child: Text(c.name)),
+            ],
             onChanged: (v) => setState(() => _category = v),
           ),
         ),
         AuthErrorText(_errors['category']),
         const SizedBox(height: 12),
-        AuthTextField(id: 'prd_price_input', label: 'Harga (Rupiah)', controller: _price, keyboard: TextInputType.number),
+        AuthTextField(
+          id: 'prd_price_input',
+          label: 'Harga (Rupiah)',
+          controller: _price,
+          keyboard: TextInputType.number,
+        ),
         AuthErrorText(_errors['price']),
         const SizedBox(height: 12),
-        AuthTextField(id: 'prd_stock_field', label: 'Stok', controller: _stock, keyboard: const TextInputType.numberWithOptions(decimal: true)),
+        AuthTextField(
+          id: 'prd_stock_field',
+          label: 'Stok',
+          controller: _stock,
+          keyboard: const TextInputType.numberWithOptions(decimal: true),
+        ),
         AuthErrorText(_errors['stock']),
         const SizedBox(height: 12),
-        AuthLinkButton(id: 'prd_photo_button', label: 'Tambah foto (${_media.length}/5)', onPressed: _busy ? () {} : _addPhoto),
+        AuthLinkButton(
+          id: 'prd_photo_button',
+          label: 'Tambah foto (${_media.length}/5)',
+          onPressed: _busy ? () {} : _addPhoto,
+        ),
         AuthErrorText(_errors['photo']),
         AuthErrorText(_error),
         const SizedBox(height: 16),
-        AuthPrimaryButton(id: 'prd_save_button', label: 'Simpan', loading: _busy, onPressed: _submit),
+        AuthPrimaryButton(
+          id: 'prd_save_button',
+          label: 'Simpan',
+          loading: _busy,
+          onPressed: _submit,
+        ),
       ],
     );
   }

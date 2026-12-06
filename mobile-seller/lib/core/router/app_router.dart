@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/orders/presentation/handover_page.dart';
+import '../../features/orders/presentation/order_detail_page.dart';
+import '../../features/orders/presentation/orders_page.dart';
 import '../../features/products/presentation/product_form_page.dart';
 import '../../features/products/presentation/products_page.dart';
 import '../../features/auth/presentation/auth_providers.dart';
@@ -52,8 +55,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/forgot', builder: (_, _) => const ForgotPage()),
       GoRoute(path: '/sessions', builder: (_, _) => const SessionsPage()),
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingPage()),
+      GoRoute(path: '/orders', builder: (_, _) => const OrdersPage()),
+      GoRoute(
+        path: '/orders/:id',
+        builder: (_, st) => OrderDetailPage(orderId: st.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/orders/:id/handover',
+        builder: (_, st) => HandoverPage(orderId: st.pathParameters['id']!),
+      ),
       GoRoute(path: '/products', builder: (_, _) => const ProductsPage()),
-      GoRoute(path: '/products/new', builder: (_, _) => const ProductFormPage()),
+      GoRoute(
+        path: '/products/new',
+        builder: (_, _) => const ProductFormPage(),
+      ),
       GoRoute(path: '/store', builder: (_, _) => const StorePage()),
     ],
   );

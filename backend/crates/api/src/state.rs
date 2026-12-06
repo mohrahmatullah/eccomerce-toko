@@ -25,6 +25,8 @@ pub struct Inner {
     /// Dipakai juga oleh OTP bertujuan lain (mis. `ADD_STAFF_PHONE`).
     pub otp: Arc<OtpService>,
     pub gps: services::gps::GpsService,
+    /// Kunci enkripsi PIN serah-terima (AES-GCM, `order_handovers.pin_encrypted`).
+    pub keyring: Arc<Keyring>,
     pub metrics: Metrics,
     /// `None` bila S3 belum dikonfigurasi (endpoint media menjawab 503).
     pub media: Option<MediaService>,
@@ -122,7 +124,11 @@ impl Inner {
             ),
             Arc::new(SystemClock),
         );
+        let keyring = Arc::new(
+            Keyring::from_spec(&a.kek_keys, &a.kek_current).expect("KEK sudah divalidasi"),
+        );
         Arc::new(Self {
+            keyring,
             onboarding,
             otp,
             gps,

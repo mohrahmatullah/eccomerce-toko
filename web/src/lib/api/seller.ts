@@ -173,7 +173,7 @@ export async function sha256Hex(file: Blob): Promise<string> {
 /** Unggah berkas KYC: presign, POST multipart ke storage, lalu complete. Mengembalikan `media_id` terverifikasi. */
 export async function uploadMedia(
 	file: File,
-	purpose: 'KTP' | 'SELFIE' | 'STORE' | 'PRODUCT'
+	purpose: 'KTP' | 'SELFIE' | 'STORE' | 'PRODUCT' | 'DELIVERY_FAIL' | 'HANDOVER'
 ): Promise<string> {
 	const presign = await authed<{
 		media_id: string;
@@ -293,3 +293,124 @@ export const setProductsStatus = (ids: string[], status: 'ACTIVE' | 'INACTIVE') 
 	authed<{ updated: number }>('/seller/products/status', 'PATCH', { ids, status });
 export const publicCategories = async (): Promise<CategoryNode[]> =>
 	(await request<CategoryNode[]>('/public/categories', { app })).data;
+
+// ---- Pesanan (order-lifecycle-handover) ----
+export interface OrderRow {
+	id: string;
+	order_code: string;
+	short_code: string;
+	status: string;
+	version: number;
+	total_amount: number;
+	items_count: number;
+	distance_m: number;
+	expires_at: string | null;
+	created_at: string;
+	is_final: boolean;
+}
+export interface OrderItem {
+	product_name: string;
+	unit: string;
+	qty: number;
+	unit_price: number;
+	line_total: number;
+	note: string | null;
+}
+export interface TimelineEntry {
+	from: string | null;
+	to: string;
+	actor: string;
+	reason: string | null;
+	at: string;
+}
+export interface SellerOrder extends OrderRow {
+	recipient_name?: string;
+	recipient_phone?: string;
+	recipient_phone_masked?: string;
+	address_text?: string;
+	address_summary?: string;
+	buyer_note: string | null;
+	seller_distance_m: number | null;
+	waited_minutes: number | null;
+	delivery_failed_min_wait_min: number;
+	handover_max_distance_m: number;
+	handover: {
+		expires_at: string;
+		attempts_left: number;
+		locked_until: string | null;
+		verified_at: string | null;
+		reissue_count: number;
+	} | null;
+	items: OrderItem[];
+	timeline: TimelineEntry[];
+}
+export interface ChatMessage {
+	id: number;
+	mine: boolean;
+	body: string;
+	at: string;
+}
+
+export async function listOrders(
+	f: { status?: string; from?: string; to?: string; cursor?: string } = {}
+): Promise<{ rows: OrderRow[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
+	const t = readTokens();
+	if (!t) throw new ApiError(401, 'UNAUTHENTICATED', 'Autentikasi diperlukan.');
+	const r = await request<OrderRow[]>(`/seller/orders${q.size ? `?${q}` : ''}`, {
+		app,
+		token: t.access_token
+	});
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+const oid = (id: string) => encodeURIComponent(id);
+export const getOrder = (id: string) => authed<SellerOrder>(`/seller/orders/${oid(id)}`);
+export const acceptOrder = (id: string, version: number) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/accept`, 'POST', { version });
+export const rejectOrder = (id: string, reason_code: string, reason_text?: string) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/reject`, 'POST', { reason_code, reason_text });
+export const cancelOrder = (id: string, reason_code: string, reason_text?: string) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/cancel`, 'POST', { reason_code, reason_text });
+export const markPreparing = (id: string) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/preparing`, 'POST', {});
+export const dispatchOrder = (id: string, lat: number, lng: number) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/dispatch`, 'POST', { gps: gpsFix(lat, lng) });
+export const reportLocation = (id: string, lat: number, lng: number) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/location`, 'POST', { gps: gpsFix(lat, lng) });
+export const deliverOrder = (
+	id: string,
+	b: { pin: string; lat: number; lng: number; override_reason?: string }
+) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/deliver`, 'POST', {
+		pin: b.pin,
+		gps: gpsFix(b.lat, b.lng),
+		...(b.override_reason ? { override_reason: b.override_reason } : {})
+	});
+export const reissuePin = (id: string) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/handover/reissue`, 'POST', {});
+export const deliveryFailed = (
+	id: string,
+	b: { lat: number; lng: number; note: string; photo_media_id: string; contact_attempts: number }
+) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/delivery-failed`, 'POST', {
+		gps: gpsFix(b.lat, b.lng),
+		note: b.note,
+		photo_media_id: b.photo_media_id,
+		contact_attempts: b.contact_attempts
+	});
+export const orderMessages = (id: string) =>
+	authed<ChatMessage[]>(`/seller/orders/${oid(id)}/messages`);
+export const postOrderMessage = (id: string, body: string) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/messages`, 'POST', { body });
+
+/** Unduh CSV (token di header, jadi lewat fetch lalu Blob). */
+export async function exportOrdersCsv(): Promise<Blob> {
+	const t = readTokens();
+	if (!t) throw new ApiError(401, 'UNAUTHENTICATED', 'Autentikasi diperlukan.');
+	const res = await fetch('/api/v1/seller/orders/export.csv', {
+		headers: { Authorization: `Bearer ${t.access_token}`, 'X-App-Id': 'web-seller' }
+	});
+	if (!res.ok) throw new ApiError(res.status, 'EXPORT_FAILED', 'Ekspor gagal. Coba lagi.');
+	return res.blob();
+}

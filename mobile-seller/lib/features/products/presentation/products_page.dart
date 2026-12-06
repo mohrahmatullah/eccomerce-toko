@@ -57,7 +57,9 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
             identifier: 'prd_stock_input',
             child: TextField(
               controller: c,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: InputDecoration(errorText: err),
             ),
           ),

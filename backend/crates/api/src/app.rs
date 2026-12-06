@@ -127,7 +127,85 @@ pub fn router(state: AppState) -> Router {
             put(routes::buyer_cart::update_address).delete(routes::buyer_cart::delete_address),
         )
         .route("/buyer/checkout/quote", post(routes::buyer_checkout::quote))
-        .route("/buyer/orders", post(routes::buyer_checkout::create_order))
+        .route(
+            "/buyer/orders",
+            get(routes::buyer_orders::list).post(routes::buyer_checkout::create_order),
+        )
+        .route("/buyer/orders/{id}", get(routes::buyer_orders::detail))
+        .route(
+            "/buyer/orders/{id}/cancel",
+            post(routes::buyer_orders::cancel),
+        )
+        .route(
+            "/buyer/orders/{id}/handover",
+            get(routes::buyer_orders::handover),
+        )
+        .route(
+            "/buyer/orders/{id}/confirm-received",
+            post(routes::buyer_orders::confirm_received),
+        )
+        .route(
+            "/buyer/orders/{id}/messages",
+            get(routes::buyer_orders::messages).post(routes::buyer_orders::post_message),
+        )
+        .route("/seller/orders", get(routes::seller_orders::list))
+        .route(
+            "/seller/orders/summary",
+            get(routes::seller_orders::summary),
+        )
+        .route(
+            "/seller/orders/export.csv",
+            get(routes::seller_orders::export_csv),
+        )
+        .route("/seller/orders/stream", get(routes::seller_orders::stream))
+        .route("/seller/orders/{id}", get(routes::seller_orders::detail))
+        .route(
+            "/seller/orders/{id}/accept",
+            post(routes::seller_orders::accept),
+        )
+        .route(
+            "/seller/orders/{id}/reject",
+            post(routes::seller_orders::reject),
+        )
+        .route(
+            "/seller/orders/{id}/preparing",
+            post(routes::seller_orders::preparing),
+        )
+        .route(
+            "/seller/orders/{id}/dispatch",
+            post(routes::seller_orders::dispatch),
+        )
+        .route(
+            "/seller/orders/{id}/location",
+            post(routes::seller_orders::location),
+        )
+        .route(
+            "/seller/orders/{id}/deliver",
+            post(routes::seller_orders::deliver),
+        )
+        .route(
+            "/seller/orders/{id}/delivery-failed",
+            post(routes::seller_orders::delivery_failed),
+        )
+        .route(
+            "/seller/orders/{id}/cancel",
+            post(routes::seller_orders::cancel),
+        )
+        .route(
+            "/seller/orders/{id}/handover/reissue",
+            post(routes::seller_orders::reissue),
+        )
+        .route(
+            "/seller/orders/{id}/messages",
+            get(routes::seller_orders::messages).post(routes::seller_orders::post_message),
+        )
+        .route("/admin/orders", get(routes::admin_orders::list))
+        .route("/admin/orders/stream", get(routes::admin_orders::stream))
+        .route("/admin/orders/{id}", get(routes::admin_orders::detail))
+        .route(
+            "/admin/orders/{id}/force-cancel",
+            post(routes::admin_orders::force_cancel),
+        )
         .route("/buyer/location/check", post(routes::location::check))
         .route("/buyer/devices/fcm", put(notifications::buyer_fcm))
         .route(

@@ -1,0 +1,11 @@
+# Subflow: aksi lawan lewat API di tengah flow (`ACTION=pin|deliver`). SQL dan akun disemai
+# oleh scripts/e2e-orders.sh (node e2e/support/seed-order.mjs); subflow ini hanya memanggil API uji.
+appId: com.daridanke.buyer
+---
+- runScript:
+    file: ../scripts/order-actions.js
+    env:
+      ACTION: ${ACTION}
+      ORDER_ID: ${ORDER_ID}
+      BUYER_TOKEN: ${BUYER_TOKEN}
+      SELLER_TOKEN: ${SELLER_TOKEN}

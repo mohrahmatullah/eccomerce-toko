@@ -72,6 +72,11 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         ("allow_non_id", json!(false)),
         ("cod_max_amount_regular", json!(500000)),
         ("order_max_lines", json!(30)),
+        // order-lifecycle-handover (migrasi 0026) [DERIVED]
+        ("dispatch_radius_tolerance_m", json!(100)),
+        ("require_handover_photo", json!(false)),
+        ("mask_phone", json!(true)),
+        ("strike_expiry_days", json!(90)),
     ]
 }
 

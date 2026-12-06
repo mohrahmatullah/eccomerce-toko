@@ -21,6 +21,7 @@ fn runner(pool: &PgPool, clock: Arc<FixedClock>) -> Runner {
             pool: pool.clone(),
             clock,
             app_url: APP.into(),
+            redis: None,
         }),
     );
     r

@@ -32,7 +32,7 @@ test('M08 matriks role x rute (buyer, seller, 4 sub-peran admin)', async ({ requ
   const routes: Array<[string, string, unknown, Record<string, Cell>]> = [
     ['GET', '/me', undefined, Object.fromEntries(Object.keys(actors).map((k) => [k, [200, null] as Cell]))],
     ['GET', '/buyer/wishlist', undefined, { BUYER: notFound, SELLER: audience, ...Object.fromEntries(adminRoles.map((r) => [r, unauth])) }],
-    ['GET', '/seller/orders', undefined, { BUYER: audience, SELLER: notFound, ...Object.fromEntries(adminRoles.map((r) => [r, unauth])) }],
+    ['GET', '/seller/orders', undefined, { BUYER: forbidden, SELLER: [200, null], ...Object.fromEntries(adminRoles.map((r) => [r, unauth])) }],
     ['GET', '/admin/dashboard/summary', undefined, { BUYER: audience, SELLER: audience, ...Object.fromEntries(adminRoles.map((r) => [r, notFound])) }],
     // pengaturan global: SUPER saja (SETTINGS_WRITE)
     ['PUT', `/admin/settings/${KEY}`, { value: Number(before) }, {

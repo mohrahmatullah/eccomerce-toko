@@ -7,7 +7,9 @@ String? validateProductName(String v) {
 /// Harga Rupiah bulat positif; tanpa desimal.
 String? validateProductPrice(String v) {
   final p = int.tryParse(v.trim());
-  return p != null && p > 0 ? null : 'Harga harus bilangan bulat Rupiah lebih dari 0.';
+  return p != null && p > 0
+      ? null
+      : 'Harga harus bilangan bulat Rupiah lebih dari 0.';
 }
 
 /// Stok tidak negatif, maksimal 3 desimal (NUMERIC).

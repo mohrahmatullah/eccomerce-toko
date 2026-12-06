@@ -1,9 +1,9 @@
 //! Kontrak OpenAPI (utoipa). `api openapi > openapi/openapi.json` meregenerasi berkasnya.
 
 use crate::routes::{
-    admin_categories, admin_stores, auth_admin, auth_buyer, auth_common, auth_seller, buyer_cart,
-    buyer_checkout, buyer_discover, location, me, media, notifications as nt, ops, public,
-    seller_products, seller_store,
+    admin_categories, admin_orders, admin_stores, auth_admin, auth_buyer, auth_common, auth_seller,
+    buyer_cart, buyer_checkout, buyer_discover, buyer_orders, location, me, media,
+    notifications as nt, ops, public, seller_orders, seller_products, seller_store,
 };
 use dto::*;
 use utoipa::OpenApi;
@@ -22,11 +22,14 @@ use utoipa::OpenApi;
         admin_categories::list, admin_categories::create, admin_categories::update, admin_categories::remove,
         seller_store::put_draft, seller_store::get_draft, seller_store::onboarding, seller_store::put_radius, seller_store::put_location, seller_store::get_store, seller_store::staff_otp, seller_store::staff_add, seller_store::staff_list, seller_store::staff_delete, seller_store::put_open, seller_store::put_hours, seller_store::put_fee, seller_store::heartbeat,
         admin_stores::list, admin_stores::detail, admin_stores::document_url, admin_stores::approve_location, admin_stores::reject_location, admin_stores::approve, admin_stores::reject, admin_stores::suspend, admin_stores::activate,
+        buyer_orders::list, buyer_orders::detail, buyer_orders::cancel, buyer_orders::handover, buyer_orders::confirm_received, buyer_orders::messages, buyer_orders::post_message,
+        seller_orders::list, seller_orders::detail, seller_orders::accept, seller_orders::reject, seller_orders::preparing, seller_orders::dispatch, seller_orders::location, seller_orders::deliver, seller_orders::delivery_failed, seller_orders::cancel, seller_orders::reissue, seller_orders::messages, seller_orders::post_message, seller_orders::summary, seller_orders::export_csv,
+        admin_orders::list, admin_orders::detail, admin_orders::force_cancel,
         location::check,
         ops::healthz, ops::readyz, ops::metrics, ops::openapi
     ),
     components(schemas(
-        buyer_cart::CartItemBody, buyer_cart::AddressBody, buyer_checkout::QuoteBody, buyer_checkout::OrderBody,
+        buyer_cart::CartItemBody, buyer_cart::AddressBody, buyer_checkout::QuoteBody, buyer_checkout::OrderBody, buyer_orders::CancelBody, buyer_orders::MessageBody, seller_orders::AcceptBody, seller_orders::ReasonBody, seller_orders::MessageBody, admin_orders::ForceCancelBody,
         seller_products::ProductInput, seller_products::StockBody, seller_products::StatusBody, seller_products::BulkStatusBody, admin_categories::CategoryBody,
         GeoPoint, GpsFix, location::LocationCheckBody, location::LocationCheckResult, seller_store::DraftBody, seller_store::RadiusBody, seller_store::StaffOtpBody, seller_store::StaffAddBody, seller_store::OpenBody, seller_store::HourItem, seller_store::HoursBody, seller_store::FeeBody, admin_stores::DecisionBody, OrderStatus, Meta, ApiError, ApiErrorBody, ErrorDetail, ErrorMeta,
         PublicConfig, MinAppVersion, PublicStats, CategoryNode, Readiness,

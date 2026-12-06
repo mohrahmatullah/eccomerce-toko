@@ -5,6 +5,7 @@ use crate::registry::job_type;
 use crate::runner::{Outcome, Runner};
 use crate::timers::enqueue_conn;
 use chrono::{DateTime, Duration, Utc};
+use db::order_flow::{self, SystemKind};
 use db::{order_notify, orders};
 use domain::clock::Clock;
 use serde_json::Value;
@@ -16,6 +17,8 @@ pub struct OrderCtx {
     pub pool: PgPool,
     pub clock: Arc<dyn Clock>,
     pub app_url: String,
+    /// Publikasi `ch:orders:*`; `None` = hanya polling.
+    pub redis: Option<cache::redis::RedisCache>,
 }
 
 fn order_id(p: &Value) -> Result<Uuid, String> {
@@ -51,11 +54,65 @@ pub fn register(runner: &mut Runner, ctx: Arc<OrderCtx>) {
             async move { reminder(&c, &p, which).await }
         });
     }
-    let c = ctx;
+    let c = ctx.clone();
     runner.register_outcome(job_type::AUTO_CANCEL_SELLER_TIMEOUT, move |p| {
         let c = c.clone();
         async move { auto_cancel(&c, &p).await }
     });
+    for (kind, which) in [
+        (
+            job_type::AUTO_CANCEL_NOT_DISPATCHED,
+            SystemKind::NotDispatched,
+        ),
+        (job_type::COMPLETE_ORDER, SystemKind::Complete),
+    ] {
+        let c = ctx.clone();
+        runner.register_outcome(kind, move |p| {
+            let c = c.clone();
+            async move { system(&c, &p, which).await }
+        });
+    }
+    let c = ctx;
+    runner.register_outcome(job_type::OUT_FOR_DELIVERY_OVERDUE, move |p| {
+        let c = c.clone();
+        async move { overdue(&c, &p).await }
+    });
+}
+
+/// T9 / T15 lewat `order_flow::apply_system_transition` (idempoten; status berubah -> `Skipped`).
+async fn system(c: &OrderCtx, p: &Value, kind: SystemKind) -> Result<Outcome, String> {
+    let id = order_id(p)?;
+    let expiry = setting(&c.pool, "strike_expiry_days").await?;
+    let mut tx = c.pool.begin().await.map_err(db_err)?;
+    let r = order_flow::apply_system_transition(&mut tx, id, kind, expiry, c.clock.now())
+        .await
+        .map_err(|e| format!("{e:?}"))?;
+    let Some(published) = r else {
+        return Ok(Outcome::Skipped);
+    };
+    tx.commit().await.map_err(db_err)?;
+    if let Some(r) = &c.redis {
+        let msg = published.payload();
+        let _ = r
+            .publish(
+                &cache::keys::ch_orders(&published.store_id.to_string()),
+                &msg,
+            )
+            .await;
+        let _ = r.publish(cache::keys::CH_ORDERS_ADMIN, &msg).await;
+    }
+    Ok(Outcome::Done)
+}
+
+/// PIN kedaluwarsa saat masih `OUT_FOR_DELIVERY`: tidak ada transisi otomatis (penjual menerbitkan ulang
+/// PIN); admin melihat pesanan sebagai macet. Handler hanya mencatat peringatan.
+async fn overdue(c: &OrderCtx, p: &Value) -> Result<Outcome, String> {
+    let id = order_id(p)?;
+    if status_of(&c.pool, id).await?.as_deref() != Some("OUT_FOR_DELIVERY") {
+        return Ok(Outcome::Skipped);
+    }
+    tracing::warn!(order_id = %id, "OUT_FOR_DELIVERY_OVERDUE: pesanan melewati batas antar");
+    Ok(Outcome::Done)
 }
 
 async fn status_of(pool: &PgPool, id: Uuid) -> Result<Option<String>, String> {

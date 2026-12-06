@@ -199,6 +199,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ),
                   ),
                   Semantics(
+                    identifier: 'home_orders_button',
+                    child: IconButton(
+                      onPressed: () => context.push('/orders'),
+                      icon: const Icon(Icons.receipt_long_outlined),
+                      tooltip: 'Pesanan saya',
+                    ),
+                  ),
+                  Semantics(
                     identifier: 'disc_filter_button',
                     child: IconButton(
                       onPressed: _openFilter,

@@ -73,3 +73,7 @@ path = "../../tests/store_schema.rs"
 [[test]]
 name = "settings_seed"
 path = "../../tests/settings_seed.rs"
+
+[[test]]
+name = "order_schema"
+path = "../../tests/order_schema.rs"
