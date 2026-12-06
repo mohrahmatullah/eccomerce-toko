@@ -49,4 +49,4 @@
 - [ ] 11.1 At the owner's go
 - [ ] 11.2 Mobile: `flutter build appbundle --release --flavor prod` dengan CI-held signing; unggah ke Play internal
 ## 12. Definition of Done
-- [ ] 12.1 openspec/definition-of-done.md lulus dengan bukti
+- [ ] 12.1 openspec/definition-of-done.md lulus dengan bukti — *2026-12-06: laporan di `dod.md`; belum lulus (A5 N04/E03/M04/M05 di luar Playwright, A5m hanya C02 ringkas, A2/A6m/B1-B4 menunggu manusia)*

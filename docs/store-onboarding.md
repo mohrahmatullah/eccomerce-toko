@@ -45,3 +45,10 @@ Cooldown dan persetujuan perubahan lokasi (3.4, 4.4), staf notifikasi + OTP (3.5
 - Tutup otomatis (E03): handler `AUTO_CANCEL_SELLER_TIMEOUT` menambah `consecutive_missed_orders`; mencapai `auto_close_after_missed_orders` (2) mematikan saklar buka, mengisi `auto_closed_at`, dan menolkan penghitung (migrasi 0022). `GET /seller/store` memberi `auto_closed` sebagai peringatan di web dan aplikasi sampai penjual membuka toko lagi. Pembatalan karena kegagalan platform tidak dihitung.
 - Staf notifikasi ikut menerima WA pesanan baru dan pengingat (paket `to_seller`); parameter sama dengan penjual, tanpa data pembeli.
 - Aplikasi penjual: halaman Toko saya punya buka/tutup, radius, ajukan lokasi; `HeartbeatHost` di beranda mengirim heartbeat tiap 60 detik.
+
+## Lanjutan (2026-12-06)
+
+- Kirim ulang (E06): `POST /seller/store/onboarding` dari penjual yang tokonya `REJECTED` memakai ulang baris toko (nama, alamat, titik, radius, NIK diganti; dokumen KYC lama diganti; status `PENDING_REVIEW`; `status_reason` dikosongkan). Alasan penolakan lama tetap di `admin_audit_logs` (`STORE_REJECT`). Status lain tetap 409 `ALREADY_EXISTS`. Web: tombol "Perbaiki dan kirim ulang" di `/seller/store` menuju wizard; Flutter: `store_resubmit_button`.
+- Audience web (A43): `GpsService::check` melewati Play Integrity untuk `SellerWeb`/`AdminWeb` (level dicatat `WEB`); validasi fix, mock, dan loncat kecepatan tetap berlaku.
+- Halaman toko web punya form ongkir (`PUT /seller/store/delivery-fee`: gratis, tetap, bertingkat); nilai tersimpan belum dimuat ulang ke form.
+- Web mengunggah KYC langsung ke bucket (presigned POST), jadi bucket butuh CORS untuk origin web; dev: `infra/s3-cors.json` lewat `s3-init`.
