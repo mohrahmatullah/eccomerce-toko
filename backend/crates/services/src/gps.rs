@@ -98,6 +98,15 @@ impl GpsService {
         .await
         {
             tracing::warn!(error = %e, event, "gagal mencatat gps_integrity_events");
+            return;
+        }
+        if event == "MOCK_FLAG" {
+            // fraud-reputation: tiga insiden mock dalam 24 jam menjadi strike MOCK_GPS (best effort).
+            if let Err(e) =
+                db::fraud::mock_gps_incident(&self.pool, i.user_id, self.clock.now()).await
+            {
+                tracing::warn!(error = %e, "gagal memproses insiden mock GPS");
+            }
         }
     }
 

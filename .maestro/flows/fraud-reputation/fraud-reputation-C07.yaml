@@ -1,0 +1,36 @@
+# fraud-reputation-C07: pembeli yang diblokir COD membuka checkout: banner bertanggal tampil, tombol Pesan nonaktif.
+# Jalankan lewat scripts/e2e-fraud.sh C07 (seed-fraud.mjs cod-blocked: alamat, keranjang, blokir sampai 09 Des 2026).
+appId: com.daridanke.buyer
+tags:
+  - fraud-reputation
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: home_cart_button
+- extendedWaitUntil:
+    visible:
+      id: cart_screen
+    timeout: 20000
+- tapOn:
+    id: cart_checkout
+- extendedWaitUntil:
+    visible:
+      id: cod_blocked_banner
+    timeout: 30000
+- assertVisible: "COD Anda diblokir sampai 09 Des 2026"
+- scrollUntilVisible:
+    element:
+      id: chk_place_order
+- tapOn:
+    id: chk_place_order
+- assertNotVisible:
+    id: order_status_pending

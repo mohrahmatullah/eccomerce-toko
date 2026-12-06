@@ -613,7 +613,9 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "domain",
+ "hmac",
  "serde_json",
+ "sha2",
  "sqlx",
  "thiserror",
  "tokio",

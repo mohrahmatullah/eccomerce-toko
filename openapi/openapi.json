@@ -558,6 +558,62 @@
         ]
       }
     },
+    "/api/v1/admin/fraud-flags": {
+      "get": {
+        "tags": [
+          "fraud-reputation"
+        ],
+        "operationId": "fraud_flags",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "OPEN (default) atau REVIEWED",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "filter jenis",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Antrean flag, terbaru dulu"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/notifications": {
       "get": {
         "tags": [
@@ -1688,6 +1744,207 @@
           },
           "409": {
             "description": "INVALID_STATE_TRANSITION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/blacklist": {
+      "post": {
+        "tags": [
+          "fraud-reputation"
+        ],
+        "operationId": "blacklist_add",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id pengguna",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlacklistBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Blacklist ditambahkan, cache perangkat dihapus, audit"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/blacklist/revoke": {
+      "post": {
+        "tags": [
+          "fraud-reputation"
+        ],
+        "operationId": "blacklist_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id pengguna",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlacklistBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Blacklist dicabut, cache perangkat dihapus, audit"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/strikes/reset": {
+      "post": {
+        "tags": [
+          "fraud-reputation"
+        ],
+        "operationId": "reset_strikes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id pengguna",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrikeResetBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Strike aktif dibatalkan, efek dihitung ulang, audit"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4811,6 +5068,62 @@
         ]
       }
     },
+    "/api/v1/me/appeals": {
+      "post": {
+        "tags": [
+          "fraud-reputation"
+        ],
+        "operationId": "appeal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Banding tersimpan (OPEN)"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "akun tidak sedang terkena sanksi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/password": {
       "put": {
         "tags": [
@@ -7878,6 +8191,33 @@
         ]
       }
     },
+    "/api/v1/seller/strikes": {
+      "get": {
+        "tags": [
+          "fraud-reputation"
+        ],
+        "operationId": "seller_strikes",
+        "responses": {
+          "200": {
+            "description": "Strike toko sendiri (parameter pemilik diabaikan), jumlah dalam jendela dan peringatan"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/seller/web-push/subscribe": {
       "post": {
         "tags": [
@@ -8247,6 +8587,18 @@
           }
         }
       },
+      "AppealBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "AuthSession": {
         "type": "object",
         "description": "Sesi baru: access JWT 15 menit dan refresh token opak (FRD §6.3).",
@@ -8302,6 +8654,39 @@
             "type": "string"
           }
         }
+      },
+      "BlacklistBody": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`PHONE|DEVICE|KTP_HASH|IP`."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nilai mentah (di-hash di server). `PHONE`/`DEVICE` boleh kosong: memakai nomor dan semua perangkat pengguna."
+          }
+        },
+        "additionalProperties": false
       },
       "BulkStatusBody": {
         "type": "object",
@@ -10769,6 +11154,18 @@
               "null"
             ],
             "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "StrikeResetBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "additionalProperties": false

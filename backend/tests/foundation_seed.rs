@@ -79,6 +79,23 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         ("strike_expiry_days", json!(90)),
         // disputes-refunds (migrasi 0027) [DERIVED]
         ("dispute_buyer_message_limit", json!(10)),
+        // fraud-reputation (migrasi 0028) [DERIVED]/[VERIFY]
+        ("strike_threshold_blacklist", json!(7)),
+        ("cod_ban_days", json!(7)),
+        ("strike_window_days", json!(30)),
+        ("buyer_suspend_days", json!(14)),
+        ("seller_demote_ratio_pct", json!(30)),
+        ("seller_demote_min_orders", json!(10)),
+        ("seller_demote_window_days", json!(14)),
+        ("seller_strike_warn_threshold", json!(3)),
+        ("seller_strike_suspend_threshold", json!(5)),
+        ("regular_min_orders", json!(5)),
+        ("trusted_min_orders", json!(20)),
+        ("trusted_min_avg_rating_x10", json!(45)),
+        ("pattern_cancel_per_device_24h", json!(5)),
+        ("pattern_accounts_per_device", json!(3)),
+        ("pattern_repeat_store_cancel", json!(3)),
+        ("mock_gps_strike_incidents", json!(3)),
     ]
 }
 

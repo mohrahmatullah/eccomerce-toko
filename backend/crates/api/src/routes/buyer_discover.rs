@@ -460,9 +460,9 @@ pub async fn discover_stores(
         .unwrap_or(5);
     // Kunci: jarak (dibulatkan 10 m ke atas) atau rating menurun (dikali 100).
     let sql: &'static str = if f.sort == "rating" {
-        stores_sql!("(-COALESCE(s.rating_avg, 0) * 100)::bigint")
+        stores_sql!("(-COALESCE(s.rating_avg, 0) * 100)::bigint + CASE WHEN s.demoted THEN 1000000000000 ELSE 0 END")
     } else {
-        stores_sql!("(ceil(ST_Distance(s.location, me.p) / 10) * 10)::bigint")
+        stores_sql!("(ceil(ST_Distance(s.location, me.p) / 10) * 10)::bigint + CASE WHEN s.demoted THEN 1000000000000 ELSE 0 END")
     };
     let cands = candidates(&state, &c).await;
     let mut items = vec![];
@@ -539,7 +539,7 @@ pub async fn discover_products(
         "price_asc" => product_sql!("p.price", "$6::text IS NULL OR unaccent(p.name) ILIKE unaccent($6) OR word_similarity(unaccent($7), unaccent(p.name)) > 0.4 OR unaccent(s.name) ILIKE unaccent($6)"),
         "price_desc" => product_sql!("(-p.price)", "$6::text IS NULL OR unaccent(p.name) ILIKE unaccent($6) OR word_similarity(unaccent($7), unaccent(p.name)) > 0.4 OR unaccent(s.name) ILIKE unaccent($6)"),
         "newest" => product_sql!("(-(extract(epoch from p.created_at) * 1000000))::bigint", "$6::text IS NULL OR unaccent(p.name) ILIKE unaccent($6) OR word_similarity(unaccent($7), unaccent(p.name)) > 0.4 OR unaccent(s.name) ILIKE unaccent($6)"),
-        _ => product_sql!("(ceil(ST_Distance(s.location, me.p) / 10) * 10)::bigint", "$6::text IS NULL OR unaccent(p.name) ILIKE unaccent($6) OR word_similarity(unaccent($7), unaccent(p.name)) > 0.4 OR unaccent(s.name) ILIKE unaccent($6)"),
+        _ => product_sql!("(ceil(ST_Distance(s.location, me.p) / 10) * 10)::bigint + CASE WHEN s.demoted THEN 1000000000000 ELSE 0 END", "$6::text IS NULL OR unaccent(p.name) ILIKE unaccent($6) OR word_similarity(unaccent($7), unaccent(p.name)) > 0.4 OR unaccent(s.name) ILIKE unaccent($6)"),
     };
     page_products(&state, &c, &f, sql, None, offline_after).await
 }

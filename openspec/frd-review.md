@@ -73,3 +73,14 @@ Other `[DERIVED]` settings/codes/tables are listed per change in `frd-traceabili
 | A46 | §3.4 | Satu sanggahan T21 per pesanan | Sanggahan kedua = `422 COMPLAINT_WINDOW_CLOSED` | A |
 | A47 | §3.6 | `mark-defaulted` | Syarat: laporan pembeli `received=false` dan `now >= due_at`; blacklist progresif milik `fraud-reputation` | A |
 | A48 | §3.4 | Endpoint turunan | `/seller/disputes/{id}/return-picked-up`, `/buyer/disputes/{id}/return/confirm`, `/seller/disputes/{id}/messages`, URL bukti 3 peran, `dispute_buyer_message_limit` | A [DERIVED] |
+
+## Added during `fraud-reputation` apply (2026-12-06)
+| # | FRD | Gap | Keputusan | Status |
+|---|---|---|---|---|
+| A56 | SEC-24 | Pola "jarak pesanan mencurigakan" tanpa ambang di FRD | Belum diimplementasi; butuh ambang owner (`pattern_distance_suspicious_m`) | OPEN [VERIFY] |
+| A57 | SEC-22 | Banding akun `SUSPENDED`/`BLACKLISTED` tidak bisa lewat app (sesi mati) | `/me/appeals` untuk akun bersesi; banding akun suspend lewat dukungan/kanal luar app | OPEN [VERIFY] |
+| A58 | SEC-24 | Ambang pola (5 batal/perangkat/24 jam, 3 akun/perangkat, 3 batal ke toko sama) | `system_settings` [VERIFY] default di migrasi 0028 | OPEN [VERIFY] |
+| A59 | SEC-27 | Teks keselamatan fisik | "Bertemu penjual di tempat ramai bila memungkinkan" [VERIFY] | OPEN [VERIFY] |
+| A60 | SYS-04 | Rating TRUSTED belum ada sumbernya | Rating kosong tidak menghalangi; < 4,5 menahan di REGULAR | A [ASSUMPTION] |
+| A61 | SEC-22 | IP tepercaya | Elemen terakhir `X-Forwarded-For` saat `TRUST_PROXY` | A |
+

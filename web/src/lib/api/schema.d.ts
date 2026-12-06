@@ -116,6 +116,22 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/admin/fraud-flags': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['fraud_flags'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/admin/notifications': {
 		parameters: {
 			query?: never;
@@ -398,6 +414,54 @@ export interface paths {
 		get?: never;
 		put?: never;
 		post: operations['suspend'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/users/{id}/blacklist': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['blacklist_add'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/users/{id}/blacklist/revoke': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['blacklist_revoke'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/users/{id}/strikes/reset': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['reset_strikes'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -1199,6 +1263,22 @@ export interface paths {
 		put?: never;
 		post?: never;
 		delete: operations['delete_me'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/appeals': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['appeal'];
+		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -2020,6 +2100,22 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/seller/strikes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['seller_strikes'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/seller/web-push/subscribe': {
 		parameters: {
 			query?: never;
@@ -2180,6 +2276,9 @@ export interface components {
 			/** @description Pesan id-ID untuk pengguna. */
 			message: string;
 		};
+		AppealBody: {
+			reason?: string | null;
+		};
 		/** @description Sesi baru: access JWT 15 menit dan refresh token opak (FRD §6.3). */
 		AuthSession: {
 			/**
@@ -2200,6 +2299,15 @@ export interface components {
 			/** @description `BUYER`, `SELLER`, atau `ADMIN`. */
 			role: string;
 			status: string;
+		};
+		BlacklistBody: {
+			/** Format: date-time */
+			expires_at?: string | null;
+			/** @description `PHONE|DEVICE|KTP_HASH|IP`. */
+			kind: string;
+			reason?: string | null;
+			/** @description Nilai mentah (di-hash di server). `PHONE`/`DEVICE` boleh kosong: memakai nomor dan semua perangkat pengguna. */
+			value?: string | null;
 		};
 		BulkStatusBody: {
 			ids: string[];
@@ -2910,6 +3018,9 @@ export interface components {
 			/** Format: double */
 			stock?: number | null;
 		};
+		StrikeResetBody: {
+			reason?: string | null;
+		};
 		TemplateTestResult: {
 			message: string;
 			status: string;
@@ -3345,6 +3456,45 @@ export interface operations {
 				};
 			};
 			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	fraud_flags: {
+		parameters: {
+			query?: {
+				/** @description OPEN (default) atau REVIEWED */
+				status?: string;
+				/** @description filter jenis */
+				kind?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Antrean flag, terbaru dulu */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -4142,6 +4292,153 @@ export interface operations {
 			};
 			/** @description INVALID_STATE_TRANSITION */
 			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	blacklist_add: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id pengguna */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BlacklistBody'];
+			};
+		};
+		responses: {
+			/** @description Blacklist ditambahkan, cache perangkat dihapus, audit */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	blacklist_revoke: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id pengguna */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BlacklistBody'];
+			};
+		};
+		responses: {
+			/** @description Blacklist dicabut, cache perangkat dihapus, audit */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	reset_strikes: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id pengguna */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StrikeResetBody'];
+			};
+		};
+		responses: {
+			/** @description Strike aktif dibatalkan, efek dihitung ulang, audit */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -6519,6 +6816,53 @@ export interface operations {
 			};
 		};
 	};
+	appeal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AppealBody'];
+			};
+		};
+		responses: {
+			/** @description Banding tersimpan (OPEN) */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description akun tidak sedang terkena sanksi */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	change_password: {
 		parameters: {
 			query?: never;
@@ -8817,6 +9161,32 @@ export interface operations {
 				content?: never;
 			};
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	seller_strikes: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Strike toko sendiri (parameter pemilik diabaikan), jumlah dalam jendela dan peringatan */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
 				headers: {
 					[name: string]: unknown;
 				};

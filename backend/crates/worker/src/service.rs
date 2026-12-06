@@ -1,7 +1,7 @@
 //! Proses worker: runner job tiap 5 detik (FRD §1.4) + penjadwalan housekeeping harian.
 
 use crate::handlers::outbox_sender::{self, OutboxCtx, Senders};
-use crate::handlers::{disputes, housekeeping, orders};
+use crate::handlers::{disputes, housekeeping, orders, strikes};
 use crate::runner::Runner;
 use domain::clock::{Clock, OffsetClock, SystemClock};
 use sqlx::PgPool;
@@ -41,6 +41,7 @@ pub async fn run(pool: PgPool, mut shutdown: watch::Receiver<bool>) {
     });
     orders::register(&mut runner, order_ctx.clone());
     disputes::register(&mut runner, order_ctx);
+    strikes::register(&mut runner, pool.clone(), clock.clone());
     let outbox = OutboxCtx {
         pool: pool.clone(),
         clock: clock.clone(),

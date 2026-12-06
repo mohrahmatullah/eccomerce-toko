@@ -267,15 +267,18 @@ async fn cancel(
         return Ok(Outcome::Skipped);
     }
     if let Some(seller) = strike_seller {
-        sqlx::query(
-            "INSERT INTO strikes (id, target, user_id, order_id, code, points, expires_at, created_by) \
-             VALUES ($1, 'SELLER', $2, $3, 'SELLER_AUTO_CANCEL', 1, $4, 'SYSTEM')",
+        db::fraud::strike(
+            &mut tx,
+            &db::fraud::NewStrike {
+                target: "SELLER",
+                user_id: seller,
+                order_id: Some(id),
+                code: "SELLER_AUTO_CANCEL",
+                note: None,
+                expiry_days: days,
+            },
+            now,
         )
-        .bind(Uuid::new_v4())
-        .bind(seller)
-        .bind(id)
-        .bind(now + Duration::days(days))
-        .execute(&mut *tx)
         .await
         .map_err(db_err)?;
         close_if_missed_too_often(&mut tx, seller, now, c).await?;

@@ -12,6 +12,7 @@ pub mod buyer_discover;
 pub mod buyer_disputes;
 pub mod buyer_orders;
 pub mod dispute_common;
+pub mod fraud;
 pub mod location;
 pub mod me;
 pub mod media;

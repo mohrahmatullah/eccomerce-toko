@@ -148,8 +148,17 @@ impl From<AuthError> for AppError {
                 .with_message("Akun dikunci sementara. Coba lagi 15 menit.")
                 .retry_after(retry_after_secs),
             AuthError::Suspended { reason, until } => {
-                let mut e =
-                    AppError::new(ErrorKind::ACCOUNT_SUSPENDED).with_message("Akun ditangguhkan.");
+                let msg = match (&until, &reason) {
+                    (Some(u), r) => format!(
+                        "Akun Anda ditangguhkan sampai {}.{}",
+                        id_date(*u),
+                        r.as_deref()
+                            .map(|r| format!(" Alasan: {r}."))
+                            .unwrap_or_default()
+                    ),
+                    (None, _) => "Akun ditangguhkan.".to_owned(),
+                };
+                let mut e = AppError::new(ErrorKind::ACCOUNT_SUSPENDED).with_message(msg);
                 if let Some(r) = reason {
                     e = e.with_detail("status_reason", &r);
                 }
@@ -391,4 +400,14 @@ pub async fn reset_password(
         .reset_password(g.role, &body.phone, &body.otp_code, body.new_password)
         .await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Tanggal gaya Indonesia di zona WIB, mis. `20 Des 2026`.
+pub fn id_date(t: chrono::DateTime<chrono::Utc>) -> String {
+    use chrono::Datelike;
+    const M: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+    ];
+    let d = (t + chrono::Duration::hours(7)).date_naive();
+    format!("{:02} {} {}", d.day(), M[d.month0() as usize], d.year())
 }

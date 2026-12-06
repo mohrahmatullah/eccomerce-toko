@@ -53,6 +53,22 @@ Tanda **[DERIVED]**: angka/key tidak ada di FRD; ditambahkan saat Gate 0 dan per
 | `mask_phone` | `true` | boolean | Samarkan nomor pembeli sebelum ACCEPTED [DERIVED] |
 | `strike_expiry_days` | `90` | integer 1–365 (hari) | Masa berlaku strike yang diminta transisi order (`strike_decay` FRD §6.10) [DERIVED] |
 | `order_max_lines` | `30` | integer 1–100 | Maksimum jenis produk per pesanan [DERIVED] |
+| `strike_threshold_blacklist` | `7` | bilangan bulat ≥ 1 `[DERIVED]` | Strike aktif yang memblacklist pembeli (PHONE + DEVICE) |
+| `cod_ban_days` | `7` | bilangan bulat ≥ 1 `[DERIVED]` | Lama blokir COD (hari) |
+| `strike_window_days` | `30` | bilangan bulat ≥ 1 `[DERIVED]` | Jendela hitung ambang strike (hari) |
+| `buyer_suspend_days` | `14` | bilangan bulat ≥ 1 `[DERIVED]` | Lama suspend pembeli karena strike (hari) |
+| `seller_demote_ratio_pct` | `30` | bilangan bulat 1–100 `[DERIVED]` | Rasio auto-cancel+tolak (%) yang menurunkan peringkat toko (strictly greater) |
+| `seller_demote_min_orders` | `10` | bilangan bulat ≥ 1 `[DERIVED]` | Minimal pesanan dalam jendela demosi |
+| `seller_demote_window_days` | `14` | bilangan bulat ≥ 1 `[DERIVED]` | Jendela demosi (hari) |
+| `seller_strike_warn_threshold` | `3` | bilangan bulat ≥ 1 `[DERIVED]` | Strike penjual yang memicu peringatan (tepat sama) |
+| `seller_strike_suspend_threshold` | `5` | bilangan bulat ≥ 1 `[DERIVED]` | Strike penjual yang menangguhkan toko |
+| `regular_min_orders` | `5` | bilangan bulat ≥ 1 `[DERIVED]` | Pesanan selesai untuk tier REGULAR |
+| `trusted_min_orders` | `20` | bilangan bulat ≥ 1 `[DERIVED]` | Pesanan selesai untuk tier TRUSTED |
+| `trusted_min_avg_rating_x10` | `45` | bilangan bulat 10–50 `[VERIFY]` | Rating minimum TRUSTED (x10); rating kosong tidak menghalangi |
+| `pattern_cancel_per_device_24h` | `5` | bilangan bulat ≥ 1 `[VERIFY]` | Pembatalan per perangkat 24 jam yang membuat flag |
+| `pattern_accounts_per_device` | `3` | bilangan bulat ≥ 1 `[VERIFY]` | Akun pembeli per perangkat yang membuat flag |
+| `pattern_repeat_store_cancel` | `3` | bilangan bulat ≥ 1 `[VERIFY]` | Pembatalan ke toko sama (7 hari) yang membuat flag |
+| `mock_gps_strike_incidents` | `3` | bilangan bulat ≥ 1 `[DERIVED]` | Insiden MOCK_FLAG 24 jam yang membuat strike MOCK_GPS |
 
 ## Catatan
 

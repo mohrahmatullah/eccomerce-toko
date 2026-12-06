@@ -40,7 +40,7 @@ const fn at_least(min: i64) -> Rule {
 }
 
 /// Semua key yang disemai `9000_seed.sql` (34 + 4 login [DERIVED]) beserta aturannya.
-const RULES: [(&str, Rule); 59] = [
+const RULES: [(&str, Rule); 75] = [
     ("radius_global_min_m", int(200, 2000)),
     ("radius_global_max_m", int(2000, 25000)),
     ("buyer_radius_options_m", Rule::IntList),
@@ -77,6 +77,22 @@ const RULES: [(&str, Rule); 59] = [
     ("delivery_failed_contest_hours", int(1, 72)),
     // disputes-refunds [DERIVED]
     ("dispute_buyer_message_limit", int(1, 50)),
+    ("strike_threshold_blacklist", int(2, 50)),
+    ("cod_ban_days", int(1, 90)),
+    ("strike_window_days", int(7, 365)),
+    ("buyer_suspend_days", int(1, 365)),
+    ("seller_demote_ratio_pct", int(1, 100)),
+    ("seller_demote_min_orders", int(1, 1000)),
+    ("seller_demote_window_days", int(1, 90)),
+    ("seller_strike_warn_threshold", int(1, 50)),
+    ("seller_strike_suspend_threshold", int(2, 50)),
+    ("regular_min_orders", int(1, 1000)),
+    ("trusted_min_orders", int(1, 10000)),
+    ("trusted_min_avg_rating_x10", int(10, 50)),
+    ("pattern_cancel_per_device_24h", int(2, 1000)),
+    ("pattern_accounts_per_device", int(2, 100)),
+    ("pattern_repeat_store_cancel", int(2, 100)),
+    ("mock_gps_strike_incidents", int(2, 100)),
     (
         "cancel_during_delivery_min_seller_distance_m",
         int(100, 1000),
@@ -117,10 +133,10 @@ const RULES: [(&str, Rule); 59] = [
 ];
 
 /// Daftar key (untuk tes kesesuaian dengan seed).
-pub const KEYS: [&str; 59] = {
-    let mut out = [""; 59];
+pub const KEYS: [&str; RULES.len()] = {
+    let mut out = [""; RULES.len()];
     let mut i = 0;
-    while i < 59 {
+    while i < RULES.len() {
         out[i] = RULES[i].0;
         i += 1;
     }

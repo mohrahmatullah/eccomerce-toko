@@ -1079,7 +1079,10 @@ async fn blokir_akun_cod_dan_konfirmasi_pin(pool: PgPool) {
     .unwrap();
     let (s, _, v) = order_with(&r, &b, &qid, Uuid::new_v4(), json!({})).await;
     assert_eq!((s, code(&v)), (StatusCode::FORBIDDEN, "COD_BLOCKED"));
-    assert_eq!(v["error"]["message"], "COD Anda diblokir sementara.");
+    assert!(v["error"]["message"]
+        .as_str()
+        .unwrap()
+        .starts_with("COD Anda diblokir sampai "));
 
     // M05: akun BLACKLISTED/SUSPENDED kehilangan sesi (auth-rbac-isolation): order ditolak 401 sebelum
     // handler (lebih ketat dari 403 pada spec); guard `account_guard` di handler menjadi lapis kedua.

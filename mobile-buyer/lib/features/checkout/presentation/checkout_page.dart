@@ -278,8 +278,28 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         'hanya diberikan setelah barang diperiksa dan dibayar.',
       ),
     ),
+    const SizedBox(height: 8),
+    Semantics(
+      identifier: 'cod_safety_text',
+      child: const Text('Bertemu penjual di tempat ramai bila memungkinkan'),
+    ),
+    if (q.codBlockedUntil != null)
+      Semantics(
+        identifier: 'cod_blocked_banner',
+        child: Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.errorContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text('COD Anda diblokir sampai ${idDate(q.codBlockedUntil!)}'),
+        ),
+      ),
     if (!q.eligible)
-      for (final r in q.reasons)
+      for (final r in q.reasons.where(
+        (r) => !(r == 'COD_BLOCKED' && q.codBlockedUntil != null),
+      ))
         Semantics(
           identifier: 'chk_eligibility_error',
           child: Text(

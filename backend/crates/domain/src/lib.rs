@@ -5,6 +5,7 @@ pub mod cod_limit;
 pub mod disputes;
 pub mod eligibility;
 pub mod fee;
+pub mod fraud;
 pub mod geo;
 pub mod gps_risk;
 pub mod media_policy;

@@ -3,7 +3,7 @@
 use crate::routes::{
     admin_categories, admin_disputes, admin_orders, admin_stores, auth_admin, auth_buyer,
     auth_common, auth_seller, buyer_cart, buyer_checkout, buyer_discover, buyer_disputes,
-    buyer_orders, location, me, media, notifications as nt, ops, public, seller_disputes,
+    buyer_orders, fraud, location, me, media, notifications as nt, ops, public, seller_disputes,
     seller_orders, seller_products, seller_store,
 };
 use dto::*;
@@ -27,13 +27,14 @@ use utoipa::OpenApi;
         seller_orders::list, seller_orders::detail, seller_orders::accept, seller_orders::reject, seller_orders::preparing, seller_orders::dispatch, seller_orders::location, seller_orders::deliver, seller_orders::delivery_failed, seller_orders::cancel, seller_orders::reissue, seller_orders::messages, seller_orders::post_message, seller_orders::summary, seller_orders::export_csv,
         admin_orders::list, admin_orders::detail, admin_orders::force_cancel,
         buyer_disputes::open, buyer_disputes::list, buyer_disputes::get, buyer_disputes::post_message, buyer_disputes::confirm_refund, buyer_disputes::confirm_return, buyer_disputes::evidence_url,
+        fraud::seller_strikes, fraud::reset_strikes, fraud::blacklist_add, fraud::blacklist_revoke, fraud::appeal, fraud::fraud_flags,
         seller_disputes::list, seller_disputes::get, seller_disputes::respond, seller_disputes::post_message, seller_disputes::return_picked_up, seller_disputes::mark_paid, seller_disputes::evidence_url,
         admin_disputes::list, admin_disputes::get, admin_disputes::decision, admin_disputes::request_evidence, admin_disputes::mark_defaulted, admin_disputes::force, admin_disputes::evidence_url,
         location::check,
         ops::healthz, ops::readyz, ops::metrics, ops::openapi
     ),
     components(schemas(
-        buyer_cart::CartItemBody, buyer_cart::AddressBody, buyer_checkout::QuoteBody, buyer_checkout::OrderBody, buyer_orders::CancelBody, buyer_orders::MessageBody, seller_orders::AcceptBody, seller_orders::ReasonBody, seller_orders::MessageBody, admin_orders::ForceCancelBody, buyer_disputes::OpenDisputeBody, buyer_disputes::OpenDisputeItem, buyer_disputes::DisputeMessageBody, buyer_disputes::RefundConfirmBody, seller_disputes::DisputeRespondBody, seller_disputes::SellerDisputeMessageBody, seller_disputes::RefundMarkPaidBody, admin_disputes::DisputeDecisionBody, admin_disputes::DisputeEvidenceRequestBody, admin_disputes::RefundAdminNoteBody,
+        buyer_cart::CartItemBody, buyer_cart::AddressBody, buyer_checkout::QuoteBody, buyer_checkout::OrderBody, buyer_orders::CancelBody, buyer_orders::MessageBody, seller_orders::AcceptBody, seller_orders::ReasonBody, seller_orders::MessageBody, admin_orders::ForceCancelBody, buyer_disputes::OpenDisputeBody, buyer_disputes::OpenDisputeItem, buyer_disputes::DisputeMessageBody, buyer_disputes::RefundConfirmBody, seller_disputes::DisputeRespondBody, seller_disputes::SellerDisputeMessageBody, seller_disputes::RefundMarkPaidBody, admin_disputes::DisputeDecisionBody, admin_disputes::DisputeEvidenceRequestBody, admin_disputes::RefundAdminNoteBody, fraud::StrikeResetBody, fraud::BlacklistBody, fraud::AppealBody,
         seller_products::ProductInput, seller_products::StockBody, seller_products::StatusBody, seller_products::BulkStatusBody, admin_categories::CategoryBody,
         GeoPoint, GpsFix, location::LocationCheckBody, location::LocationCheckResult, seller_store::DraftBody, seller_store::RadiusBody, seller_store::StaffOtpBody, seller_store::StaffAddBody, seller_store::OpenBody, seller_store::HourItem, seller_store::HoursBody, seller_store::FeeBody, admin_stores::DecisionBody, OrderStatus, Meta, ApiError, ApiErrorBody, ErrorDetail, ErrorMeta,
         PublicConfig, MinAppVersion, PublicStats, CategoryNode, Readiness,

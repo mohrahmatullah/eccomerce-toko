@@ -172,6 +172,10 @@ impl FromRequestParts<AppState> for ClientMeta {
 }
 
 impl ClientMeta {
+    pub fn device_id(&self) -> Option<&str> {
+        self.device_id.as_deref()
+    }
+
     /// Seperti `into_ctx` untuk grup yang menerima beberapa audience (penjual: APK atau web); mengembalikan audience terpilih.
     pub fn into_ctx_for(self, allowed: &[Audience]) -> Result<(ClientCtx, Audience), AppError> {
         let aud = self

@@ -111,3 +111,7 @@ path = "../../tests/order_lifecycle_api.rs"
 [[test]]
 name = "dispute_api"
 path = "../../tests/dispute_api.rs"
+
+[[test]]
+name = "fraud_api"
+path = "../../tests/fraud_api.rs"

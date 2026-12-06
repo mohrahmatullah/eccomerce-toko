@@ -38,3 +38,7 @@ path = "../../tests/state_machine_props.rs"
 [[test]]
 name = "dispute_rules"
 path = "../../tests/dispute_rules.rs"
+
+[[test]]
+name = "fraud_rules"
+path = "../../tests/fraud_rules.rs"

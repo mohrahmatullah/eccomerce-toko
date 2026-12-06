@@ -123,13 +123,28 @@ async fn notify_buyer(tx: &mut PgConnection, id: Uuid, text: &str) -> Result<(),
 
 // ------------------------------------------------------------------ daftar dan detail
 
-fn viewer_fields(r: &sqlx::postgres::PgRow, mask: bool, full: bool) -> Value {
+fn viewer_fields(
+    r: &sqlx::postgres::PgRow,
+    mask: bool,
+    full: bool,
+    visible_days: i64,
+    now: DateTime<Utc>,
+) -> Value {
     let revealed: bool = r.get("seller_phone_revealed");
+    // SEC-27: alamat dihapus dari tampilan penjual setelah pesanan final + masa tampil; admin tetap penuh.
+    let hidden = domain::fraud::address_visibility(
+        revealed,
+        r.get::<Option<DateTime<Utc>>, _>("final_at"),
+        visible_days,
+        now,
+    ) == domain::fraud::AddressVisibility::Hidden;
     let phone: String = r.get("recipient_phone");
     let mut v = json!({"recipient_name": r.get::<String, _>("recipient_name")});
     if revealed {
         v["recipient_phone"] = json!(phone);
-        if full {
+        if hidden {
+            v["address_hidden"] = json!(true);
+        } else if full {
             v["address_text"] = json!(r.get::<String, _>("address_text"));
             v["landmark"] = json!(r.get::<Option<String>, _>("landmark"));
         }
@@ -177,10 +192,13 @@ pub async fn list(
     let to = parse_since(q.get("to").map(String::as_str))?;
     let contest_h = int_setting(&state, "delivery_failed_contest_hours").await?;
     let mask = bool_setting(&state, "mask_phone").await?;
+    let visible_days = int_setting(&state, "seller_address_visible_days").await?;
     let rows = sqlx::query(concat!(
         "SELECT ",
         base_cols!(),
-        ", o.recipient_name, o.recipient_phone, o.address_text, o.landmark \
+        ", o.recipient_name, o.recipient_phone, o.address_text, o.landmark, \
+           CASE WHEN o.status IN ('COMPLETED','REJECTED_BY_SELLER','CANCELLED_BY_BUYER','CANCELLED_BY_SELLER','AUTO_CANCELLED','REFUNDED') \
+                THEN COALESCE(o.completed_at, o.cancelled_at, o.updated_at) END AS final_at \
          FROM orders o JOIN stores s ON s.id = o.store_id \
          WHERE s.owner_id = $1 AND o.buyer_integrity_ok \
            AND ($2::text IS NULL OR o.status = $2::order_status) \
@@ -207,9 +225,10 @@ pub async fn list(
     let mut items = vec![];
     for r in rows.iter().take(limit as usize) {
         let mut v = base_json(r, contest_h, now);
-        if let (Some(o), Some(extra)) =
-            (v.as_object_mut(), viewer_fields(r, mask, false).as_object())
-        {
+        if let (Some(o), Some(extra)) = (
+            v.as_object_mut(),
+            viewer_fields(r, mask, false, visible_days, now).as_object(),
+        ) {
             o.extend(extra.clone());
         }
         items.push(v);
@@ -234,6 +253,8 @@ pub async fn detail(
         "SELECT ",
         base_cols!(),
         ", o.recipient_name, o.recipient_phone, o.address_text, o.landmark, o.buyer_note, o.seller_arrived_at, \
+           CASE WHEN o.status IN ('COMPLETED','REJECTED_BY_SELLER','CANCELLED_BY_BUYER','CANCELLED_BY_SELLER','AUTO_CANCELLED','REFUNDED') \
+                THEN COALESCE(o.completed_at, o.cancelled_at, o.updated_at) END AS final_at, \
            ST_Y(o.delivery_point::geometry) AS dlat, ST_X(o.delivery_point::geometry) AS dlng, \
            ST_Y(o.seller_last_gps::geometry) AS glat, ST_X(o.seller_last_gps::geometry) AS glng \
          FROM orders o JOIN stores s ON s.id = o.store_id \
@@ -247,17 +268,18 @@ pub async fn detail(
     .ok_or_else(AppError::not_found)?;
     let contest_h = int_setting(&state, "delivery_failed_contest_hours").await?;
     let mask = bool_setting(&state, "mask_phone").await?;
+    let visible_days = int_setting(&state, "seller_address_visible_days").await?;
     let now = now(&state);
     let mut out = base_json(&r, contest_h, now);
     if let (Some(o), Some(extra)) = (
         out.as_object_mut(),
-        viewer_fields(&r, mask, true).as_object(),
+        viewer_fields(&r, mask, true, visible_days, now).as_object(),
     ) {
         o.extend(extra.clone());
     }
     let revealed: bool = r.get("seller_phone_revealed");
     out["buyer_note"] = json!(r.get::<Option<String>, _>("buyer_note"));
-    if revealed {
+    if revealed && out["address_hidden"] != json!(true) {
         out["delivery_point"] =
             json!({"lat": r.get::<f64, _>("dlat"), "lng": r.get::<f64, _>("dlng")});
     }

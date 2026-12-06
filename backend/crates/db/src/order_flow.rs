@@ -221,6 +221,7 @@ pub async fn change(
     if releases_stock(c.to) {
         adjust_stock(conn, o.id, false).await?;
     }
+    crate::fraud::after_transition(conn, c.to.as_str(), o.buyer_id, o.store_id, now).await?;
     let kinds: Vec<String> = obsolete_jobs(c.to).into_iter().map(str::to_owned).collect();
     sqlx::query(
         "UPDATE jobs SET status = 'SKIPPED' \
@@ -311,7 +312,7 @@ pub async fn enqueue_job(
     Ok(())
 }
 
-/// Permintaan strike ke fraud-reputation (baris `strikes`; penghitung dan efek otomatis milik change itu).
+/// Permintaan strike: baris `strikes` beserta efek otomatis (`crate::fraud::strike`, transaksi yang sama).
 pub async fn request_strike(
     conn: &mut PgConnection,
     target: &str,
@@ -321,19 +322,19 @@ pub async fn request_strike(
     expiry_days: i64,
     now: DateTime<Utc>,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query(
-        "INSERT INTO strikes (id, target, user_id, order_id, code, points, expires_at, created_by) \
-         VALUES ($1, $2::strike_target, $3, $4, $5, 1, $6, 'SYSTEM')",
+    crate::fraud::strike(
+        conn,
+        &crate::fraud::NewStrike {
+            target,
+            user_id,
+            order_id: Some(order_id),
+            code,
+            note: None,
+            expiry_days,
+        },
+        now,
     )
-    .bind(Uuid::new_v4())
-    .bind(target)
-    .bind(user_id)
-    .bind(order_id)
-    .bind(code)
-    .bind(now + Duration::days(expiry_days))
-    .execute(conn)
-    .await?;
-    Ok(())
+    .await
 }
 
 // ------------------------------------------------------------------ T2

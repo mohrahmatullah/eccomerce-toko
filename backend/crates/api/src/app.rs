@@ -228,6 +228,21 @@ pub fn router(state: AppState) -> Router {
             "/buyer/disputes/{id}/evidence/{media_id}/url",
             get(routes::buyer_disputes::evidence_url),
         )
+        .route("/seller/strikes", get(routes::fraud::seller_strikes))
+        .route(
+            "/admin/users/{id}/strikes/reset",
+            post(routes::fraud::reset_strikes),
+        )
+        .route(
+            "/admin/users/{id}/blacklist",
+            post(routes::fraud::blacklist_add),
+        )
+        .route(
+            "/admin/users/{id}/blacklist/revoke",
+            post(routes::fraud::blacklist_revoke),
+        )
+        .route("/me/appeals", post(routes::fraud::appeal))
+        .route("/admin/fraud-flags", get(routes::fraud::fraud_flags))
         .route("/seller/disputes", get(routes::seller_disputes::list))
         .route("/seller/disputes/{id}", get(routes::seller_disputes::get))
         .route(

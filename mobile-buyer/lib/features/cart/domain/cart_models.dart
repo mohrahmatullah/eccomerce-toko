@@ -106,6 +106,26 @@ class SavedAddress {
 }
 
 /// Alasan eligibility dari server -> teks id-ID (design.md Errors).
+/// `09 Des 2026` di zona WIB (dipakai banner blokir COD).
+String idDate(DateTime t) {
+  const m = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  final d = t.toUtc().add(const Duration(hours: 7));
+  return '${d.day.toString().padLeft(2, '0')} ${m[d.month - 1]} ${d.year}';
+}
+
 const eligibilityTexts = {
   'OUT_OF_RADIUS': 'Alamat antar di luar jangkauan toko.',
   'STORE_CLOSED': 'Toko sedang tutup.',
@@ -127,6 +147,7 @@ class Quote {
     required this.mismatch,
     required this.eligible,
     required this.reasons,
+    this.codBlockedUntil,
   });
 
   factory Quote.fromJson(Map<String, dynamic> j) {
@@ -141,6 +162,9 @@ class Quote {
       mismatch: j['address_gps_mismatch'] == true,
       eligible: e['eligible'] == true,
       reasons: [for (final r in e['reasons'] as List) '$r'],
+      codBlockedUntil: e['cod_blocked_until'] == null
+          ? null
+          : DateTime.parse(e['cod_blocked_until'] as String),
     );
   }
 
@@ -153,6 +177,9 @@ class Quote {
   final bool mismatch;
   final bool eligible;
   final List<String> reasons;
+
+  /// Blokir COD aktif sampai waktu ini (strike); null bila tidak diblokir.
+  final DateTime? codBlockedUntil;
 }
 
 class PlacedOrder {

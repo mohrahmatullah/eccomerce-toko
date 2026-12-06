@@ -117,6 +117,7 @@ async fn shutdown_signal() {
 async fn serve(mode: Mode) -> Result<(), String> {
     let config = api::config::Config::from_env_with(matches!(mode, Mode::Api | Mode::All))?;
     cache::keys::init_pepper(config.password_pepper.as_bytes());
+    db::fraud::init_pepper(config.password_pepper.as_bytes());
     let pool = sqlx::postgres::PgPoolOptions::new()
         .max_connections(20)
         .connect(&config.database_url)

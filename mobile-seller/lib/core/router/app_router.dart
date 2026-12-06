@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/disputes/presentation/dispute_detail_page.dart';
 import '../../features/disputes/presentation/disputes_page.dart';
+import '../../features/strikes/presentation/strikes_page.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -68,6 +69,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/orders/:id/handover',
         builder: (_, st) => HandoverPage(orderId: st.pathParameters['id']!),
       ),
+      GoRoute(path: '/strikes', builder: (_, _) => const StrikesPage()),
       GoRoute(path: '/disputes', builder: (_, _) => const DisputesPage()),
       GoRoute(
         path: '/disputes/:id',

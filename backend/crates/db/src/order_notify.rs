@@ -333,3 +333,29 @@ pub async fn render_example(
     let examples: Vec<String> = vars.into_iter().map(|(_, e)| e).collect();
     Ok(t::render(&body, &examples))
 }
+
+/// fraud-reputation: peringatan ke penjual pada ambang strike (`peringatan_strike_penjual`), WA + FCM.
+pub async fn strike_warning(
+    conn: &mut PgConnection,
+    seller_id: Uuid,
+    strikes: i64,
+) -> Result<(), OutboxError> {
+    let phone: String = sqlx::query_scalar("SELECT phone_e164 FROM users WHERE id = $1")
+        .bind(seller_id)
+        .fetch_one(&mut *conn)
+        .await?;
+    let params = json!({"jumlah_strike": strikes.to_string()});
+    let base = |channel, to_address: String| NewOutbox {
+        channel,
+        to_user_id: Some(seller_id),
+        to_address,
+        order_id: None,
+        template: "peringatan_strike_penjual".to_owned(),
+        params: params.clone(),
+    };
+    enqueue(conn, &base(Channel::Whatsapp, phone)).await?;
+    for token in device_tokens(conn, seller_id).await? {
+        enqueue(conn, &base(Channel::Fcm, token)).await?;
+    }
+    Ok(())
+}

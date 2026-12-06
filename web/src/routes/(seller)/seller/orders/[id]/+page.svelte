@@ -163,6 +163,11 @@
 			{#if order.recipient_phone}
 				<p data-testid="buyer-phone">{order.recipient_phone}</p>
 				{#if order.address_text}<p data-testid="buyer-address">{order.address_text}</p>{/if}
+				{#if order.address_hidden}
+					<p class="text-muted" data-testid="address-hidden">
+						Alamat disembunyikan setelah masa tampil berakhir.
+					</p>
+				{/if}
 			{:else}
 				<p class="text-muted" data-testid="address-summary">{order.address_summary}</p>
 			{/if}

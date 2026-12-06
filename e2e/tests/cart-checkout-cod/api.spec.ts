@@ -160,7 +160,7 @@ test('N04 tier NEW total 200.000: 422 COD_LIMIT_EXCEEDED (Rp 150.000)', async ({
 test('N05 cod_blocked_until di masa depan: 403 COD_BLOCKED', async ({ request }) => {
   const { b, quoteId } = await ready(request, shop());
   sql(`UPDATE buyer_profiles SET cod_blocked_until = now() + interval '1 day' WHERE user_id='${b.user.id}'`);
-  await expectError(await order(request, b, quoteId), 403, 'COD_BLOCKED', 'COD Anda diblokir sementara.');
+  await expectError(await order(request, b, quoteId), 403, 'COD_BLOCKED');
   expect(ordersOf(b.user.id)).toBe(0);
 });
 

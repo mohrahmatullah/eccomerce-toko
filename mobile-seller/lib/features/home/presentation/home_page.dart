@@ -42,6 +42,11 @@ class HomePage extends ConsumerWidget {
                   onPressed: () => context.go('/disputes'),
                 ),
                 AuthLinkButton(
+                  id: 'seller_open_strikes_button',
+                  label: 'Strike',
+                  onPressed: () => context.go('/strikes'),
+                ),
+                AuthLinkButton(
                   id: 'seller_open_products_button',
                   label: 'Produk saya',
                   onPressed: () => context.go('/products'),

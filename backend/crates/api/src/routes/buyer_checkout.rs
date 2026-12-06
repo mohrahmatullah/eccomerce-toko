@@ -107,6 +107,7 @@ struct Eval {
     mismatch: bool,
     reasons: Vec<&'static str>,
     cod_limit: i64,
+    cod_blocked_until: Option<DateTime<Utc>>,
 }
 
 const EARLY: [&str; 3] = ["STORE_CLOSED", "ITEM_UNAVAILABLE", "INSUFFICIENT_STOCK"];
@@ -269,6 +270,7 @@ async fn evaluate(
         mismatch: s.get::<f64, _>("d_mis") > mis_m as f64,
         reasons,
         cod_limit,
+        cod_blocked_until: cod_until.filter(|u| blocked(Some(*u), at)),
     })
 }
 
@@ -316,6 +318,23 @@ fn gps_point(gps: &Value) -> Result<(f64, f64), AppError> {
     }
 }
 
+/// Perangkat atau IP ada di blacklist: `403 ACCOUNT_BLACKLISTED` (cache `dev:blocked:{fp}`).
+async fn origin_guard(state: &AppState, meta: &crate::extract::ClientMeta) -> Result<(), AppError> {
+    if let Some(d) = meta.device_id() {
+        let blocked = state
+            .auth
+            .origin_blocked(d, &meta.ip)
+            .await
+            .map_err(|e| AppError::internal(format!("{e:?}")))?;
+        if blocked {
+            return Err(
+                AppError::new(ErrorKind::ACCOUNT_BLACKLISTED).with_message("Akun diblokir.")
+            );
+        }
+    }
+    Ok(())
+}
+
 /// Akun harus ACTIVE; status lain ditolak dengan kode spesifik.
 async fn account_guard(state: &AppState, user: Uuid) -> Result<(), AppError> {
     let st: Option<String> = sqlx::query_scalar("SELECT status::text FROM users WHERE id = $1")
@@ -342,10 +361,12 @@ pub async fn quote(
     State(state): State<AppState>,
     auth: Result<AuthBuyer, AppError>,
     headers: HeaderMap,
+    meta: crate::extract::ClientMeta,
     body: Bytes,
 ) -> Result<impl IntoResponse, AppError> {
     let a = buyer(auth)?;
     let user = uid(&a);
+    origin_guard(&state, &meta).await?;
     let b: QuoteBody = parse(&body)?;
     let fix = serde_json::to_vec(&b.gps).map_err(AppError::internal)?;
     run_check_hashed(&state, &a.0, &headers, &fix, &body).await?;
@@ -443,7 +464,7 @@ pub async fn quote(
         "distance_m": ev.d_addr, "estimate_minutes": ev.est_prep, "cod_limit": ev.cod_limit,
         "address_gps_mismatch": ev.mismatch,
         "cod_hint": format!("Siapkan uang pas Rp {}", rupiah(ev.total)),
-        "eligibility": { "eligible": ev.reasons.is_empty(), "reasons": ev.reasons },
+        "eligibility": { "eligible": ev.reasons.is_empty(), "reasons": ev.reasons, "cod_blocked_until": ev.cod_blocked_until },
     })))
 }
 
@@ -522,10 +543,12 @@ pub async fn create_order(
     auth: Result<AuthBuyer, AppError>,
     key: Result<IdempotencyKey, AppError>,
     headers: HeaderMap,
+    meta: crate::extract::ClientMeta,
     body: Bytes,
 ) -> Result<Response, AppError> {
     let a = buyer(auth)?;
     let user = uid(&a);
+    origin_guard(&state, &meta).await?;
     let IdempotencyKey(key) = key.map_err(|e| {
         let missing = e.details.iter().any(|d| d.issue == "REQUIRED");
         e.with_message(if missing {
@@ -589,8 +612,11 @@ async fn place(
             .await
             .map_err(db_err)?
             .flatten();
-    if blocked(cod_until, now(&state)) {
-        return Err(AppError::new(ErrorKind::COD_BLOCKED));
+    if let (true, Some(u)) = (blocked(cod_until, now(&state)), cod_until) {
+        return Err(AppError::new(ErrorKind::COD_BLOCKED).with_message(format!(
+            "COD Anda diblokir sampai {}.",
+            super::auth_common::id_date(u)
+        )));
     }
     if let Decision::Limited { retry_after_secs } = state
         .limiter

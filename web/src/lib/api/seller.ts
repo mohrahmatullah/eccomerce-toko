@@ -328,6 +328,7 @@ export interface SellerOrder extends OrderRow {
 	recipient_phone?: string;
 	recipient_phone_masked?: string;
 	address_text?: string;
+	address_hidden?: boolean;
 	address_summary?: string;
 	buyer_note: string | null;
 	seller_distance_m: number | null;
@@ -452,3 +453,25 @@ export const sellerEvidenceUrl = async (id: string, mediaId: string): Promise<st
 			`/seller/disputes/${encodeURIComponent(id)}/evidence/${encodeURIComponent(mediaId)}/url`
 		)
 	).url;
+
+// ---- Strike dan reputasi (fraud-reputation) ----
+export type StrikeRow = {
+	id: string;
+	code: string;
+	reason: string | null;
+	points: number;
+	order_id: string | null;
+	created_at: string;
+	expires_at: string;
+	active: boolean;
+};
+export type StrikeSummary = {
+	items: StrikeRow[];
+	active_in_window: number;
+	warn_threshold: number;
+	suspend_threshold: number;
+	warning: boolean;
+};
+export const getStrikes = () => authed<StrikeSummary>('/seller/strikes');
+export const submitAppeal = (reason: string) =>
+	authed<{ id: string; status: string }>('/me/appeals', 'POST', { reason });
