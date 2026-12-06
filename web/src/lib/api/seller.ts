@@ -475,3 +475,37 @@ export type StrikeSummary = {
 export const getStrikes = () => authed<StrikeSummary>('/seller/strikes');
 export const submitAppeal = (reason: string) =>
 	authed<{ id: string; status: string }>('/me/appeals', 'POST', { reason });
+
+// ---- Dasbor dan notifikasi (seller-landing-dashboard) ----
+export type DashboardPeriod = 'today' | '7d' | '30d';
+export type Dashboard = {
+	store_status: 'NONE' | StoreStatus;
+	store_name?: string;
+	orders_today: number;
+	cash_today: number;
+	accept_rate: number | null;
+	rating: number | null;
+	active_strikes: number;
+	warnings: { code: string; message: string }[];
+	period: DashboardPeriod;
+};
+export const getDashboard = (period: DashboardPeriod = 'today') =>
+	authed<Dashboard>(`/seller/dashboard?period=${period}`);
+
+export type NotificationRow = {
+	id: string;
+	title: string;
+	template: string;
+	order_id: string | null;
+	created_at: string;
+	read: boolean;
+};
+export const listNotifications = () => authed<NotificationRow[]>('/seller/notifications?limit=50');
+export const markNotificationRead = (id: string) =>
+	authed<{ id: string; read: boolean }>(
+		`/seller/notifications/${encodeURIComponent(id)}/read`,
+		'POST',
+		{}
+	);
+export const subscribeWebPush = (endpoint: string, keys: { p256dh: string; auth: string }) =>
+	authed<unknown>('/seller/web-push/subscribe', 'POST', { endpoint, keys });

@@ -4,7 +4,7 @@ use crate::routes::{
     admin_categories, admin_disputes, admin_orders, admin_stores, auth_admin, auth_buyer,
     auth_common, auth_seller, buyer_cart, buyer_checkout, buyer_discover, buyer_disputes,
     buyer_orders, fraud, location, me, media, notifications as nt, ops, public, seller_disputes,
-    seller_orders, seller_products, seller_store,
+    seller_orders, seller_products, seller_store, seller_workspace,
 };
 use dto::*;
 use utoipa::OpenApi;
@@ -27,6 +27,7 @@ use utoipa::OpenApi;
         seller_orders::list, seller_orders::detail, seller_orders::accept, seller_orders::reject, seller_orders::preparing, seller_orders::dispatch, seller_orders::location, seller_orders::deliver, seller_orders::delivery_failed, seller_orders::cancel, seller_orders::reissue, seller_orders::messages, seller_orders::post_message, seller_orders::summary, seller_orders::export_csv,
         admin_orders::list, admin_orders::detail, admin_orders::force_cancel,
         buyer_disputes::open, buyer_disputes::list, buyer_disputes::get, buyer_disputes::post_message, buyer_disputes::confirm_refund, buyer_disputes::confirm_return, buyer_disputes::evidence_url,
+        seller_workspace::dashboard, seller_workspace::notifications, seller_workspace::mark_read,
         fraud::seller_strikes, fraud::reset_strikes, fraud::blacklist_add, fraud::blacklist_revoke, fraud::appeal, fraud::fraud_flags,
         seller_disputes::list, seller_disputes::get, seller_disputes::respond, seller_disputes::post_message, seller_disputes::return_picked_up, seller_disputes::mark_paid, seller_disputes::evidence_url,
         admin_disputes::list, admin_disputes::get, admin_disputes::decision, admin_disputes::request_evidence, admin_disputes::mark_defaulted, admin_disputes::force, admin_disputes::evidence_url,

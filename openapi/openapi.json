@@ -5457,6 +5457,53 @@
         }
       }
     },
+    "/api/v1/seller/dashboard": {
+      "get": {
+        "tags": [
+          "seller-landing-dashboard"
+        ],
+        "operationId": "dashboard",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "description": "today (default), 7d, 30d",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metrik toko sendiri; toko belum ACTIVE hanya status verifikasi (metrik 0)"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/seller/devices/fcm": {
       "put": {
         "tags": [
@@ -6077,6 +6124,112 @@
           },
           "404": {
             "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/seller/notifications": {
+      "get": {
+        "tags": [
+          "seller-landing-dashboard"
+        ],
+        "operationId": "notifications",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "kursor keyset",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1-50, default 30",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifikasi milik penjual (kanal FCM, satu baris per kejadian), terbaru dulu"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/seller/notifications/{id}/read": {
+      "post": {
+        "tags": [
+          "seller-landing-dashboard"
+        ],
+        "operationId": "mark_read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id notifikasi",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ditandai dibaca (idempoten)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "bukan milik pemanggil",
             "content": {
               "application/json": {
                 "schema": {

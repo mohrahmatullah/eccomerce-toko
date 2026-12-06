@@ -83,4 +83,7 @@ Other `[DERIVED]` settings/codes/tables are listed per change in `frd-traceabili
 | A59 | SEC-27 | Teks keselamatan fisik | "Bertemu penjual di tempat ramai bila memungkinkan" [VERIFY] | OPEN [VERIFY] |
 | A60 | SYS-04 | Rating TRUSTED belum ada sumbernya | Rating kosong tidak menghalangi; < 4,5 menahan di REGULAR | A [ASSUMPTION] |
 | A61 | SEC-22 | IP tepercaya | Elemen terakhir `X-Forwarded-For` saat `TRUST_PROXY` | A |
-
+| A62 | SEL-LAND-01 | CTA "Daftar" landing: belum ada pendaftaran akun penjual di web maupun app (hanya login) | Mengarah ke login/wizard toko; pendaftaran akun menunggu keputusan pemilik | OPEN [VERIFY] |
+| A63 | SEL-LAND-02 | PWA butuh ikon PNG 192/512 untuk instalabilitas penuh | Sementara hanya SVG di `web/static/icons/` | OPEN [VERIFY] |
+| A64 | SEL-NOTIF-01 | Nada notifikasi Flutter: pilihan tersimpan lokal, belum memilih kanal/nada FCM nyata | Pilihan UI + persistensi saja | OPEN [VERIFY] |
+| A65 | SEL-LAND-03 | URL Play Store penjual (`PLAY_STORE_SELLER_URL`) belum ada | Fallback `#unduh-apk` | OPEN [VERIFY] |

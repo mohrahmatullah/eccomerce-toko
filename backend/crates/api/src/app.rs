@@ -230,6 +230,18 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/seller/strikes", get(routes::fraud::seller_strikes))
         .route(
+            "/seller/dashboard",
+            get(routes::seller_workspace::dashboard),
+        )
+        .route(
+            "/seller/notifications",
+            get(routes::seller_workspace::notifications),
+        )
+        .route(
+            "/seller/notifications/{id}/read",
+            post(routes::seller_workspace::mark_read),
+        )
+        .route(
             "/admin/users/{id}/strikes/reset",
             post(routes::fraud::reset_strikes),
         )

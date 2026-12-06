@@ -24,6 +24,7 @@ pub mod seller_disputes;
 pub mod seller_orders;
 pub mod seller_products;
 pub mod seller_store;
+pub mod seller_workspace;
 pub mod testing;
 
 use crate::error::{current_request_id, AppError};

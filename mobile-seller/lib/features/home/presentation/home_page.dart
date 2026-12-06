@@ -32,6 +32,16 @@ class HomePage extends ConsumerWidget {
                 ),
                 const Spacer(),
                 AuthLinkButton(
+                  id: 'seller_open_dashboard_button',
+                  label: 'Dashboard',
+                  onPressed: () => context.go('/dashboard'),
+                ),
+                AuthLinkButton(
+                  id: 'seller_open_notifications_button',
+                  label: 'Notifikasi',
+                  onPressed: () => context.go('/notifications'),
+                ),
+                AuthLinkButton(
                   id: 'seller_open_orders_button',
                   label: 'Pesanan',
                   onPressed: () => context.go('/orders'),

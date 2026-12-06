@@ -1412,6 +1412,22 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/seller/dashboard': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['dashboard'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/seller/devices/fcm': {
 		parameters: {
 			query?: never;
@@ -1582,6 +1598,38 @@ export interface paths {
 		get: operations['seller_url'];
 		put?: never;
 		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/notifications': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['notifications'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/notifications/{id}/read': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['mark_read'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -7142,6 +7190,43 @@ export interface operations {
 			};
 		};
 	};
+	dashboard: {
+		parameters: {
+			query?: {
+				/** @description today (default), 7d, 30d */
+				period?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Metrik toko sendiri; toko belum ACTIVE hanya status verifikasi (metrik 0) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	seller_fcm: {
 		parameters: {
 			query?: never;
@@ -7600,6 +7685,83 @@ export interface operations {
 				};
 			};
 			/** @description NOT_FOUND */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	notifications: {
+		parameters: {
+			query?: {
+				/** @description kursor keyset */
+				cursor?: string;
+				/** @description 1-50, default 30 */
+				limit?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Notifikasi milik penjual (kanal FCM, satu baris per kejadian), terbaru dulu */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	mark_read: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id notifikasi */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Ditandai dibaca (idempoten) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description bukan milik pemanggil */
 			404: {
 				headers: {
 					[name: string]: unknown;
