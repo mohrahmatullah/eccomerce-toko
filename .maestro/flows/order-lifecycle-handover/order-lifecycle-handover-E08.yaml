@@ -1,0 +1,29 @@
+# order-lifecycle-handover-E08: baru menunggu 5 menit, tombol "Pengantaran gagal" nonaktif dengan alasan "Tunggu 10 menit lagi".
+# Jalankan lewat scripts/e2e-orders.sh E08.
+appId: com.daridanke.seller
+tags:
+  - order-lifecycle-handover
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- runFlow:
+    file: ../../subflows/login-seller.yaml
+    env:
+      PHONE: ${SELLER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: seller_open_orders_button
+- tapOn:
+    id: order_card_${ORDER_CODE}
+- extendedWaitUntil:
+    visible:
+      id: seller_failed_btn
+    timeout: 20000
+- assertVisible:
+    id: seller_failed_btn
+    enabled: false
+- assertVisible: "Tunggu 10 menit lagi"

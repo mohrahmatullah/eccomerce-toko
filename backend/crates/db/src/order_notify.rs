@@ -183,6 +183,36 @@ pub async fn seller_reminder(
     to_seller(conn, &o, order_id, "pengingat_pesanan", params).await
 }
 
+/// disputes-refunds: komplain baru ke penjual (`komplain_baru_penjual`).
+pub async fn dispute_opened(
+    conn: &mut PgConnection,
+    order_id: Uuid,
+    app_url: &str,
+) -> Result<(), OutboxError> {
+    let o = load(conn, order_id).await?;
+    let params = json!({"kode_pesanan": o.code, "tautan": link(app_url, &o.short_code)});
+    to_seller(conn, &o, order_id, "komplain_baru_penjual", params).await
+}
+
+/// disputes-refunds: kabar keputusan/refund ke penjual (`keputusan_sengketa`) dan ke pembeli.
+pub async fn dispute_update(
+    conn: &mut PgConnection,
+    order_id: Uuid,
+    text: &str,
+    seller: bool,
+    buyer: bool,
+) -> Result<(), OutboxError> {
+    let o = load(conn, order_id).await?;
+    if seller {
+        let params = json!({"kode_pesanan": o.code, "keputusan": text});
+        to_seller(conn, &o, order_id, "keputusan_sengketa", params).await?;
+    }
+    if buyer {
+        buyer_status(conn, order_id, text).await?;
+    }
+    Ok(())
+}
+
 /// Pembatalan ke penjual (`pesanan_dibatalkan_penjual`) dan kabar ke pembeli.
 pub async fn order_cancelled(
     conn: &mut PgConnection,
@@ -193,6 +223,17 @@ pub async fn order_cancelled(
     let params = json!({"kode_pesanan": o.code, "alasan": reason_text});
     to_seller(conn, &o, order_id, "pesanan_dibatalkan_penjual", params).await?;
     buyer_status(conn, order_id, "dibatalkan").await
+}
+
+/// Hanya penjual: pembeli membatalkan sendiri (tanpa notifikasi balik ke pembeli).
+pub async fn seller_cancelled(
+    conn: &mut PgConnection,
+    order_id: Uuid,
+    reason_text: &str,
+) -> Result<(), OutboxError> {
+    let o = load(conn, order_id).await?;
+    let params = json!({"kode_pesanan": o.code, "alasan": reason_text});
+    to_seller(conn, &o, order_id, "pesanan_dibatalkan_penjual", params).await
 }
 
 /// Pembeli: FCM selalu (kanal utama); WA hanya bila `buyer_profiles.wa_notify = true` (E06).
@@ -291,4 +332,30 @@ pub async fn render_example(
     };
     let examples: Vec<String> = vars.into_iter().map(|(_, e)| e).collect();
     Ok(t::render(&body, &examples))
+}
+
+/// fraud-reputation: peringatan ke penjual pada ambang strike (`peringatan_strike_penjual`), WA + FCM.
+pub async fn strike_warning(
+    conn: &mut PgConnection,
+    seller_id: Uuid,
+    strikes: i64,
+) -> Result<(), OutboxError> {
+    let phone: String = sqlx::query_scalar("SELECT phone_e164 FROM users WHERE id = $1")
+        .bind(seller_id)
+        .fetch_one(&mut *conn)
+        .await?;
+    let params = json!({"jumlah_strike": strikes.to_string()});
+    let base = |channel, to_address: String| NewOutbox {
+        channel,
+        to_user_id: Some(seller_id),
+        to_address,
+        order_id: None,
+        template: "peringatan_strike_penjual".to_owned(),
+        params: params.clone(),
+    };
+    enqueue(conn, &base(Channel::Whatsapp, phone)).await?;
+    for token in device_tokens(conn, seller_id).await? {
+        enqueue(conn, &base(Channel::Fcm, token)).await?;
+    }
+    Ok(())
 }

@@ -74,7 +74,8 @@ pub async fn count_metrics(State(state): State<AppState>, req: Request, next: Ne
     res
 }
 
-/// IP klien: elemen pertama `X-Forwarded-For` bila `TRUST_PROXY`, selain itu alamat soket.
+/// IP klien: elemen TERAKHIR `X-Forwarded-For` bila `TRUST_PROXY` (proxy tepercaya menambahkan IP klien nyata
+/// di ujung; elemen sebelumnya dikirim klien dan bisa dipalsukan), selain itu alamat soket.
 pub fn client_ip(state: &AppState, req: &Request) -> String {
     ip_from(state, req.headers(), req.extensions())
 }
@@ -88,7 +89,7 @@ pub fn ip_from(
         if let Some(ip) = headers
             .get("x-forwarded-for")
             .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.split(',').next())
+            .and_then(|v| v.rsplit(',').next())
             .map(str::trim)
             .filter(|v| !v.is_empty())
         {

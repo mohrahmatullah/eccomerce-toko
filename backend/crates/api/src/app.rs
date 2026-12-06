@@ -86,6 +86,219 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/me/phone/otp", post(me::phone_otp))
         // grup terproteksi: extractor per role memeriksa kredensial lebih dulu (tidak ada data bocor)
+        .route(
+            "/buyer/discover/stores",
+            get(routes::buyer_discover::discover_stores),
+        )
+        .route(
+            "/buyer/discover/products",
+            get(routes::buyer_discover::discover_products),
+        )
+        .route(
+            "/buyer/stores/{id}",
+            get(routes::buyer_discover::store_detail),
+        )
+        .route(
+            "/buyer/stores/{id}/products",
+            get(routes::buyer_discover::store_products),
+        )
+        .route(
+            "/buyer/stores/{id}/reviews",
+            get(routes::buyer_discover::store_reviews),
+        )
+        .route(
+            "/buyer/products/{id}",
+            get(routes::buyer_discover::product_detail),
+        )
+        .route(
+            "/buyer/cart",
+            get(routes::buyer_cart::get_cart).delete(routes::buyer_cart::clear_cart),
+        )
+        .route(
+            "/buyer/cart/items/{product_id}",
+            put(routes::buyer_cart::put_item),
+        )
+        .route(
+            "/buyer/addresses",
+            get(routes::buyer_cart::list_addresses).post(routes::buyer_cart::create_address),
+        )
+        .route(
+            "/buyer/addresses/{id}",
+            put(routes::buyer_cart::update_address).delete(routes::buyer_cart::delete_address),
+        )
+        .route("/buyer/checkout/quote", post(routes::buyer_checkout::quote))
+        .route(
+            "/buyer/orders",
+            get(routes::buyer_orders::list).post(routes::buyer_checkout::create_order),
+        )
+        .route("/buyer/orders/{id}", get(routes::buyer_orders::detail))
+        .route(
+            "/buyer/orders/{id}/cancel",
+            post(routes::buyer_orders::cancel),
+        )
+        .route(
+            "/buyer/orders/{id}/handover",
+            get(routes::buyer_orders::handover),
+        )
+        .route(
+            "/buyer/orders/{id}/confirm-received",
+            post(routes::buyer_orders::confirm_received),
+        )
+        .route(
+            "/buyer/orders/{id}/messages",
+            get(routes::buyer_orders::messages).post(routes::buyer_orders::post_message),
+        )
+        .route("/seller/orders", get(routes::seller_orders::list))
+        .route(
+            "/seller/orders/summary",
+            get(routes::seller_orders::summary),
+        )
+        .route(
+            "/seller/orders/export.csv",
+            get(routes::seller_orders::export_csv),
+        )
+        .route("/seller/orders/stream", get(routes::seller_orders::stream))
+        .route("/seller/orders/{id}", get(routes::seller_orders::detail))
+        .route(
+            "/seller/orders/{id}/accept",
+            post(routes::seller_orders::accept),
+        )
+        .route(
+            "/seller/orders/{id}/reject",
+            post(routes::seller_orders::reject),
+        )
+        .route(
+            "/seller/orders/{id}/preparing",
+            post(routes::seller_orders::preparing),
+        )
+        .route(
+            "/seller/orders/{id}/dispatch",
+            post(routes::seller_orders::dispatch),
+        )
+        .route(
+            "/seller/orders/{id}/location",
+            post(routes::seller_orders::location),
+        )
+        .route(
+            "/seller/orders/{id}/deliver",
+            post(routes::seller_orders::deliver),
+        )
+        .route(
+            "/seller/orders/{id}/delivery-failed",
+            post(routes::seller_orders::delivery_failed),
+        )
+        .route(
+            "/seller/orders/{id}/cancel",
+            post(routes::seller_orders::cancel),
+        )
+        .route(
+            "/seller/orders/{id}/handover/reissue",
+            post(routes::seller_orders::reissue),
+        )
+        .route(
+            "/seller/orders/{id}/messages",
+            get(routes::seller_orders::messages).post(routes::seller_orders::post_message),
+        )
+        .route("/admin/orders", get(routes::admin_orders::list))
+        .route("/admin/orders/stream", get(routes::admin_orders::stream))
+        .route("/admin/orders/{id}", get(routes::admin_orders::detail))
+        .route(
+            "/admin/orders/{id}/force-cancel",
+            post(routes::admin_orders::force_cancel),
+        )
+        .route(
+            "/buyer/orders/{id}/disputes",
+            post(routes::buyer_disputes::open),
+        )
+        .route("/buyer/disputes", get(routes::buyer_disputes::list))
+        .route("/buyer/disputes/{id}", get(routes::buyer_disputes::get))
+        .route(
+            "/buyer/disputes/{id}/messages",
+            post(routes::buyer_disputes::post_message),
+        )
+        .route(
+            "/buyer/disputes/{id}/refund/confirm",
+            post(routes::buyer_disputes::confirm_refund),
+        )
+        .route(
+            "/buyer/disputes/{id}/return/confirm",
+            post(routes::buyer_disputes::confirm_return),
+        )
+        .route(
+            "/buyer/disputes/{id}/evidence/{media_id}/url",
+            get(routes::buyer_disputes::evidence_url),
+        )
+        .route("/seller/strikes", get(routes::fraud::seller_strikes))
+        .route(
+            "/seller/dashboard",
+            get(routes::seller_workspace::dashboard),
+        )
+        .route(
+            "/seller/notifications",
+            get(routes::seller_workspace::notifications),
+        )
+        .route(
+            "/seller/notifications/{id}/read",
+            post(routes::seller_workspace::mark_read),
+        )
+        .route(
+            "/admin/users/{id}/strikes/reset",
+            post(routes::fraud::reset_strikes),
+        )
+        .route(
+            "/admin/users/{id}/blacklist",
+            post(routes::fraud::blacklist_add),
+        )
+        .route(
+            "/admin/users/{id}/blacklist/revoke",
+            post(routes::fraud::blacklist_revoke),
+        )
+        .route("/me/appeals", post(routes::fraud::appeal))
+        .route("/admin/fraud-flags", get(routes::fraud::fraud_flags))
+        .route("/seller/disputes", get(routes::seller_disputes::list))
+        .route("/seller/disputes/{id}", get(routes::seller_disputes::get))
+        .route(
+            "/seller/disputes/{id}/respond",
+            post(routes::seller_disputes::respond),
+        )
+        .route(
+            "/seller/disputes/{id}/messages",
+            post(routes::seller_disputes::post_message),
+        )
+        .route(
+            "/seller/disputes/{id}/return-picked-up",
+            post(routes::seller_disputes::return_picked_up),
+        )
+        .route(
+            "/seller/disputes/{id}/evidence/{media_id}/url",
+            get(routes::seller_disputes::evidence_url),
+        )
+        .route(
+            "/seller/refunds/{id}/mark-paid",
+            post(routes::seller_disputes::mark_paid),
+        )
+        .route("/admin/disputes", get(routes::admin_disputes::list))
+        .route("/admin/disputes/{id}", get(routes::admin_disputes::get))
+        .route(
+            "/admin/disputes/{id}/decision",
+            post(routes::admin_disputes::decision),
+        )
+        .route(
+            "/admin/disputes/{id}/request-evidence",
+            post(routes::admin_disputes::request_evidence),
+        )
+        .route(
+            "/admin/disputes/{id}/evidence/{media_id}/url",
+            get(routes::admin_disputes::evidence_url),
+        )
+        .route(
+            "/admin/refunds/{id}/mark-defaulted",
+            post(routes::admin_disputes::mark_defaulted),
+        )
+        .route(
+            "/admin/refunds/{id}/force",
+            post(routes::admin_disputes::force),
+        )
         .route("/buyer/location/check", post(routes::location::check))
         .route("/buyer/devices/fcm", put(notifications::buyer_fcm))
         .route(
@@ -161,6 +374,36 @@ pub fn router(state: AppState) -> Router {
             axum::routing::delete(routes::seller_store::staff_delete),
         )
         .route("/seller/heartbeat", post(routes::seller_store::heartbeat))
+        .route(
+            "/seller/products",
+            get(routes::seller_products::list).post(routes::seller_products::create),
+        )
+        .route(
+            "/seller/products/status",
+            axum::routing::patch(routes::seller_products::patch_status_bulk),
+        )
+        .route(
+            "/seller/products/{id}",
+            get(routes::seller_products::detail)
+                .put(routes::seller_products::update)
+                .delete(routes::seller_products::remove),
+        )
+        .route(
+            "/seller/products/{id}/stock",
+            axum::routing::patch(routes::seller_products::patch_stock),
+        )
+        .route(
+            "/seller/products/{id}/status",
+            axum::routing::patch(routes::seller_products::patch_status),
+        )
+        .route(
+            "/admin/categories",
+            get(routes::admin_categories::list).post(routes::admin_categories::create),
+        )
+        .route(
+            "/admin/categories/{id}",
+            put(routes::admin_categories::update).delete(routes::admin_categories::remove),
+        )
         .route("/admin/stores", get(routes::admin_stores::list))
         .route("/admin/stores/{id}", get(routes::admin_stores::detail))
         .route(

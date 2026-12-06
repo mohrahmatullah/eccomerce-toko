@@ -3,6 +3,14 @@
 # appId di sini hanya memenuhi syarat format; yang dipakai adalah appId flow pemanggil.
 appId: com.daridanke.buyer
 ---
+# Aplikasi penjual tanpa sesi mendarat di layar sambutan: lanjut ke login.
+- runFlow:
+    when:
+      visible:
+        id: landing_cta_login
+    commands:
+      - tapOn:
+          id: landing_cta_login
 - tapOn:
     id: auth_phone_input
 - inputText: ${PHONE}

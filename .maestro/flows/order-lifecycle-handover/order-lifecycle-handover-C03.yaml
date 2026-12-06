@@ -1,0 +1,69 @@
+# order-lifecycle-handover-C03: penjual melihat Pesanan Baru dengan hitung mundur, terima, siapkan, Mulai antar ("PIN dikirim ke pembeli"),
+# membuka serah-terima (tombol pindai QR terlihat, tunai tampil) dan menyelesaikan dengan PIN. Pemindaian kamera nyata
+# tidak bisa dideterminasi di emulator (NEEDS-HUMAN, dod.md); jalur server QR sama dengan PIN dan diuji di Playwright.
+# Jalankan lewat scripts/e2e-orders.sh C03.
+appId: com.daridanke.seller
+tags:
+  - order-lifecycle-handover
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- runFlow:
+    file: ../../subflows/login-seller.yaml
+    env:
+      PHONE: ${SELLER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: seller_open_orders_button
+- extendedWaitUntil:
+    visible:
+      id: orders_new_header
+    timeout: 20000
+- tapOn:
+    id: order_card_${ORDER_CODE}
+- extendedWaitUntil:
+    visible:
+      id: new_order_countdown
+    timeout: 20000
+- tapOn:
+    id: new_order_accept_btn
+- extendedWaitUntil:
+    visible:
+      id: seller_preparing_btn
+    timeout: 20000
+- tapOn:
+    id: seller_preparing_btn
+- extendedWaitUntil:
+    visible:
+      id: seller_dispatch_btn
+    timeout: 20000
+- tapOn:
+    id: seller_dispatch_btn
+- extendedWaitUntil:
+    visible: "PIN dikirim ke pembeli"
+    timeout: 20000
+- tapOn:
+    id: seller_handover_btn
+- assertVisible:
+    id: deliver_scan_qr_btn
+- assertVisible: ".*Terima tunai Rp 30.000.*"
+- runFlow:
+    file: ../../subflows/seed-order.yaml
+    env:
+      ACTION: pin
+      ORDER_ID: ${ORDER_ID}
+      BUYER_TOKEN: ${BUYER_TOKEN}
+      SELLER_TOKEN: ${SELLER_TOKEN}
+- tapOn:
+    id: deliver_pin_input
+- inputText: ${output.pin}
+- hideKeyboard
+- tapOn:
+    id: deliver_submit_btn
+- extendedWaitUntil:
+    visible: "Terkirim"
+    timeout: 20000

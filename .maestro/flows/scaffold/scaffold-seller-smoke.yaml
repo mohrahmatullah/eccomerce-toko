@@ -1,10 +1,16 @@
-# Smoke: APK Penjual terpasang dan membuka seller_login; id Semantics pada kolom isian terbaca.
+# Smoke: APK Penjual terpasang dan membuka layar sambutan lalu seller_login; id Semantics pada kolom isian terbaca.
 appId: com.daridanke.seller
 tags:
   - scaffold
 ---
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible:
+      id: landing_cta_login
+    timeout: 20000
+- tapOn:
+    id: landing_cta_login
 - assertVisible:
     id: auth_submit_button
 - tapOn:

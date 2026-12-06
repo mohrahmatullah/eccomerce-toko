@@ -1,0 +1,32 @@
+# disputes-refunds-N06: deskripsi pendek menampilkan galat di kolom dan tidak ada request (daftar sengketa tetap kosong).
+# Jalankan lewat scripts/e2e-disputes.sh N06.
+appId: com.daridanke.buyer
+tags:
+  - disputes-refunds
+  - negative
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/seed-dispute.yaml
+- extendedWaitUntil:
+    visible:
+      id: order_dispute_btn
+    timeout: 20000
+- tapOn:
+    id: order_dispute_btn
+- tapOn:
+    id: dispute_reason_NOT_RECEIVED
+- tapOn:
+    id: dispute_description
+- inputText: "pendek"
+- hideKeyboard
+- tapOn:
+    id: dispute_submit_btn
+- assertVisible:
+    id: dispute_error_description
+- assertVisible: "Deskripsi minimal 10 karakter."
+- assertVisible:
+    id: dispute_submit_btn

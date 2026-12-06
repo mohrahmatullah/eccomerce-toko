@@ -230,7 +230,8 @@ class DioStoreApi implements StoreApi {
 }
 
 final storeApiProvider = Provider<StoreApi>(
-  (ref) => DioStoreApi(ref.watch(dioProvider), ref.watch(locationServiceProvider)),
+  (ref) =>
+      DioStoreApi(ref.watch(dioProvider), ref.watch(locationServiceProvider)),
 );
 
 /// Pemilih foto (kamera/galeri); diganti fake di tes.

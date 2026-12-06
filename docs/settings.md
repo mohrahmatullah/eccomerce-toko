@@ -19,6 +19,7 @@ Tanda **[DERIVED]**: angka/key tidak ada di FRD; ditambahkan saat Gate 0 dan per
 | `buyer_free_cancel_window_sec` | `300` | bilangan bulat 0–900 | Jendela batal gratis pembeli setelah ACCEPTED (detik) |
 | `complaint_window_hours` | `24` | bilangan bulat 6–72 | Jendela komplain setelah DELIVERED_PAID (jam) |
 | `dispute_seller_response_hours` | `24` | bilangan bulat 6–72 | Batas respons penjual pada sengketa (jam) |
+| `dispute_buyer_message_limit` | `10` | bilangan bulat 1–50 `[DERIVED]` | Batas pesan pembeli per sengketa (`422 DISPUTE_MESSAGE_LIMIT`) |
 | `dispute_admin_sla_hours` | `72` | bilangan bulat 24–168 | SLA admin memutus sengketa (jam) |
 | `refund_settlement_hours` | `48` | bilangan bulat 12–120 | Batas penyelesaian pengembalian tunai (jam) |
 | `handover_max_distance_m` | `150` | bilangan bulat 50–500 | Jarak maksimum penjual ke titik antar saat verifikasi PIN (m) |
@@ -44,6 +45,30 @@ Tanda **[DERIVED]**: angka/key tidak ada di FRD; ditambahkan saat Gate 0 dan per
 | `seller_offline_after_min` | `120` | bilangan bulat 30–1440 | [DERIVED] Penjual dianggap offline setelah tidak terlihat (menit) [VERIFY] |
 | `auto_close_after_missed_orders` | `2` | bilangan bulat 1–10 | [DERIVED] Toko ditutup otomatis setelah pesanan terlewat berturut-turut |
 | `delivery_failed_min_wait_min` | `15` | bilangan bulat 5–60 | [DERIVED] Waktu tunggu minimum sebelum menandai gagal antar (menit, T12) |
+| `prohibited_keywords` | `[]` | daftar teks | Kata terlarang pada nama/deskripsi produk (case-insensitive); produk cocok ditandai moderasi (catalog-products, frd-review A6) |
+| `allow_non_id` | `false` | boolean | Izinkan koordinat di luar bounding box Indonesia pada discovery (hanya uji/pengembangan, SYS-03) |
+| `cod_max_amount_regular` | `500000` | integer (Rp) | Batas COD tier REGULAR [DERIVED: FRD §4.0 hanya memuat NEW dan TRUSTED] |
+| `dispatch_radius_tolerance_m` | `100` | integer 0–1000 (m) | Toleransi GPS penjual di luar radius toko saat Mulai antar (T10) [DERIVED][VERIFY: ditetapkan 100 m] |
+| `require_handover_photo` | `false` | boolean | Foto bukti serah-terima wajib; selalu wajib bila memakai override jarak (T11) [DERIVED] |
+| `mask_phone` | `true` | boolean | Samarkan nomor pembeli sebelum ACCEPTED [DERIVED] |
+| `strike_expiry_days` | `90` | integer 1–365 (hari) | Masa berlaku strike yang diminta transisi order (`strike_decay` FRD §6.10) [DERIVED] |
+| `order_max_lines` | `30` | integer 1–100 | Maksimum jenis produk per pesanan [DERIVED] |
+| `strike_threshold_blacklist` | `7` | bilangan bulat ≥ 1 `[DERIVED]` | Strike aktif yang memblacklist pembeli (PHONE + DEVICE) |
+| `cod_ban_days` | `7` | bilangan bulat ≥ 1 `[DERIVED]` | Lama blokir COD (hari) |
+| `strike_window_days` | `30` | bilangan bulat ≥ 1 `[DERIVED]` | Jendela hitung ambang strike (hari) |
+| `buyer_suspend_days` | `14` | bilangan bulat ≥ 1 `[DERIVED]` | Lama suspend pembeli karena strike (hari) |
+| `seller_demote_ratio_pct` | `30` | bilangan bulat 1–100 `[DERIVED]` | Rasio auto-cancel+tolak (%) yang menurunkan peringkat toko (strictly greater) |
+| `seller_demote_min_orders` | `10` | bilangan bulat ≥ 1 `[DERIVED]` | Minimal pesanan dalam jendela demosi |
+| `seller_demote_window_days` | `14` | bilangan bulat ≥ 1 `[DERIVED]` | Jendela demosi (hari) |
+| `seller_strike_warn_threshold` | `3` | bilangan bulat ≥ 1 `[DERIVED]` | Strike penjual yang memicu peringatan (tepat sama) |
+| `seller_strike_suspend_threshold` | `5` | bilangan bulat ≥ 1 `[DERIVED]` | Strike penjual yang menangguhkan toko |
+| `regular_min_orders` | `5` | bilangan bulat ≥ 1 `[DERIVED]` | Pesanan selesai untuk tier REGULAR |
+| `trusted_min_orders` | `20` | bilangan bulat ≥ 1 `[DERIVED]` | Pesanan selesai untuk tier TRUSTED |
+| `trusted_min_avg_rating_x10` | `45` | bilangan bulat 10–50 `[VERIFY]` | Rating minimum TRUSTED (x10); rating kosong tidak menghalangi |
+| `pattern_cancel_per_device_24h` | `5` | bilangan bulat ≥ 1 `[VERIFY]` | Pembatalan per perangkat 24 jam yang membuat flag |
+| `pattern_accounts_per_device` | `3` | bilangan bulat ≥ 1 `[VERIFY]` | Akun pembeli per perangkat yang membuat flag |
+| `pattern_repeat_store_cancel` | `3` | bilangan bulat ≥ 1 `[VERIFY]` | Pembatalan ke toko sama (7 hari) yang membuat flag |
+| `mock_gps_strike_incidents` | `3` | bilangan bulat ≥ 1 `[DERIVED]` | Insiden MOCK_FLAG 24 jam yang membuat strike MOCK_GPS |
 
 ## Catatan
 

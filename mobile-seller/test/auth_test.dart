@@ -25,6 +25,11 @@ Future<void> pumpApp(WidgetTester tester, FakeAuthRepository repo) async {
     ),
   );
   await tester.pumpAndSettle();
+  // Tanpa sesi, penjual mendarat di layar sambutan; lanjut ke login.
+  if (byId('landing_hero').evaluate().isNotEmpty) {
+    await tester.tap(byId('landing_cta_login'));
+    await tester.pumpAndSettle();
+  }
 }
 
 Future<void> type(WidgetTester tester, String id, String text) async {
@@ -186,7 +191,7 @@ void main() {
       await tapId(tester, 'auth_logout_button');
       expect(repo.calls, ['logout']);
       expect(byId('seller_home'), findsNothing);
-      expect(byId('auth_submit_button'), findsOneWidget);
+      expect(byId('landing_hero'), findsOneWidget);
     });
   });
 

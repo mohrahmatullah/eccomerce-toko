@@ -1,0 +1,16 @@
+# Alert Prometheus (discovery-radius 8.3, FRD §1.5): hit-ratio cache kandidat `disc:*` di bawah 50%.
+# Metrik berasal dari `/metrics` API (`disc_cache_hit_total`, `disc_cache_miss_total`).
+groups:
+  - name: discovery
+    rules:
+      - alert: DiscoveryCacheHitRatioLow
+        expr: |
+          sum(rate(disc_cache_hit_total[10m]))
+            / clamp_min(sum(rate(disc_cache_hit_total[10m])) + sum(rate(disc_cache_miss_total[10m])), 1e-9) < 0.5
+          and (sum(rate(disc_cache_hit_total[10m])) + sum(rate(disc_cache_miss_total[10m]))) > 0.1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Hit-ratio cache discovery (disc:*) di bawah 50%"
+          description: "Cache hanya berisi ID kandidat; hasil selalu dihitung ulang dari DB. Periksa TTL, geohash, dan Redis."

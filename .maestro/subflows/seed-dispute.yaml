@@ -1,0 +1,14 @@
+# Subflow: pesanan terkirim/bersengketa disemai di luar flow oleh scripts/e2e-disputes.sh
+# (node e2e/support/seed-order.mjs delivered|disputed). Subflow ini hanya memasukkan pembeli ke daftar pesanan.
+# Env: BUYER_PHONE, PASSWORD, ORDER_CODE. Berkas `assets/evidence.jpg` disalin ke galeri emulator oleh skrip.
+appId: com.daridanke.buyer
+---
+- runFlow:
+    file: login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: home_orders_button
+- tapOn:
+    id: order_card_${ORDER_CODE}

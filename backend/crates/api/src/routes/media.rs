@@ -79,7 +79,7 @@ fn map(e: MediaError) -> AppError {
     }
 }
 
-fn svc(state: &AppState) -> Result<&services::media::MediaService, AppError> {
+pub(super) fn svc(state: &AppState) -> Result<&services::media::MediaService, AppError> {
     state
         .media
         .as_ref()

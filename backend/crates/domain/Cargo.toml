@@ -31,3 +31,14 @@ path = "../../tests/gps_validate.rs"
 [[test]]
 name = "gps_risk"
 path = "../../tests/gps_risk.rs"
+[[test]]
+name = "state_machine_props"
+path = "../../tests/state_machine_props.rs"
+
+[[test]]
+name = "dispute_rules"
+path = "../../tests/dispute_rules.rs"
+
+[[test]]
+name = "fraud_rules"
+path = "../../tests/fraud_rules.rs"

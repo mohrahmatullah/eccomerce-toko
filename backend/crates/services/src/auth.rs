@@ -364,6 +364,9 @@ impl AuthService {
         ctx: &ClientCtx,
     ) -> Result<LoginOutcome, AuthError> {
         let now = self.clock.now();
+        if self.origin_blocked(&ctx.device_id, &ctx.ip).await? {
+            return Err(AuthError::Blacklisted);
+        }
         let find = |r: Role| {
             sqlx::query_as::<_, LoginRow>(
                 "SELECT id, password_hash, full_name, status::text, status_reason, status_until, locked_until \
@@ -396,6 +399,9 @@ impl AuthService {
         if !self.verify_pw(hash, input.password).await? {
             self.record_failure(user_id, now).await?;
             return Err(AuthError::InvalidCredentials);
+        }
+        if self.phone_blacklisted(&input.phone).await? {
+            return Err(AuthError::Blacklisted);
         }
         match status.as_str() {
             "ACTIVE" => {}
@@ -795,6 +801,50 @@ impl AuthService {
         })
     }
 
+    /// Perangkat (cache `dev:blocked:{fp}` 5 menit, jatuh ke DB bila Redis mati) atau IP ada di blacklist.
+    pub async fn origin_blocked(&self, device_id: &str, ip: &str) -> Result<bool, AuthError> {
+        let now = self.clock.now();
+        let fp = hex(&Sha256::digest(device_id.as_bytes()));
+        let key = keys::device_blocked(&keys::Digest::of(&fp));
+        let cached = match &self.redis {
+            Some(r) => r.get(&key).await.ok().flatten(),
+            None => None,
+        };
+        let device = match cached.as_deref() {
+            Some("1") => true,
+            Some("0") => false,
+            _ => {
+                let h = blacklist_hash(&self.pepper, "DEVICE", &fp);
+                let mut conn = self.pool.acquire().await?;
+                let hit = db::fraud::is_blacklisted(&mut conn, "DEVICE", &h, now).await?;
+                if let Some(r) = &self.redis {
+                    let _ = r.set(&key, if hit { "1" } else { "0" }).await;
+                }
+                hit
+            }
+        };
+        if device {
+            return Ok(true);
+        }
+        let h = blacklist_hash(&self.pepper, "IP", ip);
+        let mut conn = self.pool.acquire().await?;
+        Ok(db::fraud::is_blacklisted(&mut conn, "IP", &h, now).await?)
+    }
+
+    /// Hapus cache blokir perangkat (admin menambah atau mencabut blacklist DEVICE).
+    pub async fn invalidate_device_cache(&self, fingerprint: &str) {
+        if let Some(r) = &self.redis {
+            let _ = r
+                .del(&keys::device_blocked(&keys::Digest::of(fingerprint)))
+                .await;
+        }
+    }
+
+    /// HMAC nilai blacklist dengan pepper layanan.
+    pub fn hash_blacklist(&self, kind: &str, value: &str) -> Vec<u8> {
+        blacklist_hash(&self.pepper, kind, value)
+    }
+
     async fn phone_blacklisted(&self, phone: &str) -> Result<bool, AuthError> {
         let hash = blacklist_hash(&self.pepper, "PHONE", phone);
         let hit: bool = sqlx::query_scalar(
@@ -1096,7 +1146,9 @@ impl AuthService {
         input: RegisterInput,
         ctx: &ClientCtx,
     ) -> Result<Session, AuthError> {
-        if self.phone_blacklisted(&input.phone).await? {
+        if self.phone_blacklisted(&input.phone).await?
+            || self.origin_blocked(&ctx.device_id, &ctx.ip).await?
+        {
             return Err(AuthError::Blacklisted);
         }
         if role == Role::Buyer {
@@ -1167,6 +1219,9 @@ impl AuthService {
         .bind(now)
         .execute(&mut *tx)
         .await?;
+        if role == Role::Buyer {
+            db::fraud::check_multi_account(&mut tx, &fingerprint).await?;
+        }
         let refresh_raw = Self::insert_refresh(&mut tx, user_id, device_id, aud, None, now).await?;
         tx.commit().await?;
 

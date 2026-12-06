@@ -79,7 +79,7 @@ async fn every_seeded_template_renders_with_its_own_examples(pool: PgPool) {
         .fetch_all(&mut *conn)
         .await
         .unwrap();
-    assert_eq!(names.len(), 9);
+    assert_eq!(names.len(), 10);
     for n in names {
         let text = order_notify::render_example(&mut conn, &n).await.unwrap();
         assert!(!text.contains("{{"), "{n}: {text}");

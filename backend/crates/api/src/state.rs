@@ -25,6 +25,8 @@ pub struct Inner {
     /// Dipakai juga oleh OTP bertujuan lain (mis. `ADD_STAFF_PHONE`).
     pub otp: Arc<OtpService>,
     pub gps: services::gps::GpsService,
+    /// Kunci enkripsi PIN serah-terima (AES-GCM, `order_handovers.pin_encrypted`).
+    pub keyring: Arc<Keyring>,
     pub metrics: Metrics,
     /// `None` bila S3 belum dikonfigurasi (endpoint media menjawab 503).
     pub media: Option<MediaService>,
@@ -40,6 +42,9 @@ pub struct Metrics {
     pub responses_5xx: AtomicU64,
     pub responses_4xx: AtomicU64,
     pub rate_limited: AtomicU64,
+    /// Cache kandidat discovery `disc:*`: hit dan miss (alert bila hit-ratio < 50%).
+    pub disc_cache_hit: AtomicU64,
+    pub disc_cache_miss: AtomicU64,
 }
 
 pub type AppState = Arc<Inner>;
@@ -119,7 +124,11 @@ impl Inner {
             ),
             Arc::new(SystemClock),
         );
+        let keyring = Arc::new(
+            Keyring::from_spec(&a.kek_keys, &a.kek_current).expect("KEK sudah divalidasi"),
+        );
         Arc::new(Self {
+            keyring,
             onboarding,
             otp,
             gps,

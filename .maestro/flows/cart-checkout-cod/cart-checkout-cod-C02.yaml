@@ -1,0 +1,82 @@
+# cart-checkout-cod-C02: checkout COD sampai layar status menunggu penjual dengan hitung mundur.
+# Dijalankan lewat scripts/e2e-checkout.sh (seed toko + lokasi emulator).
+appId: com.daridanke.buyer
+tags:
+  - cart-checkout-cod
+  - common
+env:
+  ROLE: buyer
+---
+- runScript: ../../scripts/seed-account.js
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- extendedWaitUntil:
+    visible:
+      id: disc_home
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*Tomat Beli.*"
+    timeout: 20000
+- tapOn: ".*Tomat Beli.*"
+- extendedWaitUntil:
+    visible:
+      id: product_detail
+    timeout: 20000
+- tapOn:
+    id: product_add_to_cart
+- extendedWaitUntil:
+    visible:
+      id: cart_screen
+    timeout: 20000
+- tapOn:
+    id: cart_qty_plus_00000000-0000-0000-7003-0000000000c1
+- extendedWaitUntil:
+    visible: ".*Rp 27.000.*"
+    timeout: 20000
+- tapOn:
+    id: cart_checkout
+- extendedWaitUntil:
+    visible:
+      id: chk_addr_name
+    timeout: 20000
+- tapOn:
+    id: chk_addr_name
+- inputText: Budi Uji
+- tapOn:
+    id: chk_addr_phone
+- inputText: "+628123456789"
+- tapOn:
+    id: chk_addr_text
+- inputText: Jl. Melati 12
+- hideKeyboard
+- tapOn:
+    id: chk_addr_save
+- extendedWaitUntil:
+    visible: ".*Siapkan uang pas Rp 30.000.*"
+    timeout: 30000
+- assertVisible: ".*PIN serah-terima.*"
+- scrollUntilVisible:
+    element:
+      id: chk_place_order
+- tapOn:
+    id: chk_place_order
+- extendedWaitUntil:
+    visible:
+      id: order_status_pending
+    timeout: 30000
+- assertVisible:
+    id: order_countdown
+- assertVisible: ".*DDK-.*"

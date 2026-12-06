@@ -1,0 +1,26 @@
+# fraud-reputation-C06 (kosong): penjual tanpa strike melihat "Belum ada strike".
+# Jalankan lewat scripts/e2e-fraud.sh C06E (seed-fraud.mjs strikes-empty).
+appId: com.daridanke.seller
+tags:
+  - fraud-reputation
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-seller.yaml
+    env:
+      PHONE: ${SELLER_PHONE}
+      PASSWORD: ${PASSWORD}
+- scrollUntilVisible:
+    element:
+      id: seller_open_strikes_button
+- tapOn:
+    id: seller_open_strikes_button
+- extendedWaitUntil:
+    visible:
+      id: strikes_empty_text
+    timeout: 20000
+- assertVisible: "Belum ada strike"

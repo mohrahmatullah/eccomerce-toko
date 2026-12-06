@@ -1,0 +1,47 @@
+# order-lifecycle-handover-N07: lima PIN salah mengunci input dan menampilkan teks kunci 30 menit.
+# Jalankan lewat scripts/e2e-orders.sh N07.
+appId: com.daridanke.seller
+tags:
+  - order-lifecycle-handover
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- runFlow:
+    file: ../../subflows/login-seller.yaml
+    env:
+      PHONE: ${SELLER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: seller_open_orders_button
+- tapOn:
+    id: order_card_${ORDER_CODE}
+- extendedWaitUntil:
+    visible:
+      id: seller_handover_btn
+    timeout: 20000
+- tapOn:
+    id: seller_handover_btn
+- repeat:
+    times: 5
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: deliver_pin_input
+            enabled: true
+          timeout: 20000
+      - tapOn:
+          id: deliver_pin_input
+      - eraseText: 6
+      - inputText: "000000"
+      - pressKey: Enter
+      - waitForAnimationToEnd:
+          timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: deliver_lockout_text
+    timeout: 20000
+- assertVisible: "Terlalu banyak percobaan. Coba lagi 30 menit."

@@ -45,10 +45,12 @@ pub enum Permission {
     ViewNotificationLog,
     /// Kirim ulang notifikasi `FAILED` (Ops dan Super).
     RetryNotification,
+    /// Reset strike pengguna (SUPER saja, fraud-reputation).
+    ResetStrikes,
 }
 
 impl Permission {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::ViewOrders,
         Self::ForceCancelOrder,
         Self::DecideDispute,
@@ -60,6 +62,7 @@ impl Permission {
         Self::ViewAuditLog,
         Self::ViewNotificationLog,
         Self::RetryNotification,
+        Self::ResetStrikes,
     ];
 }
 
@@ -73,7 +76,7 @@ pub fn can(role: AdminRole, perm: Permission) -> bool {
         DecideDispute => matches!(role, DisputeMediator | SuperAdmin),
         ManageStores => matches!(role, OpsAdmin | SuperAdmin),
         ManageUsers => matches!(role, OpsAdmin | DisputeMediator | SuperAdmin),
-        SettingsWrite | ManageAdmins | ViewAuditLog => matches!(role, SuperAdmin),
+        SettingsWrite | ManageAdmins | ViewAuditLog | ResetStrikes => matches!(role, SuperAdmin),
         ManageCatalogMeta | RetryNotification => matches!(role, OpsAdmin | SuperAdmin),
     }
 }
@@ -86,7 +89,7 @@ mod tests {
     #[test]
     fn matrix_matches_frd_2_2_for_every_pair() {
         use Permission::*;
-        let expect: [(Permission, [bool; 4]); 11] = [
+        let expect: [(Permission, [bool; 4]); 12] = [
             (ViewOrders, [true, true, true, true]),
             (ForceCancelOrder, [true, true, true, false]),
             (DecideDispute, [true, false, true, false]),
@@ -98,6 +101,7 @@ mod tests {
             (ViewAuditLog, [true, false, false, false]),
             (ViewNotificationLog, [true, true, true, true]),
             (RetryNotification, [true, true, false, false]),
+            (ResetStrikes, [true, false, false, false]),
         ];
         assert_eq!(
             expect.len(),

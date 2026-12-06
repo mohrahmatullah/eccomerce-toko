@@ -1,0 +1,29 @@
+# fraud-reputation-C06: penjual membuka layar Strike dan melihat dua strike aktif dengan tanggal kedaluwarsa.
+# Jalankan lewat scripts/e2e-fraud.sh C06 (seed-fraud.mjs strikes).
+appId: com.daridanke.seller
+tags:
+  - fraud-reputation
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-seller.yaml
+    env:
+      PHONE: ${SELLER_PHONE}
+      PASSWORD: ${PASSWORD}
+- scrollUntilVisible:
+    element:
+      id: seller_open_strikes_button
+- tapOn:
+    id: seller_open_strikes_button
+- extendedWaitUntil:
+    visible:
+      id: strikes_list
+    timeout: 20000
+- assertVisible: ".*Tidak merespons pesanan.*"
+- assertVisible: ".*Kedaluwarsa.*"
+- assertNotVisible:
+    id: strikes_warning_banner

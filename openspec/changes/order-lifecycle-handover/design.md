@@ -144,3 +144,15 @@ Tiap skenario membuat baris bernama unik; stok produk dibuat per skenario agar p
 
 ### Open questions
 None.
+
+## Keputusan saat apply (2026-12-06, ditetapkan agen; konsisten dengan FRD)
+- `dispatch_radius_tolerance_m` = 100 m `[DERIVED]` (menutup `[VERIFY]` Gate 0); `require_handover_photo` = false, `mask_phone` = true, `strike_expiry_days` = 90 `[DERIVED]` — semua di `system_settings` (migrasi `0026_order_lifecycle.sql`, `docs/settings.md`).
+- Migrasi bernomor `0026` (nomor bebas berikutnya), bukan `00xx`.
+- `seller_arrived_at` diisi lewat endpoint turunan `POST /seller/orders/{id}/location` `[DERIVED]`; menjadi dasar T12 (waktu tunggu) dan T13 (jarak penjual). Posisi penjual belum diketahui saat T13 = pembatalan diizinkan.
+- Pesanan dari pembeli `buyer_integrity_ok=false` tidak tampil ke penjual. Admin force-cancel hanya dari `ACCEPTED`/`PREPARING` (audit `ORDER_FORCE_CANCEL`, `cancelled_by=ADMIN`, tanpa strike).
+- Endpoint turunan lain `[DERIVED]`: `/seller/orders/summary`, `/seller/orders/export.csv` (anti-injeksi rumus), `/seller/orders/stream` dan `/admin/orders/stream` (SSE; 503 bila Redis mati, klien jatuh ke polling `updated_since`).
+- Chat order hanya pada status `ACCEPTED`..`DELIVERED_PAID`. `OUT_FOR_DELIVERY_OVERDUE` hanya dicatat (tidak ada transisi otomatis). Nomor penjual dibuka ke pembeli setelah `ACCEPTED` (`seller_phone`).
+- Urutan `deliver`: format PIN → jarak (`OUT_OF_RANGE` sebelum PIN dinilai) → kunci → kedaluwarsa → PIN. Lima PIN salah = `423 PIN_LOCKED` 30 menit; sisa percobaan di `error.details[0].issue`.
+- Salah audience di rute `/seller/*` dan `/buyer/*` = `403 FORBIDDEN_ROLE` (konvensi change sebelumnya); tes lama `auth-rbac-isolation` N08/M08 diperbarui karena `/seller/orders` kini rute nyata.
+- Web penjual memakai polling 15 detik (EventSource tidak bisa mengirim header `Authorization`); aplikasi penjual memakai polling 10 detik + alarm bunyi sistem berulang selama ada pesanan `PENDING_SELLER`. Pemindai QR memakai `mobile_scanner`; pemindaian kamera nyata tidak otomatis di emulator.
+- Tes E2E memundurkan timestamp di DB (bukan memajukan jam global) dan memicu job lewat `jobs.run_at`, sehingga spec berjalan paralel di project `api`.

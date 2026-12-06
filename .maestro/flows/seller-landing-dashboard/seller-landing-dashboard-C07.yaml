@@ -1,0 +1,30 @@
+# seller-landing-dashboard-C07: dasbor menampilkan metrik hari ini (1 selesai Rp 30.000, 2 pesanan lain).
+# Jalankan lewat scripts/e2e-workspace.sh C07.
+appId: com.daridanke.seller
+tags:
+  - seller-landing-dashboard
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-seller.yaml
+    env:
+      PHONE: ${SELLER_PHONE}
+      PASSWORD: ${PASSWORD}
+- scrollUntilVisible:
+    element:
+      id: seller_open_dashboard_button
+- tapOn:
+    id: seller_open_dashboard_button
+- extendedWaitUntil:
+    visible:
+      id: dashboard_cash_today
+    timeout: 20000
+- assertVisible: ".*Rp 30.000.*"
+- assertVisible:
+    id: dashboard_orders_today
+- assertVisible:
+    id: dashboard_strikes

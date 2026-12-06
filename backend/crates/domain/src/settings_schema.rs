@@ -15,6 +15,8 @@ pub enum Rule {
     SemVer,
     /// Daftar tidak kosong berisi bilangan bulat >= 1.
     IntList,
+    /// Daftar string (boleh kosong), maks 500 item, tiap item 1-50 karakter.
+    StrList,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -38,7 +40,7 @@ const fn at_least(min: i64) -> Rule {
 }
 
 /// Semua key yang disemai `9000_seed.sql` (34 + 4 login [DERIVED]) beserta aturannya.
-const RULES: [(&str, Rule); 50] = [
+const RULES: [(&str, Rule); 75] = [
     ("radius_global_min_m", int(200, 2000)),
     ("radius_global_max_m", int(2000, 25000)),
     ("buyer_radius_options_m", Rule::IntList),
@@ -73,6 +75,24 @@ const RULES: [(&str, Rule); 50] = [
     ("platform_fee_percent", int(0, 30)),
     ("integrity_mode", Rule::Enum(&["STUB", "REAL"])),
     ("delivery_failed_contest_hours", int(1, 72)),
+    // disputes-refunds [DERIVED]
+    ("dispute_buyer_message_limit", int(1, 50)),
+    ("strike_threshold_blacklist", int(2, 50)),
+    ("cod_ban_days", int(1, 90)),
+    ("strike_window_days", int(7, 365)),
+    ("buyer_suspend_days", int(1, 365)),
+    ("seller_demote_ratio_pct", int(1, 100)),
+    ("seller_demote_min_orders", int(1, 1000)),
+    ("seller_demote_window_days", int(1, 90)),
+    ("seller_strike_warn_threshold", int(1, 50)),
+    ("seller_strike_suspend_threshold", int(2, 50)),
+    ("regular_min_orders", int(1, 1000)),
+    ("trusted_min_orders", int(1, 10000)),
+    ("trusted_min_avg_rating_x10", int(10, 50)),
+    ("pattern_cancel_per_device_24h", int(2, 1000)),
+    ("pattern_accounts_per_device", int(2, 100)),
+    ("pattern_repeat_store_cancel", int(2, 100)),
+    ("mock_gps_strike_incidents", int(2, 100)),
     (
         "cancel_during_delivery_min_seller_distance_m",
         int(100, 1000),
@@ -99,13 +119,24 @@ const RULES: [(&str, Rule); 50] = [
     // media-upload-pipeline 0017 [DERIVED]
     ("media_presign_ttl_sec", int(60, 3_600)),
     ("media_signed_url_ttl_sec", int(1, 60)),
+    // catalog-products 0023 [VERIFY isi]
+    ("prohibited_keywords", Rule::StrList),
+    ("allow_non_id", Rule::Bool),
+    // cart-checkout-cod 0025 [DERIVED]
+    ("cod_max_amount_regular", at_least(0)),
+    ("order_max_lines", int(1, 100)),
+    // order-lifecycle-handover 0026 [DERIVED]
+    ("dispatch_radius_tolerance_m", int(0, 1000)),
+    ("require_handover_photo", Rule::Bool),
+    ("mask_phone", Rule::Bool),
+    ("strike_expiry_days", int(1, 365)),
 ];
 
 /// Daftar key (untuk tes kesesuaian dengan seed).
-pub const KEYS: [&str; 50] = {
-    let mut out = [""; 50];
+pub const KEYS: [&str; RULES.len()] = {
+    let mut out = [""; RULES.len()];
     let mut i = 0;
-    while i < 50 {
+    while i < RULES.len() {
         out[i] = RULES[i].0;
         i += 1;
     }
@@ -155,6 +186,23 @@ pub fn validate(key: &str, value: &Value) -> Result<(), SettingError> {
             }
             for item in items {
                 if item.as_i64().ok_or(SettingError::WrongType)? < 1 {
+                    return Err(SettingError::OutOfRange);
+                }
+            }
+        }
+        Rule::StrList => {
+            let items = value.as_array().ok_or(SettingError::WrongType)?;
+            if items.len() > 500 {
+                return Err(SettingError::OutOfRange);
+            }
+            for item in items {
+                let n = item
+                    .as_str()
+                    .ok_or(SettingError::WrongType)?
+                    .trim()
+                    .chars()
+                    .count();
+                if !(1..=50).contains(&n) {
                     return Err(SettingError::OutOfRange);
                 }
             }

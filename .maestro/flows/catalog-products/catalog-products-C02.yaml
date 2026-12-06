@@ -1,0 +1,59 @@
+# catalog-products-C02: penjual membuka "Produk saya", melihat daftar kosong, membuka form tambah produk,
+# validasi inline muncul, lalu isian valid menghapus galat nama/harga. Pemilihan foto (galeri sistem) tidak
+# diotomasi di Maestro (sama seperti store-onboarding-kyc-C02); alur kirim penuh diuji di widget test dan Playwright API.
+# Butuh backend E2E (`bash e2e/support/start-api.sh &`) dan APK dengan API_BASE_URL=http://10.0.2.2:8080/api/v1.
+appId: com.daridanke.seller
+tags:
+  - catalog-products
+  - common
+env:
+  ROLE: seller
+---
+- runScript: ../../scripts/seed-account.js
+- launchApp:
+    clearState: true
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- assertVisible:
+    id: seller_home
+- tapOn:
+    id: seller_open_products_button
+- assertVisible:
+    id: prd_empty
+- tapOn:
+    id: prd_add_button
+- scrollUntilVisible:
+    element:
+      id: prd_save_button
+- tapOn:
+    id: prd_save_button
+- assertVisible: "Nama produk harus 3 sampai 100 karakter."
+- assertVisible: "Minimal 1 foto produk."
+- scrollUntilVisible:
+    element:
+      id: prd_name_input
+    direction: UP
+- tapOn:
+    id: prd_name_input
+- inputText: "Tomat Segar"
+- hideKeyboard
+- tapOn:
+    id: prd_price_input
+- inputText: "12000"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: prd_save_button
+- tapOn:
+    id: prd_save_button
+- assertNotVisible: "Nama produk harus 3 sampai 100 karakter."
+- assertVisible: "Minimal 1 foto produk."

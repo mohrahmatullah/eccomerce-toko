@@ -44,6 +44,7 @@ async fn setup(pool: &PgPool, orders_n: u32) -> Runner {
             pool: pool.clone(),
             clock,
             app_url: APP.into(),
+            redis: None,
         }),
     );
     runner

@@ -64,3 +64,26 @@ Other `[DERIVED]` settings/codes/tables are listed per change in `frd-traceabili
 | A41 | BUY-AUTH-03 | PII snapshot di `orders` setelah hapus akun | Tidak diubah (data transaksi tetap); keputusan retensi PII order milik change `orders` | OPEN [VERIFY] |
 | A42 | §6.7 | Rute admin pertama `PUT /admin/settings/{key}` dibuat di sini agar M05 teruji | `admin-console` memperluas dan memakai `AuthAdmin` | A |
 | A43 | SEC-12/15 | Web penjual (`SellerWeb`) tidak bisa menghasilkan token Play Integrity, tetapi `GpsGuard` menerapkan cek integritas pada audience itu | Klien web mengirim fix tanpa sinyal mock; kebijakan cek integritas untuk web (lewati atau tolak) milik change `gps-integrity` | RESOLVED 2026-12-06: pengguna mengizinkan audience web (`SellerWeb`/`AdminWeb`) melewati cek Play Integrity di `GpsService::check`; mock dan loncat kecepatan tetap berlaku, level integritas dicatat `WEB` |
+
+## Added during `disputes-refunds` apply (2026-12-06)
+| # | FRD | Gap | Keputusan | Status |
+|---|---|---|---|---|
+| A44 | §3.4 T21 | Sanggahan pembeli atas DELIVERY_FAILED hanya punya satu keputusan mediator (`DELIVERY_FAILED_UPHELD`); tidak ada jalur "sanggahan diterima" | Sanggahan diterima belum dimodelkan; penjual hanya bisa CONTEST. Perlu keputusan owner (mis. refund otomatis atau pembatalan strike) | OPEN [VERIFY] |
+| A45 | SEC-03 | Keputusan mediator butuh re-auth | `require_reauth` hanya pada `/disputes/{id}/decision` | A |
+| A46 | §3.4 | Satu sanggahan T21 per pesanan | Sanggahan kedua = `422 COMPLAINT_WINDOW_CLOSED` | A |
+| A47 | §3.6 | `mark-defaulted` | Syarat: laporan pembeli `received=false` dan `now >= due_at`; blacklist progresif milik `fraud-reputation` | A |
+| A48 | §3.4 | Endpoint turunan | `/seller/disputes/{id}/return-picked-up`, `/buyer/disputes/{id}/return/confirm`, `/seller/disputes/{id}/messages`, URL bukti 3 peran, `dispute_buyer_message_limit` | A [DERIVED] |
+
+## Added during `fraud-reputation` apply (2026-12-06)
+| # | FRD | Gap | Keputusan | Status |
+|---|---|---|---|---|
+| A56 | SEC-24 | Pola "jarak pesanan mencurigakan" tanpa ambang di FRD | Belum diimplementasi; butuh ambang owner (`pattern_distance_suspicious_m`) | OPEN [VERIFY] |
+| A57 | SEC-22 | Banding akun `SUSPENDED`/`BLACKLISTED` tidak bisa lewat app (sesi mati) | `/me/appeals` untuk akun bersesi; banding akun suspend lewat dukungan/kanal luar app | OPEN [VERIFY] |
+| A58 | SEC-24 | Ambang pola (5 batal/perangkat/24 jam, 3 akun/perangkat, 3 batal ke toko sama) | `system_settings` [VERIFY] default di migrasi 0028 | OPEN [VERIFY] |
+| A59 | SEC-27 | Teks keselamatan fisik | "Bertemu penjual di tempat ramai bila memungkinkan" [VERIFY] | OPEN [VERIFY] |
+| A60 | SYS-04 | Rating TRUSTED belum ada sumbernya | Rating kosong tidak menghalangi; < 4,5 menahan di REGULAR | A [ASSUMPTION] |
+| A61 | SEC-22 | IP tepercaya | Elemen terakhir `X-Forwarded-For` saat `TRUST_PROXY` | A |
+| A62 | SEL-LAND-01 | CTA "Daftar" landing: belum ada pendaftaran akun penjual di web maupun app (hanya login) | Mengarah ke login/wizard toko; pendaftaran akun menunggu keputusan pemilik | OPEN [VERIFY] |
+| A63 | SEL-LAND-02 | PWA butuh ikon PNG 192/512 untuk instalabilitas penuh | Sementara hanya SVG di `web/static/icons/` | OPEN [VERIFY] |
+| A64 | SEL-NOTIF-01 | Nada notifikasi Flutter: pilihan tersimpan lokal, belum memilih kanal/nada FCM nyata | Pilihan UI + persistensi saja | OPEN [VERIFY] |
+| A65 | SEL-LAND-03 | URL Play Store penjual (`PLAY_STORE_SELLER_URL`) belum ada | Fallback `#unduh-apk` | OPEN [VERIFY] |

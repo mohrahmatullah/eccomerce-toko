@@ -1,0 +1,51 @@
+# seller-landing-dashboard-C08: notifikasi ditandai dibaca; pilihan nada bertahan setelah aplikasi dimulai ulang.
+# Jalankan lewat scripts/e2e-workspace.sh C08.
+appId: com.daridanke.seller
+tags:
+  - seller-landing-dashboard
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-seller.yaml
+    env:
+      PHONE: ${SELLER_PHONE}
+      PASSWORD: ${PASSWORD}
+- scrollUntilVisible:
+    element:
+      id: seller_open_notifications_button
+- tapOn:
+    id: seller_open_notifications_button
+- extendedWaitUntil:
+    visible:
+      id: notif_list
+    timeout: 20000
+- tapOn:
+    id: notif_mark_0
+- extendedWaitUntil:
+    visible:
+      id: notif_read_0
+    timeout: 10000
+- tapOn:
+    id: notif_sound_bell
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: seller_home
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: seller_open_notifications_button
+- tapOn:
+    id: seller_open_notifications_button
+- extendedWaitUntil:
+    visible:
+      id: notif_list
+    timeout: 20000
+- assertVisible:
+    id: notif_read_0
+- assertVisible: "Nada aktif: Lonceng"

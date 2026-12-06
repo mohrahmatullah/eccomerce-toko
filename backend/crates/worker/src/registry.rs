@@ -48,19 +48,7 @@ pub fn is_known(job_type: &str) -> bool {
 
 /// Tipe yang logikanya dimiliki change lain (lihat proposal Non-goals). Dipanggil sebelum handler
 /// nyata didaftarkan, sehingga pemilik cukup memanggil `register` untuk tipenya.
-const OWNED_ELSEWHERE: [&str; 11] = [
-    job_type::AUTO_CANCEL_NOT_DISPATCHED,
-    job_type::OUT_FOR_DELIVERY_OVERDUE,
-    job_type::COMPLETE_ORDER,
-    job_type::DISPUTE_SELLER_DEADLINE,
-    job_type::DISPUTE_ADMIN_SLA_ALERT,
-    job_type::REFUND_SETTLEMENT_CHECK,
-    job_type::PURGE_EXPIRED_OTP,
-    job_type::PURGE_EXPIRED_TOKENS,
-    job_type::RELEASE_COD_BAN,
-    job_type::STRIKE_DECAY,
-    job_type::FINALIZE_DELIVERY_FAILED,
-];
+const OWNED_ELSEWHERE: [&str; 2] = [job_type::PURGE_EXPIRED_OTP, job_type::PURGE_EXPIRED_TOKENS];
 
 pub fn register_owner_placeholders(runner: &mut Runner) {
     for t in OWNED_ELSEWHERE {

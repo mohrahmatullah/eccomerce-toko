@@ -173,7 +173,7 @@ export async function sha256Hex(file: Blob): Promise<string> {
 /** Unggah berkas KYC: presign, POST multipart ke storage, lalu complete. Mengembalikan `media_id` terverifikasi. */
 export async function uploadMedia(
 	file: File,
-	purpose: 'KTP' | 'SELFIE' | 'STORE'
+	purpose: 'KTP' | 'SELFIE' | 'STORE' | 'PRODUCT' | 'DELIVERY_FAIL' | 'HANDOVER' | 'DISPUTE_PHOTO'
 ): Promise<string> {
 	const presign = await authed<{
 		media_id: string;
@@ -202,3 +202,310 @@ export async function uploadMedia(
 		);
 	return presign.media_id;
 }
+
+// ---- Produk (catalog-products) ----
+export type Unit =
+	'pcs' | 'kg' | 'gram' | 'ikat' | 'porsi' | 'bungkus' | 'liter' | 'pack' | 'lusin';
+export const UNITS: Unit[] = [
+	'pcs',
+	'kg',
+	'gram',
+	'ikat',
+	'porsi',
+	'bungkus',
+	'liter',
+	'pack',
+	'lusin'
+];
+
+export interface Product {
+	id: string;
+	name: string;
+	description: string | null;
+	category_id: string;
+	/** Rupiah bulat. */
+	price: number;
+	unit: Unit;
+	qty_step: number;
+	min_qty: number;
+	max_qty_per_order: number | null;
+	track_stock: boolean;
+	stock: number;
+	/** Turunan: stok dilacak dan habis. */
+	sold_out: boolean;
+	status: 'ACTIVE' | 'INACTIVE';
+	moderation_flag: boolean;
+	images: Array<{ media_id: string; sort_order: number }>;
+}
+
+export interface ProductInput {
+	name: string;
+	description?: string;
+	category_id: string;
+	price: number;
+	unit: Unit;
+	qty_step: number;
+	min_qty: number;
+	track_stock: boolean;
+	stock: number;
+	status: 'ACTIVE' | 'INACTIVE';
+	media_ids: string[];
+}
+
+export interface CategoryNode {
+	id: string;
+	name: string;
+	children?: CategoryNode[];
+}
+
+export async function listProducts(
+	f: { q?: string; status?: string; cursor?: string } = {}
+): Promise<{ rows: Product[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
+	const t = readTokens();
+	if (!t) throw new ApiError(401, 'UNAUTHENTICATED', 'Autentikasi diperlukan.');
+	const r = await request<Product[]>(`/seller/products${q.size ? `?${q}` : ''}`, {
+		app,
+		token: t.access_token
+	});
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+export const getProduct = (id: string) =>
+	authed<Product>(`/seller/products/${encodeURIComponent(id)}`);
+export const createProduct = (b: ProductInput) =>
+	authed<{ product: Product; message?: string }>('/seller/products', 'POST', b);
+export const updateProduct = (id: string, b: ProductInput) =>
+	authed<{ product: Product; message?: string }>(
+		`/seller/products/${encodeURIComponent(id)}`,
+		'PUT',
+		b
+	);
+export const deleteProduct = (id: string) =>
+	authed<unknown>(`/seller/products/${encodeURIComponent(id)}`, 'DELETE');
+export const setStock = (id: string, stock: number) =>
+	authed<{ id: string; stock: number }>(
+		`/seller/products/${encodeURIComponent(id)}/stock`,
+		'PATCH',
+		{ stock }
+	);
+export const setProductsStatus = (ids: string[], status: 'ACTIVE' | 'INACTIVE') =>
+	authed<{ updated: number }>('/seller/products/status', 'PATCH', { ids, status });
+export const publicCategories = async (): Promise<CategoryNode[]> =>
+	(await request<CategoryNode[]>('/public/categories', { app })).data;
+
+// ---- Pesanan (order-lifecycle-handover) ----
+export interface OrderRow {
+	id: string;
+	order_code: string;
+	short_code: string;
+	status: string;
+	version: number;
+	total_amount: number;
+	items_count: number;
+	distance_m: number;
+	expires_at: string | null;
+	created_at: string;
+	is_final: boolean;
+}
+export interface OrderItem {
+	product_name: string;
+	unit: string;
+	qty: number;
+	unit_price: number;
+	line_total: number;
+	note: string | null;
+}
+export interface TimelineEntry {
+	from: string | null;
+	to: string;
+	actor: string;
+	reason: string | null;
+	at: string;
+}
+export interface SellerOrder extends OrderRow {
+	recipient_name?: string;
+	recipient_phone?: string;
+	recipient_phone_masked?: string;
+	address_text?: string;
+	address_hidden?: boolean;
+	address_summary?: string;
+	buyer_note: string | null;
+	seller_distance_m: number | null;
+	waited_minutes: number | null;
+	delivery_failed_min_wait_min: number;
+	handover_max_distance_m: number;
+	handover: {
+		expires_at: string;
+		attempts_left: number;
+		locked_until: string | null;
+		verified_at: string | null;
+		reissue_count: number;
+	} | null;
+	items: OrderItem[];
+	timeline: TimelineEntry[];
+}
+export interface ChatMessage {
+	id: number;
+	mine: boolean;
+	body: string;
+	at: string;
+}
+
+export async function listOrders(
+	f: { status?: string; from?: string; to?: string; cursor?: string } = {}
+): Promise<{ rows: OrderRow[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
+	const t = readTokens();
+	if (!t) throw new ApiError(401, 'UNAUTHENTICATED', 'Autentikasi diperlukan.');
+	const r = await request<OrderRow[]>(`/seller/orders${q.size ? `?${q}` : ''}`, {
+		app,
+		token: t.access_token
+	});
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+const oid = (id: string) => encodeURIComponent(id);
+export const getOrder = (id: string) => authed<SellerOrder>(`/seller/orders/${oid(id)}`);
+export const acceptOrder = (id: string, version: number) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/accept`, 'POST', { version });
+export const rejectOrder = (id: string, reason_code: string, reason_text?: string) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/reject`, 'POST', { reason_code, reason_text });
+export const cancelOrder = (id: string, reason_code: string, reason_text?: string) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/cancel`, 'POST', { reason_code, reason_text });
+export const markPreparing = (id: string) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/preparing`, 'POST', {});
+export const dispatchOrder = (id: string, lat: number, lng: number) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/dispatch`, 'POST', { gps: gpsFix(lat, lng) });
+export const reportLocation = (id: string, lat: number, lng: number) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/location`, 'POST', { gps: gpsFix(lat, lng) });
+export const deliverOrder = (
+	id: string,
+	b: { pin: string; lat: number; lng: number; override_reason?: string }
+) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/deliver`, 'POST', {
+		pin: b.pin,
+		gps: gpsFix(b.lat, b.lng),
+		...(b.override_reason ? { override_reason: b.override_reason } : {})
+	});
+export const reissuePin = (id: string) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/handover/reissue`, 'POST', {});
+export const deliveryFailed = (
+	id: string,
+	b: { lat: number; lng: number; note: string; photo_media_id: string; contact_attempts: number }
+) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/delivery-failed`, 'POST', {
+		gps: gpsFix(b.lat, b.lng),
+		note: b.note,
+		photo_media_id: b.photo_media_id,
+		contact_attempts: b.contact_attempts
+	});
+export const orderMessages = (id: string) =>
+	authed<ChatMessage[]>(`/seller/orders/${oid(id)}/messages`);
+export const postOrderMessage = (id: string, body: string) =>
+	authed<unknown>(`/seller/orders/${oid(id)}/messages`, 'POST', { body });
+
+/** Unduh CSV (token di header, jadi lewat fetch lalu Blob). */
+export async function exportOrdersCsv(): Promise<Blob> {
+	const t = readTokens();
+	if (!t) throw new ApiError(401, 'UNAUTHENTICATED', 'Autentikasi diperlukan.');
+	const res = await fetch('/api/v1/seller/orders/export.csv', {
+		headers: { Authorization: `Bearer ${t.access_token}`, 'X-App-Id': 'web-seller' }
+	});
+	if (!res.ok) throw new ApiError(res.status, 'EXPORT_FAILED', 'Ekspor gagal. Coba lagi.');
+	return res.blob();
+}
+
+// ---- Sengketa dan refund (disputes-refunds) ----
+import type { DisputeDetail, DisputeRow } from './disputes';
+export type { DisputeDetail, DisputeRow } from './disputes';
+
+export async function listDisputes(
+	f: { status?: string; cursor?: string } = {}
+): Promise<{ rows: DisputeRow[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
+	const t = readTokens();
+	if (!t) throw new ApiError(401, 'UNAUTHENTICATED', 'Autentikasi diperlukan.');
+	const r = await request<DisputeRow[]>(`/seller/disputes${q.size ? `?${q}` : ''}`, {
+		app,
+		token: t.access_token
+	});
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+export const getDispute = (id: string) =>
+	authed<DisputeDetail>(`/seller/disputes/${encodeURIComponent(id)}`);
+export const respondDispute = (
+	id: string,
+	b: { action: 'ACCEPT' | 'CONTEST'; message?: string; media_ids?: string[] }
+) => authed<{ status: string }>(`/seller/disputes/${encodeURIComponent(id)}/respond`, 'POST', b);
+export const markRefundPaid = (refundId: string, b: { note: string; proof_media_id?: string }) =>
+	authed<{ status: string }>(
+		`/seller/refunds/${encodeURIComponent(refundId)}/mark-paid`,
+		'POST',
+		b
+	);
+export const returnPickedUp = (id: string) =>
+	authed<unknown>(`/seller/disputes/${encodeURIComponent(id)}/return-picked-up`, 'POST', {});
+export const sellerEvidenceUrl = async (id: string, mediaId: string): Promise<string> =>
+	(
+		await authed<{ url: string }>(
+			`/seller/disputes/${encodeURIComponent(id)}/evidence/${encodeURIComponent(mediaId)}/url`
+		)
+	).url;
+
+// ---- Strike dan reputasi (fraud-reputation) ----
+export type StrikeRow = {
+	id: string;
+	code: string;
+	reason: string | null;
+	points: number;
+	order_id: string | null;
+	created_at: string;
+	expires_at: string;
+	active: boolean;
+};
+export type StrikeSummary = {
+	items: StrikeRow[];
+	active_in_window: number;
+	warn_threshold: number;
+	suspend_threshold: number;
+	warning: boolean;
+};
+export const getStrikes = () => authed<StrikeSummary>('/seller/strikes');
+export const submitAppeal = (reason: string) =>
+	authed<{ id: string; status: string }>('/me/appeals', 'POST', { reason });
+
+// ---- Dasbor dan notifikasi (seller-landing-dashboard) ----
+export type DashboardPeriod = 'today' | '7d' | '30d';
+export type Dashboard = {
+	store_status: 'NONE' | StoreStatus;
+	store_name?: string;
+	orders_today: number;
+	cash_today: number;
+	accept_rate: number | null;
+	rating: number | null;
+	active_strikes: number;
+	warnings: { code: string; message: string }[];
+	period: DashboardPeriod;
+};
+export const getDashboard = (period: DashboardPeriod = 'today') =>
+	authed<Dashboard>(`/seller/dashboard?period=${period}`);
+
+export type NotificationRow = {
+	id: string;
+	title: string;
+	template: string;
+	order_id: string | null;
+	created_at: string;
+	read: boolean;
+};
+export const listNotifications = () => authed<NotificationRow[]>('/seller/notifications?limit=50');
+export const markNotificationRead = (id: string) =>
+	authed<{ id: string; read: boolean }>(
+		`/seller/notifications/${encodeURIComponent(id)}/read`,
+		'POST',
+		{}
+	);
+export const subscribeWebPush = (endpoint: string, keys: { p256dh: string; auth: string }) =>
+	authed<unknown>('/seller/web-push/subscribe', 'POST', { endpoint, keys });

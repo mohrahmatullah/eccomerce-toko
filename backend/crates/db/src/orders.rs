@@ -44,7 +44,8 @@ pub async fn apply_system_transition(
     .bind(from)
     .bind(to)
     .bind(reason)
-    .execute(conn)
+    .execute(&mut *conn)
     .await?;
+    crate::fraud::after_system_transition(conn, order_id, to, now).await?;
     Ok(true)
 }

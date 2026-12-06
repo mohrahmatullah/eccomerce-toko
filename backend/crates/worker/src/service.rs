@@ -1,7 +1,7 @@
 //! Proses worker: runner job tiap 5 detik (FRD §1.4) + penjadwalan housekeeping harian.
 
 use crate::handlers::outbox_sender::{self, OutboxCtx, Senders};
-use crate::handlers::{housekeeping, orders};
+use crate::handlers::{disputes, housekeeping, orders, strikes};
 use crate::runner::Runner;
 use domain::clock::{Clock, OffsetClock, SystemClock};
 use sqlx::PgPool;
@@ -29,14 +29,19 @@ pub async fn run(pool: PgPool, mut shutdown: watch::Receiver<bool>) {
         integrations::s3::S3Config::from_env()
             .map(|c| Arc::new(integrations::s3::S3Client::new(c))),
     );
-    orders::register(
-        &mut runner,
-        Arc::new(orders::OrderCtx {
-            pool: pool.clone(),
-            clock: clock.clone(),
-            app_url: cfg.app_url.clone(),
-        }),
-    );
+    let redis = match var("REDIS_URL") {
+        Some(url) => cache::redis::RedisCache::connect(&url).await.ok(),
+        None => None,
+    };
+    let order_ctx = Arc::new(orders::OrderCtx {
+        pool: pool.clone(),
+        clock: clock.clone(),
+        app_url: cfg.app_url.clone(),
+        redis,
+    });
+    orders::register(&mut runner, order_ctx.clone());
+    disputes::register(&mut runner, order_ctx);
+    strikes::register(&mut runner, pool.clone(), clock.clone());
     let outbox = OutboxCtx {
         pool: pool.clone(),
         clock: clock.clone(),

@@ -25,6 +25,9 @@ Future<StreamController<bool>> pump(WidgetTester tester) async {
       child: const App(),
     ),
   );
+  await tester.pumpAndSettle();
+  await tester.tap(byId('landing_cta_login'));
+  await tester.pumpAndSettle();
   return online;
 }
 

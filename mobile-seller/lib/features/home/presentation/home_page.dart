@@ -32,6 +32,36 @@ class HomePage extends ConsumerWidget {
                 ),
                 const Spacer(),
                 AuthLinkButton(
+                  id: 'seller_open_dashboard_button',
+                  label: 'Dashboard',
+                  onPressed: () => context.go('/dashboard'),
+                ),
+                AuthLinkButton(
+                  id: 'seller_open_notifications_button',
+                  label: 'Notifikasi',
+                  onPressed: () => context.go('/notifications'),
+                ),
+                AuthLinkButton(
+                  id: 'seller_open_orders_button',
+                  label: 'Pesanan',
+                  onPressed: () => context.go('/orders'),
+                ),
+                AuthLinkButton(
+                  id: 'seller_open_disputes_button',
+                  label: 'Sengketa',
+                  onPressed: () => context.go('/disputes'),
+                ),
+                AuthLinkButton(
+                  id: 'seller_open_strikes_button',
+                  label: 'Strike',
+                  onPressed: () => context.go('/strikes'),
+                ),
+                AuthLinkButton(
+                  id: 'seller_open_products_button',
+                  label: 'Produk saya',
+                  onPressed: () => context.go('/products'),
+                ),
+                AuthLinkButton(
                   id: 'seller_open_store_button',
                   label: 'Toko saya',
                   onPressed: () => context.go('/store'),

@@ -122,6 +122,7 @@ pub async fn ensure_scheduled(pool: &PgPool, now: DateTime<Utc>) -> Result<usize
         (PURGE_EXPIRED_OTP, json!({})),
         (PURGE_EXPIRED_TOKENS, json!({})),
         (PURGE_ORPHAN_MEDIA, json!({})),
+        (crate::registry::job_type::STRIKE_DECAY, json!({})),
         (
             ARCHIVE_LOGS,
             json!({ "max_age_months": LOG_ARCHIVE_MONTHS }),
