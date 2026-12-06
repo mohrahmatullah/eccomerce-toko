@@ -221,15 +221,18 @@ impl OnboardingService {
                 ));
             }
         }
-        let has_store: bool =
-            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM stores WHERE owner_id = $1)")
+        let existing: Option<(Uuid, String)> =
+            sqlx::query_as("SELECT id, status::text FROM stores WHERE owner_id = $1")
                 .bind(owner)
-                .fetch_one(&self.pool)
+                .fetch_optional(&self.pool)
                 .await
                 .map_err(ie)?;
-        if has_store {
-            return Err(OnboardError::AlreadyExists("Toko sudah terdaftar."));
-        }
+        // Toko REJECTED boleh dikirim ulang (E06); status lain tetap 409.
+        let resubmit = match existing {
+            Some((id, status)) if status == "REJECTED" => Some(id),
+            Some(_) => return Err(OnboardError::AlreadyExists("Toko sudah terdaftar.")),
+            None => None,
+        };
         // Titik di luar semua poligon aktif ditolak; tanpa poligon aktif, area bebas.
         let (any, covered): (bool, bool) = sqlx::query_as(
             "SELECT EXISTS (SELECT 1 FROM service_areas WHERE is_active), \
@@ -249,17 +252,27 @@ impl OnboardingService {
             .keyring
             .encrypt(i.ktp_nik.as_bytes(), NIK_AAD)
             .map_err(ie)?;
-        let store_id = Uuid::new_v4();
+        let store_id = resubmit.unwrap_or_else(Uuid::new_v4);
         let slug = format!("{}-{}", slugify(name), &store_id.simple().to_string()[..6]);
         let mut tx = self.pool.begin().await.map_err(ie)?;
-        let res = sqlx::query(
-            "INSERT INTO stores (id, owner_id, name, slug, description, address_text, location, delivery_radius_m, \
-                                 status, ktp_hash, ktp_last4, ktp_enc) \
-             VALUES ($1, $2, $3, $4, $5, $6, ST_SetSRID(ST_MakePoint($7, $8), 4326)::geography, $9, \
-                     'PENDING_REVIEW', $10, $11, $12)",
-        )
-        .bind(store_id)
+        let res = if resubmit.is_some() {
+            // Alasan penolakan lama tetap di admin_audit_logs; baris toko dipakai ulang.
+            sqlx::query(
+                "UPDATE stores SET name = $3, slug = $4, description = $5, address_text = $6, \
+                        location = ST_SetSRID(ST_MakePoint($7, $8), 4326)::geography, delivery_radius_m = $9, \
+                        status = 'PENDING_REVIEW', status_reason = NULL, ktp_hash = $10, ktp_last4 = $11, ktp_enc = $12 \
+                 WHERE id = $2 AND owner_id = $1 AND status = 'REJECTED'",
+            )
+        } else {
+            sqlx::query(
+                "INSERT INTO stores (id, owner_id, name, slug, description, address_text, location, delivery_radius_m, \
+                                     status, ktp_hash, ktp_last4, ktp_enc) \
+                 VALUES ($2, $1, $3, $4, $5, $6, ST_SetSRID(ST_MakePoint($7, $8), 4326)::geography, $9, \
+                         'PENDING_REVIEW', $10, $11, $12)",
+            )
+        }
         .bind(owner)
+        .bind(store_id)
         .bind(name)
         .bind(&slug)
         .bind(i.description.as_deref().map(str::trim))
@@ -287,6 +300,13 @@ impl OnboardingService {
                 }
             }
             return Err(ie(e));
+        }
+        if resubmit.is_some() {
+            sqlx::query("DELETE FROM store_documents WHERE store_id = $1")
+                .bind(store_id)
+                .execute(&mut *tx)
+                .await
+                .map_err(ie)?;
         }
         for (doc_type, _, media_id) in docs {
             sqlx::query(

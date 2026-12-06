@@ -167,3 +167,53 @@ async fn submit_ditolak_tanpa_persetujuan_atau_dua_kali(pool: PgPool) {
         Err(OnboardError::AlreadyExists(_))
     ));
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn e06_toko_rejected_dikirim_ulang_menjadi_pending_review(pool: PgPool) {
+    let st = state(&pool);
+    let o = owner(&pool).await;
+    let id = st
+        .onboarding
+        .submit(o, &input(&pool, o).await)
+        .await
+        .unwrap();
+    // Toko ACTIVE tetap 409.
+    sqlx::query("UPDATE stores SET status = 'ACTIVE' WHERE id = $1")
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert!(matches!(
+        st.onboarding.submit(o, &input(&pool, o).await).await,
+        Err(OnboardError::AlreadyExists(_))
+    ));
+
+    sqlx::query(
+        "UPDATE stores SET status = 'REJECTED', status_reason = 'Foto buram' WHERE id = $1",
+    )
+    .bind(id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let mut again = input(&pool, o).await;
+    again.name = "Warung Diperbaiki".into();
+    let id2 = st.onboarding.submit(o, &again).await.unwrap();
+    assert_eq!(id2, id, "baris toko yang sama dipakai ulang");
+    let (status, name): (String, String) = sqlx::query_as(
+        "SELECT status::text, name FROM stores WHERE id = $1 AND status_reason IS NULL",
+    )
+    .bind(id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        (status.as_str(), name.as_str()),
+        ("PENDING_REVIEW", "Warung Diperbaiki")
+    );
+    let docs: i64 = sqlx::query_scalar("SELECT count(*) FROM store_documents WHERE store_id = $1")
+        .bind(id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(docs, 3, "dokumen lama diganti, bukan ditumpuk");
+}

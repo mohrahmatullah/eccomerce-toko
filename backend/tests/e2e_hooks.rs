@@ -57,4 +57,16 @@ async fn hook_is_404_without_flag_and_moves_the_clock_with_it(pool: sqlx::PgPool
     );
     assert_eq!(OffsetClock::offset_secs(), 300);
     assert!((OffsetClock.now() - before).num_seconds() >= 299);
+
+    // Negatif (M04): jam mundur lalu dipulihkan; offset kembali ke 300.
+    assert_eq!(
+        advance(&pool, true, r#"{"seconds":-120}"#).await,
+        StatusCode::OK
+    );
+    assert_eq!(OffsetClock::offset_secs(), 180);
+    assert_eq!(
+        advance(&pool, true, r#"{"seconds":120}"#).await,
+        StatusCode::OK
+    );
+    assert_eq!(OffsetClock::offset_secs(), 300);
 }

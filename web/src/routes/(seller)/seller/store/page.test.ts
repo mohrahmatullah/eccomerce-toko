@@ -7,6 +7,7 @@ vi.mock('#lib/api/seller.ts', async (orig) => ({
 	getMyStore: vi.fn(),
 	setOpen: vi.fn(),
 	setRadius: vi.fn(),
+	setDeliveryFee: vi.fn(),
 	requestLocationChange: vi.fn()
 }));
 
@@ -84,5 +85,48 @@ describe('toko saya', () => {
 		vi.mocked(api.getMyStore).mockResolvedValue({ ...base, auto_closed: true });
 		render(Page);
 		expect(await screen.findByTestId('store-auto-closed')).toBeTruthy();
+	});
+
+	it('ditolak menampilkan tautan kirim ulang ke wizard', async () => {
+		vi.mocked(api.getMyStore).mockResolvedValue({ ...base, status: 'REJECTED' });
+		render(Page);
+		expect(await screen.findByTestId('store-resubmit')).toBeTruthy();
+	});
+
+	it('ongkir tetap dikirim sebagai bilangan bulat Rupiah', async () => {
+		vi.mocked(api.getMyStore).mockResolvedValue(base);
+		vi.mocked(api.setDeliveryFee).mockResolvedValue({ fee_mode: 'FLAT' });
+		render(Page);
+		await screen.findByTestId('store-fee-save');
+		await fireEvent.input(document.getElementById('store-fee-flat')!, {
+			target: { value: '5000' }
+		});
+		await fireEvent.click(screen.getByTestId('store-fee-save'));
+		await waitFor(() =>
+			expect(api.setDeliveryFee).toHaveBeenCalledWith({ fee_mode: 'FLAT', fee_flat: 5000 })
+		);
+	});
+
+	it('ongkir bertingkat mengirim daftar tingkat', async () => {
+		vi.mocked(api.getMyStore).mockResolvedValue(base);
+		vi.mocked(api.setDeliveryFee).mockResolvedValue({ fee_mode: 'TIERED' });
+		render(Page);
+		await screen.findByTestId('store-fee-save');
+		await fireEvent.change(document.getElementById('store-fee-mode')!, {
+			target: { value: 'TIERED' }
+		});
+		await fireEvent.input(document.getElementById('store-tier-m-0')!, {
+			target: { value: '1000' }
+		});
+		await fireEvent.input(document.getElementById('store-tier-fee-0')!, {
+			target: { value: '3000' }
+		});
+		await fireEvent.click(screen.getByTestId('store-fee-save'));
+		await waitFor(() =>
+			expect(api.setDeliveryFee).toHaveBeenCalledWith({
+				fee_mode: 'TIERED',
+				fee_tiers: [{ up_to_m: 1000, fee: 3000 }]
+			})
+		);
 	});
 });

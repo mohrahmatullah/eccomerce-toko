@@ -81,4 +81,20 @@ export function redisCli(...args: string[]): string {
 
 export function composeRedis(action: 'stop' | 'start'): void {
   execFileSync('docker', [...COMPOSE, action, 'redis'], { cwd: ROOT, stdio: 'ignore' });
+  if (action === 'start') waitRedisLoaded();
+}
+
+/** Setelah start, Redis menjawab `LOADING` (BusyLoading) sementara `/readyz` sudah 200; tes berikutnya ikut gagal. Tunggu PONG. */
+function waitRedisLoaded(timeoutMs = 30_000): void {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    try {
+      const out = execFileSync('docker', [...COMPOSE, 'exec', '-T', 'redis', 'redis-cli', 'ping'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      if (out.trim() === 'PONG') return;
+    } catch {
+      // belum siap: coba lagi
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+  }
+  throw new Error('Redis belum selesai memuat data');
 }

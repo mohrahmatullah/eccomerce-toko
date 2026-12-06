@@ -441,3 +441,51 @@ fn m06_stub_di_prod_menghentikan_boot() {
     a.integrity_mode = "LAINNYA".into();
     assert!(a.validate().is_err());
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a43_audience_web_lewati_integritas_tapi_mock_tetap_ditolak(pool: PgPool) {
+    use services::gps::{GpsInput, GpsReject};
+    let state = {
+        let redis = RedisCache::connect(&redis_url(13)).await.unwrap();
+        let config = Config {
+            database_url: String::new(),
+            redis_url: None,
+            bind_addr: "127.0.0.1:0".parse().unwrap(),
+            password_pepper: "p".into(),
+            trust_proxy: false,
+            cors_allowed_origins: vec![],
+            metrics_basic_auth: None,
+            enable_test_routes: true,
+            tos_url: "https://example.test/tos".into(),
+            auth: AuthSettings::insecure_for_tests(),
+            notify: NotifySettings::default(),
+        };
+        api::state::Inner::new(config, pool.clone(), Some(redis))
+    };
+    let uid = Uuid::new_v4();
+    let gps_fix = |mock: bool| domain::geo::GpsFix {
+        lat: -6.2001,
+        lng: 106.8166,
+        accuracy_m: 8.5,
+        captured_at: Utc::now() - Duration::seconds(5),
+        is_mock: mock,
+    };
+    let input = |pkg, mock| GpsInput {
+        user_id: uid,
+        device_id: None,
+        app_pkg: pkg,
+        fix: gps_fix(mock),
+        integrity_token: None,
+        request_hash: "h",
+    };
+    let ok = state.gps.check(&input("web-seller", false)).await.unwrap();
+    assert!(ok.ok);
+    assert!(matches!(
+        state.gps.check(&input("web-seller", true)).await,
+        Err(GpsReject::Mock(_))
+    ));
+    assert!(matches!(
+        state.gps.check(&input("com.daridanke.seller", false)).await,
+        Err(GpsReject::Integrity)
+    ));
+}

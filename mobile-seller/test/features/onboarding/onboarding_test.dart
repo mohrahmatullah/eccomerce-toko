@@ -231,6 +231,8 @@ void main() {
     await pump(t, const StorePage(), rejected);
     expect(byId('review_status_rejected'), findsOneWidget);
     expect(find.text('Alasan: Foto KTP buram'), findsOneWidget);
+    expect(byId('store_resubmit_button'), findsOneWidget);
+    expect(byId('store_toggle_open_button'), findsNothing);
   });
 
   testWidgets('toko aktif: buka toko, simpan radius, ajukan lokasi', (t) async {
