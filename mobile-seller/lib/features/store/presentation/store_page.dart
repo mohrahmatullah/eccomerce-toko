@@ -156,6 +156,12 @@ class _StorePageState extends ConsumerState<StorePage> {
               'Toko ditutup otomatis karena pesanan tidak direspons. Buka kembali bila siap.',
             ),
           ),
+        if (s != null && s.status == 'REJECTED')
+          AuthLinkButton(
+            id: 'store_resubmit_button',
+            label: 'Perbaiki dan kirim ulang',
+            onPressed: () => context.go('/onboarding'),
+          ),
         if (s != null && s.status == 'ACTIVE') ...[
           const SizedBox(height: 8),
           Semantics(

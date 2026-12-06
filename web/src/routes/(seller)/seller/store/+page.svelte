@@ -5,14 +5,17 @@
 	import {
 		getMyStore,
 		requestLocationChange,
+		setDeliveryFee,
 		setOpen,
 		setRadius,
+		type FeeMode,
 		type MyStore
 	} from '#lib/api/seller.ts';
 	import { ApiError } from '#lib/api/client.ts';
 	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
+	import Select from '#lib/components/ui/Select.svelte';
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
 	import { messageOf } from '#lib/errors.ts';
 
@@ -31,6 +34,29 @@
 	let lat = $state('');
 	let lng = $state('');
 	let busy = $state(false);
+	let feeMode = $state('FLAT');
+	let feeFlat = $state('');
+	let tiers = $state<Array<{ up_to_m: string; fee: string }>>([{ up_to_m: '', fee: '' }]);
+
+	const feeOptions = [
+		{ value: 'FREE', label: 'Gratis ongkir' },
+		{ value: 'FLAT', label: 'Tarif tetap' },
+		{ value: 'TIERED', label: 'Bertingkat menurut jarak' }
+	];
+
+	function saveFee() {
+		const mode = feeMode as FeeMode;
+		const body =
+			mode === 'FLAT'
+				? { fee_mode: mode, fee_flat: Number(feeFlat) }
+				: mode === 'TIERED'
+					? {
+							fee_mode: mode,
+							fee_tiers: tiers.map((t) => ({ up_to_m: Number(t.up_to_m), fee: Number(t.fee) }))
+						}
+					: { fee_mode: mode };
+		return run(() => setDeliveryFee(body), 'Ongkir disimpan.');
+	}
 
 	async function load() {
 		try {
@@ -129,6 +155,61 @@
 		</section>
 
 		<section class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
+			<h2 class="font-semibold">Ongkos kirim</h2>
+			<Select
+				id="store-fee-mode"
+				label="Jenis tarif"
+				options={feeOptions}
+				bind:value={feeMode}
+				data-testid="store-fee-mode"
+			/>
+			{#if feeMode === 'FLAT'}
+				<Input
+					id="store-fee-flat"
+					label="Tarif (Rupiah)"
+					inputmode="numeric"
+					bind:value={feeFlat}
+					data-testid="store-fee-flat"
+				/>
+			{:else if feeMode === 'TIERED'}
+				{#each tiers as t, n (n)}
+					<div class="flex gap-2" data-testid="store-fee-tier">
+						<Input
+							id="store-tier-m-{n}"
+							label="Sampai (meter)"
+							inputmode="numeric"
+							bind:value={t.up_to_m}
+						/>
+						<Input
+							id="store-tier-fee-{n}"
+							label="Tarif (Rupiah)"
+							inputmode="numeric"
+							bind:value={t.fee}
+						/>
+					</div>
+				{/each}
+				<Button
+					type="button"
+					variant="secondary"
+					disabled={tiers.length >= 10}
+					onclick={() => (tiers = [...tiers, { up_to_m: '', fee: '' }])}
+					data-testid="store-fee-add-tier"
+				>
+					Tambah tingkat
+				</Button>
+			{/if}
+			<Button
+				type="button"
+				variant="secondary"
+				loading={busy}
+				onclick={saveFee}
+				data-testid="store-fee-save"
+			>
+				Simpan ongkir
+			</Button>
+		</section>
+
+		<section class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
 			<h2 class="font-semibold">Ubah lokasi</h2>
 			{#if store.location_pending}
 				<p class="text-sm" data-testid="store-location-pending">Menunggu persetujuan.</p>
@@ -151,6 +232,14 @@
 				</Button>
 			{/if}
 		</section>
+	{:else if store.status === 'REJECTED'}
+		<a
+			href={resolve('/(seller)/seller/register')}
+			class="inline-flex min-h-button items-center justify-center rounded-button bg-primary px-4 font-medium text-primary-fg hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			data-testid="store-resubmit"
+		>
+			Perbaiki dan kirim ulang
+		</a>
 	{:else if store.status === 'PENDING_REVIEW'}
 		<p data-testid="store-pending">Pendaftaran Anda sedang ditinjau admin.</p>
 	{/if}

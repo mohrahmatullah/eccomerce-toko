@@ -3,6 +3,7 @@
 
 use crate::integrity::{IntegrityError, IntegrityRequest, IntegrityService};
 use crate::settings::SettingsService;
+use crate::tokens::Audience;
 use cache::keys::{self, Digest};
 use cache::redis::RedisCache;
 use chrono::{DateTime, TimeZone, Utc};
@@ -123,23 +124,32 @@ impl GpsService {
             return Err(GpsReject::Validation(problems));
         }
         let uid = i.user_id.to_string();
-        let level = match self
-            .integrity
-            .verify(&IntegrityRequest {
-                user_id: &uid,
-                app_pkg: i.app_pkg,
-                request_hash: i.request_hash,
-                token: i.integrity_token,
-                now,
-            })
-            .await
-        {
-            Ok(level) => level,
-            Err(IntegrityError::Missing) => return Err(GpsReject::Integrity),
-            Err(IntegrityError::Failed(why)) => {
-                self.record(i, "INTEGRITY_FAIL", json!({ "why": why }))
-                    .await;
-                return Err(GpsReject::Integrity);
+        // Audience web tidak punya Play Integrity (frd-review A43): cek integritas dilewati,
+        // sedangkan mock dan loncat kecepatan tetap dinilai di bawah.
+        let level = if matches!(
+            crate::tokens::app_pkg_audience(i.app_pkg),
+            Some(Audience::SellerWeb | Audience::AdminWeb)
+        ) {
+            "WEB"
+        } else {
+            match self
+                .integrity
+                .verify(&IntegrityRequest {
+                    user_id: &uid,
+                    app_pkg: i.app_pkg,
+                    request_hash: i.request_hash,
+                    token: i.integrity_token,
+                    now,
+                })
+                .await
+            {
+                Ok(level) => level,
+                Err(IntegrityError::Missing) => return Err(GpsReject::Integrity),
+                Err(IntegrityError::Failed(why)) => {
+                    self.record(i, "INTEGRITY_FAIL", json!({ "why": why }))
+                        .await;
+                    return Err(GpsReject::Integrity);
+                }
             }
         };
         let policy = self.settings.get("mock_gps_policy").await.map_err(me)?;

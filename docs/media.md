@@ -41,4 +41,4 @@ Job harian `PURGE_ORPHAN_MEDIA` (SYS-05) menghapus media yang berumur > 7 hari d
 
 ## Deploy (tugas 6.1, milik owner)
 
-Buat bucket produksi, kebijakan CORS bucket untuk presigned POST, dan kredensial S3 dari secret manager.
+Buat bucket produksi, kebijakan CORS bucket untuk presigned POST (origin web penjual; web mengunggah KYC langsung dari peramban, dev memakai `infra/s3-cors.json`), dan kredensial S3 dari secret manager.

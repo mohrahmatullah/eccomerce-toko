@@ -1,7 +1,7 @@
 import { test as base, expect, request as pwRequest, type APIRequestContext, type Page } from '@playwright/test';
 import { OTP_TEST_CODE, TEST_PASSWORD, makeAdmin, registerSeller, sql, uniqueIp, type Registered } from '../../support/api';
 import { adminStorageState } from '../../support/auth';
-import { createActiveStore, createStore } from '../../support/stores';
+import { createActiveStore, createStore, uniqueNik } from '../../support/stores';
 import fs from 'node:fs';
 import { jpeg } from '../../fixtures/media';
 
@@ -117,10 +117,72 @@ test('M03 SUPPORT_VIEWER hanya melihat toko tanpa tombol keputusan', async ({ br
   await ctx.close();
 });
 
-// Belum bisa dijalankan; alasan di tasks.md 9.1.
-// C01: wizard web memanggil rute ber-GpsGuard; audience web tidak punya token Play Integrity (frd-review A43).
-test.fixme('C01 wizard web selesai: toko PENDING_REVIEW', async () => {});
-// E06: kirim ulang toko REJECTED belum ada di backend (`submit` menolak toko yang sudah ada).
-test.fixme('E06 penjual REJECTED memperbaiki dan mengirim ulang', async () => {});
-// C06: halaman toko web belum punya form ongkir (hanya API `PUT /seller/store/delivery-fee`, N06 API).
-test.fixme('C06 ongkir bertingkat disimpan dari web', async () => {});
+/** Isi wizard 4 langkah sampai terkirim; halaman sudah di /seller/register. */
+async function fillWizard(page: Page, name: string, nik: string) {
+  await page.getByTestId('reg-name').fill(name);
+  await page.getByLabel('Alamat').fill('Jl. Web 1');
+  await page.getByTestId('reg-next').click();
+  await page.getByLabel('Lintang').fill('-6.1865');
+  await page.getByLabel('Bujur').fill('106.8341');
+  await page.getByTestId('reg-next').click();
+  await expect(page.getByTestId('reg-progress')).toContainText('Langkah 3 dari 4');
+  await page.getByTestId('reg-nik').fill(nik);
+  const img = { name: 'k.jpg', mimeType: 'image/jpeg', buffer: jpeg({ padTo: 40_000 }) };
+  await page.getByLabel('Foto KTP').setInputFiles(img);
+  await page.getByLabel('Selfie dengan KTP').setInputFiles(img);
+  await page.getByLabel('Foto depan toko').setInputFiles(img);
+  await page.getByTestId('reg-next').click();
+  await expect(page.getByTestId('reg-progress')).toContainText('Langkah 4 dari 4');
+  await page.getByLabel('Saya menyetujui syarat kemitraan.').check();
+  await page.getByTestId('reg-next').click();
+  await expect(page).toHaveURL(/\/seller\/store$/);
+}
+
+// store-onboarding-kyc-C01 (web): audience web tidak punya Play Integrity (A43), titik toko tetap dinilai server
+test('C01 wizard web selesai: toko PENDING_REVIEW', async ({ page, api }) => {
+  const seller = await registerSeller(api);
+  await loginSellerWeb(page, seller);
+  await page.goto('/seller/register');
+  await fillWizard(page, 'Warung Wizard Web', uniqueNik());
+  await expect(page.getByTestId('store-pending')).toBeVisible();
+  expect(sql(`SELECT status FROM stores WHERE owner_id='${seller.user.id}'`)).toBe('PENDING_REVIEW');
+});
+
+// store-onboarding-kyc-E06 (web): ditolak, perbaiki, kirim ulang; alasan lama tetap di audit log
+test('E06 penjual REJECTED memperbaiki dan mengirim ulang', async ({ page, api }) => {
+  const admin = await makeAdmin(api, 'OPS_ADMIN');
+  const s = await createStore(api);
+  const res = await api.post(`/api/v1/admin/stores/${s.storeId}/reject`, {
+    headers: admin.session,
+    data: { reason: 'Foto KTP buram' },
+  });
+  expect(res.status(), await res.text()).toBe(200);
+  await loginSellerWeb(page, s.seller);
+  await page.goto('/seller/store');
+  await expect(page.getByTestId('store-reason')).toContainText('Foto KTP buram');
+  await page.getByTestId('store-resubmit').click();
+  await expect(page).toHaveURL(/\/seller\/register$/);
+  await fillWizard(page, 'Warung Diperbaiki', uniqueNik());
+  await expect(page.getByTestId('store-pending')).toBeVisible();
+  expect(sql(`SELECT status FROM stores WHERE id='${s.storeId}'`)).toBe('PENDING_REVIEW');
+  expect(sql(`SELECT name FROM stores WHERE id='${s.storeId}'`)).toBe('Warung Diperbaiki');
+  expect(sql(`SELECT count(*) FROM admin_audit_logs WHERE target_id='${s.storeId}' AND reason='Foto KTP buram'`)).toBe('1');
+});
+
+// store-onboarding-kyc-C06 (web): ongkir bertingkat disimpan dari halaman toko
+test('C06 ongkir bertingkat disimpan dari web', async ({ page, api }) => {
+  const admin = await makeAdmin(api, 'OPS_ADMIN');
+  const s = await createActiveStore(api, admin);
+  await loginSellerWeb(page, s.seller);
+  await page.goto('/seller/store');
+  await page.getByLabel('Jenis tarif').selectOption('TIERED');
+  await page.getByLabel('Sampai (meter)').fill('1000');
+  await page.getByLabel('Tarif (Rupiah)').fill('3000');
+  await page.getByTestId('store-fee-add-tier').click();
+  await page.getByLabel('Sampai (meter)').nth(1).fill('2500');
+  await page.getByLabel('Tarif (Rupiah)').nth(1).fill('6000');
+  await page.getByTestId('store-fee-save').click();
+  await expect(page.getByRole('status')).toHaveText('Ongkir disimpan.');
+  expect(sql(`SELECT fee_mode FROM stores WHERE id='${s.storeId}'`)).toBe('TIERED');
+  expect(sql(`SELECT fee_tiers::text FROM stores WHERE id='${s.storeId}'`)).toBe('[{"fee": 3000, "up_to_m": 1000}, {"fee": 6000, "up_to_m": 2500}]');
+});

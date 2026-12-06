@@ -151,6 +151,16 @@ export const setOpen = (open: boolean, closed_until?: string) =>
 	authed<unknown>('/seller/store/open', 'PUT', closed_until ? { open, closed_until } : { open });
 export const setRadius = (radius_m: number) =>
 	authed<unknown>('/seller/store/radius', 'PUT', { radius_m });
+export type FeeMode = 'FREE' | 'FLAT' | 'TIERED';
+export interface FeeTier {
+	up_to_m: number;
+	fee: number;
+}
+export const setDeliveryFee = (b: {
+	fee_mode: FeeMode;
+	fee_flat?: number;
+	fee_tiers?: FeeTier[];
+}) => authed<{ fee_mode: FeeMode }>('/seller/store/delivery-fee', 'PUT', b);
 export const requestLocationChange = (lat: number, lng: number) =>
 	authed<{ status: string }>('/seller/store/location', 'PUT', gpsFix(lat, lng));
 
