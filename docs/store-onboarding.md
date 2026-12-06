@@ -52,3 +52,4 @@ Cooldown dan persetujuan perubahan lokasi (3.4, 4.4), staf notifikasi + OTP (3.5
 - Audience web (A43): `GpsService::check` melewati Play Integrity untuk `SellerWeb`/`AdminWeb` (level dicatat `WEB`); validasi fix, mock, dan loncat kecepatan tetap berlaku.
 - Halaman toko web punya form ongkir (`PUT /seller/store/delivery-fee`: gratis, tetap, bertingkat); nilai tersimpan belum dimuat ulang ke form.
 - Web mengunggah KYC langsung ke bucket (presigned POST), jadi bucket butuh CORS untuk origin web; dev: `infra/s3-cors.json` lewat `s3-init`.
+- E2E: `global.spec.ts` (N04, M04) berjalan serial di project `api-global`; `chromium` menunggu project itu. Hook `POST /__test__/clock/advance` kini menerima detik negatif (M04: tanda tangan URL tampak 120 dtk lalu). `composeRedis('start')` menunggu Redis selesai memuat (BusyLoading) supaya tes sesudah tes "Redis mati" tidak gagal.

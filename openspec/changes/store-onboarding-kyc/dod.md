@@ -16,7 +16,7 @@ Bukti = jalan langsung (live run) kecuali dicatat. Branch `feature/store-onboard
 | A2 Requirement punya tes, tes ditulis dulu dan terlihat gagal | NEEDS-HUMAN | Tiap 29 id skenario punya tes (kecuali celah A5). Urutan test-first untuk tambahan 2026-12-06 tidak dibuktikan: kode ditulis sebelum tes (E06, A43, form ongkir). Tag: test-bug (proses) |
 | A3 Tes unit + service/DB hijau di database baru | PASS | `backend/scripts/check.sh` exit 0 (fmt, clippy, `cargo test --workspace` 2x, `sqlx::test` database baru); vitest 67; flutter seller 88 |
 | A4 Kontrak terbaru | PASS | `git diff --exit-code openapi/openapi.json` bersih; `gen_dart_api.py --check` exit 0; `cargo sqlx prepare --check --workspace` OK |
-| A5 Playwright C/N/E/M hijau 2x | FAIL (tag: test) | `--project=api --project=chromium`: 24 lulus, 0 fixme, 2x. Tetapi 4 skenario spec bertanda `playwright` tidak ada di Playwright: N04, E03, M04, M05. Alasan: N04 membuat `service_areas` aktif global (mengganggu spec paralel), E03 butuh pesanan (dites Rust `seller_auto_close`), M04 menunggu 60 dtk, M05 butuh discovery dan pesanan (change `orders`). Perlu keputusan: ubah penandaan spec atau tambah tes |
+| A5 Playwright C/N/E/M hijau 2x | FAIL (tag: test) | Seluruh suite `--project=api --project=api-global --project=chromium`: 206 lulus, 2x berturut-turut (2026-12-06). N04 dan M04 sudah ada di `global.spec.ts` (serial; M04 dengan jam palsu mundur 120 dtk: URL basi ditolak storage, URL baru berhasil). Masih di luar Playwright: E03 (butuh pesanan; dites Rust `seller_auto_close`) dan M05 (butuh discovery dan pesanan, change `orders`) |
 | A6 Peran sampai ke aksinya; halaman/kontrol terlarang ditolak di layar dan API | PASS | M03 web (SUPPORT_VIEWER tanpa tombol) dan M03 API (403 `FORBIDDEN_ROLE`), N08 web, C09 API; Playwright hijau 2x |
 | A5m Mobile: build debug + Maestro C/N/E/M 2x di emulator | FAIL (tag: test) | 9m.2 build debug dan 9m.4 Maestro C02 (versi ringkas sampai langkah 2) 2x hijau pada 2026-12-05. Hanya 1 flow dari skenario mobile; foto galeri tidak diotomasi. Tombol kirim ulang (`store_resubmit_button`) baru ditambah dan belum dijalankan di emulator |
 | A6m Spesifik mobile (izin, offline, push, background, layar) | NEEDS-HUMAN | Tidak ada bukti di change ini untuk offline/reconnect dan ukuran layar; heartbeat dites widget saja |
@@ -34,4 +34,4 @@ Bukti = jalan langsung (live run) kecuali dicatat. Branch `feature/store-onboard
 
 ## Catatan
 - Celah nyata: form ongkir web tidak memuat nilai tersimpan; CORS bucket produksi belum dibuat (media-upload-pipeline 6.1).
-- 12.1 tidak dicentang: A5 dan A5m FAIL, A2/A6m/B* NEEDS-HUMAN.
+- 12.1 tidak dicentang: A5 (E03, M05) dan A5m FAIL, A2/A6m/B* NEEDS-HUMAN.

@@ -167,8 +167,9 @@ pub struct AdvanceClock {
     pub seconds: i64,
 }
 
-/// Hook E2E (`E2E_TEST_HOOKS=1`): majukan jam proses-lebar agar worker menganggap timer jatuh tempo.
+/// Hook E2E (`E2E_TEST_HOOKS=1`): geser jam proses-lebar. Positif = timer worker jatuh tempo; negatif = tanda tangan
+/// URL storage tampak dibuat di masa lalu, jadi storage (jam asli) menolaknya sebagai kedaluwarsa (store-onboarding-kyc M04).
 pub async fn advance_clock(axum::Json(body): axum::Json<AdvanceClock>) -> impl IntoResponse {
-    let total = domain::clock::OffsetClock::advance(body.seconds.clamp(0, 86_400));
+    let total = domain::clock::OffsetClock::advance(body.seconds.clamp(-86_400, 86_400));
     ok(json!({ "offset_seconds": total }))
 }
