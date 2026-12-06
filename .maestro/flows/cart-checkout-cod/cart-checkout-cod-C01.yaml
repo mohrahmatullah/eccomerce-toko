@@ -1,0 +1,51 @@
+# cart-checkout-cod-C01: tambah produk dari detail, keranjang menampilkan item dan subtotal hasil server.
+# Dijalankan lewat scripts/e2e-checkout.sh (seed toko + lokasi emulator).
+appId: com.daridanke.buyer
+tags:
+  - cart-checkout-cod
+  - common
+env:
+  ROLE: buyer
+---
+- runScript: ../../scripts/seed-account.js
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- extendedWaitUntil:
+    visible:
+      id: disc_home
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*Tomat Beli.*"
+    timeout: 20000
+- tapOn: ".*Tomat Beli.*"
+- extendedWaitUntil:
+    visible:
+      id: product_detail
+    timeout: 20000
+- tapOn:
+    id: product_add_to_cart
+- extendedWaitUntil:
+    visible:
+      id: cart_screen
+    timeout: 20000
+- assertVisible:
+    id: cart_item_00000000-0000-0000-7003-0000000000c1
+- assertVisible: ".*Rp 9.000.*"
+- tapOn:
+    id: cart_qty_plus_00000000-0000-0000-7003-0000000000c1
+- extendedWaitUntil:
+    visible: ".*Rp 27.000.*"
+    timeout: 20000

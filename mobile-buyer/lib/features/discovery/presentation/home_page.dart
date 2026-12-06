@@ -191,6 +191,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ),
                   ),
                   Semantics(
+                    identifier: 'home_cart_button',
+                    child: IconButton(
+                      onPressed: () => context.push('/cart'),
+                      icon: const Icon(Icons.shopping_cart_outlined),
+                      tooltip: 'Keranjang',
+                    ),
+                  ),
+                  Semantics(
                     identifier: 'disc_filter_button',
                     child: IconButton(
                       onPressed: _openFilter,

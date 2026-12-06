@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/error_mapper.dart';
+import '../../cart/presentation/cart_page.dart';
 import '../data/discovery_api.dart';
 import '../domain/discovery_models.dart';
 import 'discovery_widgets.dart';
@@ -107,7 +109,7 @@ class _StoreDetailPageState extends ConsumerState<StoreDetailPage> {
   }
 }
 
-/// Detail produk: indikator "Tersisa N"; produk tak tersedia menonaktifkan tombol tambah (keranjang: change lain).
+/// Detail produk: indikator "Tersisa N"; produk tak tersedia menonaktifkan tombol tambah.
 class ProductDetailPage extends ConsumerStatefulWidget {
   const ProductDetailPage({
     super.key,
@@ -143,6 +145,12 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
         });
   }
 
+  Future<void> _add(ProductDetail p) async {
+    if (await addToCart(context, ref, p.id, p.minQty) && mounted) {
+      await context.push('/cart');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = _p;
@@ -173,7 +181,7 @@ class _ProductDetailPageState extends ConsumerState<ProductDetailPage> {
                   Semantics(
                     identifier: 'product_add_to_cart',
                     child: FilledButton(
-                      onPressed: p.isAvailable ? () {} : null,
+                      onPressed: p.isAvailable ? () => _add(p) : null,
                       child: const Text('Tambah ke keranjang'),
                     ),
                   ),

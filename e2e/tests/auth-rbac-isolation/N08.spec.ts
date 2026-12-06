@@ -14,7 +14,7 @@ test('N08 token seller di /buyer/* dan /admin/*, token buyer di /admin/*', async
   const b = await registerBuyer(request);
   const sAuth = { ...s.headers, ...bearer(s.access_token) };
   const bAuth = { ...b.headers, ...bearer(b.access_token) };
-  await expectError(await request.get(`${API}/buyer/cart`, { headers: sAuth }), 403, 'AUDIENCE_MISMATCH');
+  await expectError(await request.get(`${API}/buyer/wishlist`, { headers: sAuth }), 403, 'AUDIENCE_MISMATCH');
   await expectError(await request.get(`${API}/admin/dashboard/summary`, { headers: sAuth }), 403, 'AUDIENCE_MISMATCH');
   await expectError(await request.get(`${API}/admin/dashboard/summary`, { headers: bAuth }), 403, 'AUDIENCE_MISMATCH');
   await expectError(await request.post(`${API}/seller/orders/x/accept`, { headers: bAuth }), 403, 'AUDIENCE_MISMATCH');
@@ -22,12 +22,12 @@ test('N08 token seller di /buyer/* dan /admin/*, token buyer di /admin/*', async
 
 test('N08 sesi admin (cookie) bukan kredensial di /buyer/* dan /seller/*', async ({ request }) => {
   const a = await makeAdmin(request);
-  await expectError(await request.get(`${API}/buyer/cart`, { headers: a.session }), 401, 'UNAUTHENTICATED');
+  await expectError(await request.get(`${API}/buyer/wishlist`, { headers: a.session }), 401, 'UNAUTHENTICATED');
   await expectError(await request.get(`${API}/seller/orders`, { headers: a.session }), 401, 'UNAUTHENTICATED');
 });
 
 test('N08 tanpa kredensial -> 401 di semua grup', async ({ request }) => {
-  for (const [path, app] of [['/seller/orders', 'com.daridanke.seller'], ['/buyer/cart', 'com.daridanke.buyer'], ['/admin/dashboard/summary', 'web-admin']] as const) {
+  for (const [path, app] of [['/seller/orders', 'com.daridanke.seller'], ['/buyer/wishlist', 'com.daridanke.buyer'], ['/admin/dashboard/summary', 'web-admin']] as const) {
     await expectError(await request.get(`${API}${path}`, { headers: clientHeaders({ app }) }), 401, 'UNAUTHENTICATED');
   }
 });
@@ -36,7 +36,7 @@ test('N08 role dan audience cocok lolos guard (rute belum ada -> NOT_FOUND, buka
   const b = await registerBuyer(request);
   const s = await registerSeller(request);
   const a = await makeAdmin(request);
-  await expectError(await request.get(`${API}/buyer/cart`, { headers: { ...b.headers, ...bearer(b.access_token) } }), 404, 'NOT_FOUND');
+  await expectError(await request.get(`${API}/buyer/wishlist`, { headers: { ...b.headers, ...bearer(b.access_token) } }), 404, 'NOT_FOUND');
   await expectError(await request.get(`${API}/seller/orders`, { headers: { ...s.headers, ...bearer(s.access_token) } }), 404, 'NOT_FOUND');
   await expectError(await request.get(`${API}/admin/dashboard/summary`, { headers: a.session }), 404, 'NOT_FOUND');
 });

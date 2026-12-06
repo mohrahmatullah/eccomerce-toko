@@ -106,6 +106,7 @@ class ProductDetail {
     required this.isAvailable,
     required this.stockHint,
     required this.storeName,
+    this.minQty = 1,
   });
 
   factory ProductDetail.fromJson(Map<String, dynamic> j) => ProductDetail(
@@ -117,6 +118,7 @@ class ProductDetail {
     isAvailable: j['is_available'] == true,
     stockHint: j['stock_hint'] as String?,
     storeName: (j['store'] as Map<String, dynamic>)['name'] as String,
+    minQty: (j['min_qty'] as num?)?.toDouble() ?? 1,
   );
 
   final String id;
@@ -124,6 +126,7 @@ class ProductDetail {
   final String? description;
   final int price;
   final String unit;
+  final double minQty;
   final bool isAvailable;
   final String? stockHint;
   final String storeName;
