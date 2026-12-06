@@ -86,3 +86,48 @@ mod discovery_tests {
         assert!(!in_indonesia(35.68, 139.69));
     }
 }
+
+const B32: &[u8; 32] = b"0123456789bcdefghjkmnpqrstuvwxyz";
+
+/// Geohash `len` karakter (7 karakter ≈ 150 m x 150 m) untuk kunci cache discovery.
+pub fn geohash(lat: f64, lng: f64, len: usize) -> String {
+    let (mut lat_r, mut lng_r) = ((-90.0_f64, 90.0_f64), (-180.0_f64, 180.0_f64));
+    let (mut bit, mut ch, mut even) = (0u8, 0usize, true);
+    let mut out = String::with_capacity(len);
+    while out.len() < len {
+        let (r, v) = if even {
+            (&mut lng_r, lng)
+        } else {
+            (&mut lat_r, lat)
+        };
+        let mid = (r.0 + r.1) / 2.0;
+        ch <<= 1;
+        if v >= mid {
+            ch |= 1;
+            r.0 = mid;
+        } else {
+            r.1 = mid;
+        }
+        even = !even;
+        bit += 1;
+        if bit == 5 {
+            out.push(B32[ch] as char);
+            bit = 0;
+            ch = 0;
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod geohash_tests {
+    use super::*;
+
+    #[test]
+    fn geohash_dikenal() {
+        // titik acuan umum: (57.64911, 10.40744) -> u4pruyd
+        assert_eq!(geohash(57.64911, 10.40744, 7), "u4pruyd");
+        assert_eq!(geohash(-6.2, 106.8166, 7).len(), 7);
+        assert_eq!(geohash(-6.2, 106.8166, 7), geohash(-6.20001, 106.81661, 7));
+    }
+}

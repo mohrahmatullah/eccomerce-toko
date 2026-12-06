@@ -1,8 +1,9 @@
 //! Kontrak OpenAPI (utoipa). `api openapi > openapi/openapi.json` meregenerasi berkasnya.
 
 use crate::routes::{
-    admin_categories, admin_stores, auth_admin, auth_buyer, auth_common, auth_seller, location, me,
-    media, notifications as nt, ops, public, seller_products, seller_store,
+    admin_categories, admin_stores, auth_admin, auth_buyer, auth_common, auth_seller,
+    buyer_discover, location, me, media, notifications as nt, ops, public, seller_products,
+    seller_store,
 };
 use dto::*;
 use utoipa::OpenApi;
@@ -15,6 +16,7 @@ use utoipa::OpenApi;
         auth_buyer::otp_request, auth_seller::otp_request, auth_buyer::register, auth_seller::register, auth_buyer::login, auth_seller::login, auth_buyer::refresh, auth_seller::refresh, auth_buyer::logout, auth_seller::logout, me::me, auth_admin::login, auth_admin::mfa_verify, auth_admin::logout, auth_admin::reauth, auth_admin::put_setting, me::sessions, me::revoke_session, me::delete_me, me::change_password, me::phone_otp, me::change_phone, auth_buyer::reset_password, auth_seller::reset_password,
         nt::buyer_fcm, nt::seller_fcm, nt::web_push_subscribe, nt::buyer_preferences, nt::resolve_order, nt::wa_verify, nt::wa_webhook, nt::admin_list, nt::admin_health, nt::admin_retry, nt::templates_list, nt::template_update, nt::template_test,
         media::buyer_presign, media::seller_presign, media::buyer_complete, media::seller_complete, media::buyer_url, media::seller_url,
+        buyer_discover::discover_stores, buyer_discover::discover_products, buyer_discover::store_detail, buyer_discover::store_products, buyer_discover::product_detail, buyer_discover::store_reviews,
         seller_products::create, seller_products::update, seller_products::detail, seller_products::remove, seller_products::list, seller_products::patch_stock, seller_products::patch_status, seller_products::patch_status_bulk,
         admin_categories::list, admin_categories::create, admin_categories::update, admin_categories::remove,
         seller_store::put_draft, seller_store::get_draft, seller_store::onboarding, seller_store::put_radius, seller_store::put_location, seller_store::get_store, seller_store::staff_otp, seller_store::staff_add, seller_store::staff_list, seller_store::staff_delete, seller_store::put_open, seller_store::put_hours, seller_store::put_fee, seller_store::heartbeat,

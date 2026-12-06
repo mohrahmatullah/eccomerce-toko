@@ -40,6 +40,9 @@ pub struct Metrics {
     pub responses_5xx: AtomicU64,
     pub responses_4xx: AtomicU64,
     pub rate_limited: AtomicU64,
+    /// Cache kandidat discovery `disc:*`: hit dan miss (alert bila hit-ratio < 50%).
+    pub disc_cache_hit: AtomicU64,
+    pub disc_cache_miss: AtomicU64,
 }
 
 pub type AppState = Arc<Inner>;

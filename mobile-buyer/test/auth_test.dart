@@ -7,7 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:buyer/features/discovery/data/discovery_api.dart';
+
 import 'support/auth_fakes.dart';
+import 'support/discovery_fakes.dart';
 import 'support/location_fakes.dart';
 
 Finder byId(String id) => find.bySemanticsIdentifier(id);
@@ -25,6 +28,7 @@ Future<void> pumpApp(
         locationServiceProvider.overrideWithValue(FakeLocationService()),
         authRepositoryProvider.overrideWithValue(repo),
         secureStoreProvider.overrideWithValue(store ?? MemStore()),
+        discoveryApiProvider.overrideWithValue(EmptyDiscoveryApi()),
         // push tidak diuji di sini (butuh Firebase/Dio nyata)
         pushLifecycleProvider.overrideWith((ref) {}),
       ],

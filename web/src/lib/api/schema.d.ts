@@ -564,6 +564,38 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/buyer/discover/products': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['discover_products'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/discover/stores': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['discover_stores'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/buyer/location/check': {
 		parameters: {
 			query?: never;
@@ -637,6 +669,70 @@ export interface paths {
 		};
 		get?: never;
 		put: operations['buyer_preferences'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/products/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['product_detail'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/stores/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['store_detail'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/stores/{id}/products': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['store_products'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/stores/{id}/reviews': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['store_reviews'];
+		put?: never;
 		post?: never;
 		delete?: never;
 		options?: never;
@@ -3578,6 +3674,113 @@ export interface operations {
 			};
 		};
 	};
+	discover_products: {
+		parameters: {
+			query: {
+				/** @description Lintang */
+				lat: number;
+				/** @description Bujur */
+				lng: number;
+				/** @description Opsi radius */
+				radius_m?: number;
+				/** @description Cari */
+				q?: string;
+				/** @description distance, price_asc, price_desc, newest */
+				sort?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description ProductCard[] */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	discover_stores: {
+		parameters: {
+			query: {
+				/** @description Lintang */
+				lat: number;
+				/** @description Bujur */
+				lng: number;
+				/** @description Salah satu buyer_radius_options_m */
+				radius_m?: number;
+				/** @description Cari nama toko/produk (min 2 huruf) */
+				q?: string;
+				/** @description distance atau rating */
+				sort?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description StoreCard[] terurut, keyset */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description FORBIDDEN_ROLE / MOCK_LOCATION_DETECTED */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	check: {
 		parameters: {
 			query?: never;
@@ -3766,6 +3969,144 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	product_detail: {
+		parameters: {
+			query: {
+				/** @description Lintang */
+				lat: number;
+				/** @description Bujur */
+				lng: number;
+			};
+			header?: never;
+			path: {
+				/** @description ID produk */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description ProductDetail + is_available */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	store_detail: {
+		parameters: {
+			query: {
+				/** @description Lintang */
+				lat: number;
+				/** @description Bujur */
+				lng: number;
+			};
+			header?: never;
+			path: {
+				/** @description ID toko */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Detail toko */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	store_products: {
+		parameters: {
+			query: {
+				/** @description Lintang */
+				lat: number;
+				/** @description Bujur */
+				lng: number;
+				/** @description Daftar ID dipisah koma */
+				category_id?: string;
+				/** @description Cari */
+				q?: string;
+			};
+			header?: never;
+			path: {
+				/** @description ID toko */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description ProductCard[] toko */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	store_reviews: {
+		parameters: {
+			query?: {
+				/** @description Kursor */
+				cursor?: string;
+			};
+			header?: never;
+			path: {
+				/** @description ID toko */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Ulasan toko (baca saja) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
 			};
 		};
 	};

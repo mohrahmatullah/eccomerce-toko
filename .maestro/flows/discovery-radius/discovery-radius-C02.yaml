@@ -1,0 +1,43 @@
+# discovery-radius-C02: chip 1 km menyaring toko yang lebih jauh. Dijalankan lewat scripts/e2e-discovery.sh.
+appId: com.daridanke.buyer
+tags:
+  - discovery-radius
+  - common
+env:
+  ROLE: buyer
+---
+- runScript: ../../scripts/seed-account.js
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- extendedWaitUntil:
+    visible:
+      id: disc_home
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*Toko Uji A.*"
+    timeout: 20000
+- tapOn:
+    id: disc_radius_chip_1000
+- extendedWaitUntil:
+    notVisible: ".*Toko Uji D.*"
+    timeout: 20000
+- assertVisible: ".*Toko Uji A.*"
+- assertNotVisible: ".*Toko Uji D.*"
+- tapOn:
+    id: disc_radius_chip_3000
+- extendedWaitUntil:
+    visible: ".*Toko Uji D.*"
+    timeout: 20000

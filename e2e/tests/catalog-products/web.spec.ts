@@ -76,6 +76,7 @@ test('C03 cari produk dan ubah stok inline menjadi 20', async ({ page, api }) =>
   await createProduct(api, store, { category_id, name: 'Wortel Manis', stock: 3 });
   await loginSellerWeb(page, store.seller);
   await page.goto('/seller/products');
+  await expect(page.getByTestId('prd-item')).toHaveCount(2); // muat awal selesai sebelum mencari
   await page.getByTestId('prd-search').fill('Bayam');
   await page.getByRole('button', { name: 'Cari' }).click();
   const item = page.getByTestId('prd-item');

@@ -44,6 +44,8 @@ Tanda **[DERIVED]**: angka/key tidak ada di FRD; ditambahkan saat Gate 0 dan per
 | `seller_offline_after_min` | `120` | bilangan bulat 30–1440 | [DERIVED] Penjual dianggap offline setelah tidak terlihat (menit) [VERIFY] |
 | `auto_close_after_missed_orders` | `2` | bilangan bulat 1–10 | [DERIVED] Toko ditutup otomatis setelah pesanan terlewat berturut-turut |
 | `delivery_failed_min_wait_min` | `15` | bilangan bulat 5–60 | [DERIVED] Waktu tunggu minimum sebelum menandai gagal antar (menit, T12) |
+| `prohibited_keywords` | `[]` | daftar teks | Kata terlarang pada nama/deskripsi produk (case-insensitive); produk cocok ditandai moderasi (catalog-products, frd-review A6) |
+| `allow_non_id` | `false` | boolean | Izinkan koordinat di luar bounding box Indonesia pada discovery (hanya uji/pengembangan, SYS-03) |
 
 ## Catatan
 

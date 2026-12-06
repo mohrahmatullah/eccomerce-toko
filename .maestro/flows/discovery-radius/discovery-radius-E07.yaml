@@ -1,0 +1,35 @@
+# discovery-radius-E07: pindah 250 m -> refresh otomatis sekali setelah 5 dtk (jarak 0,8 km menjadi 1,0 km).
+# scripts/e2e-discovery.sh menggeser lokasi emulator saat flow berjalan.
+appId: com.daridanke.buyer
+tags:
+  - discovery-radius
+  - edge
+env:
+  ROLE: buyer
+---
+- runScript: ../../scripts/seed-account.js
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- extendedWaitUntil:
+    visible:
+      id: disc_home
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*0,8 km.*"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: ".*1,0 km.*"
+    timeout: 60000

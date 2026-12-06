@@ -1,0 +1,36 @@
+# discovery-radius-C01: beranda menampilkan toko di sekitar. Dijalankan lewat scripts/e2e-discovery.sh (seed toko + lokasi emulator).
+appId: com.daridanke.buyer
+tags:
+  - discovery-radius
+  - common
+env:
+  ROLE: buyer
+---
+- runScript: ../../scripts/seed-account.js
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- extendedWaitUntil:
+    visible:
+      id: disc_home
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*Toko Uji A.*"
+    timeout: 20000
+- assertVisible: ".*Toko Uji D.*"
+- assertVisible:
+    id: "disc_store_card_.*"
+- assertVisible: ".*0,8 km.*"
+- assertNotVisible: ".*Toko Uji B.*"

@@ -7,7 +7,9 @@ import '../../features/auth/presentation/forgot_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/otp_page.dart';
 import '../../features/auth/presentation/register_page.dart';
-import '../../features/home/presentation/home_page.dart';
+import '../../features/discovery/data/discovery_api.dart';
+import '../../features/discovery/presentation/detail_pages.dart';
+import '../../features/discovery/presentation/home_page.dart';
 import '../location/gps_gate_host.dart';
 
 const _publicRoutes = {'/login', '/register', '/register/otp', '/forgot'};
@@ -52,6 +54,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(path: '/', builder: (_, _) => const HomePage()),
+          GoRoute(
+            path: '/stores/:id',
+            builder: (_, st) => StoreDetailPage(
+              storeId: st.pathParameters['id']!,
+              spot: st.extra as Spot,
+            ),
+          ),
+          GoRoute(
+            path: '/products/:id',
+            builder: (_, st) => ProductDetailPage(
+              productId: st.pathParameters['id']!,
+              spot: st.extra as Spot,
+            ),
+          ),
           GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
           GoRoute(path: '/register', builder: (_, _) => const RegisterPage()),
           GoRoute(

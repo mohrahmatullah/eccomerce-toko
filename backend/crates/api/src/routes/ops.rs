@@ -87,11 +87,15 @@ pub async fn metrics(
     let mut body = format!(
         "# TYPE http_requests_total counter\nhttp_requests_total {}\n\
          # TYPE http_responses_total counter\nhttp_responses_total{{class=\"4xx\"}} {}\nhttp_responses_total{{class=\"5xx\"}} {}\n\
-         # TYPE rate_limited_total counter\nrate_limited_total {}\n",
+         # TYPE rate_limited_total counter\nrate_limited_total {}\n\
+         # TYPE disc_cache_hit_total counter\ndisc_cache_hit_total {}\n\
+         # TYPE disc_cache_miss_total counter\ndisc_cache_miss_total {}\n",
         m.requests_total.load(Ordering::Relaxed),
         m.responses_4xx.load(Ordering::Relaxed),
         m.responses_5xx.load(Ordering::Relaxed),
         m.rate_limited.load(Ordering::Relaxed),
+        m.disc_cache_hit.load(Ordering::Relaxed),
+        m.disc_cache_miss.load(Ordering::Relaxed),
     );
     body.push_str(&worker_metrics);
     Ok((

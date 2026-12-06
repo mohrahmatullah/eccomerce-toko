@@ -441,3 +441,156 @@ async fn c09_keyset_25_toko_tanpa_duplikat_dan_ulasan(pool: PgPool) {
         (StatusCode::OK, Some(0))
     );
 }
+
+fn rig_with(pool: &PgPool, redis: Option<cache::redis::RedisCache>) -> Rig {
+    let r = rig(pool);
+    let state = api::state::Inner::new(r.state.config.clone(), pool.clone(), redis);
+    Rig {
+        router: api::app::router(state.clone()),
+        state,
+    }
+}
+
+/// discovery-radius-3.5: cache kandidat `disc:*` hanya berisi ID; kelayakan dihitung ulang (E05), Redis mati tetap benar.
+#[sqlx::test(migrations = "../../migrations")]
+async fn cache_kandidat_hit_suspend_dalam_ttl_dan_redis_mati(pool: PgPool) {
+    let url = std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://localhost:6379".into());
+    let url = format!(
+        "{}/7",
+        url.trim_end_matches('/')
+            .rsplit_once('/')
+            .filter(|(h, _)| h.contains("://"))
+            .map_or(url.trim_end_matches('/'), |(h, _)| h)
+    );
+    let redis = cache::redis::RedisCache::connect(&url).await.unwrap();
+    redis.flush_db().await.unwrap();
+    let r = rig_with(&pool, Some(redis.clone()));
+    let b = buyer(&r, &pool).await;
+    let a = store_at(&r, &pool, "Toko A", 800.0, 3000, "ACTIVE").await;
+    let _c = store_at(&r, &pool, "Toko C", 900.0, 3000, "ACTIVE").await;
+    let path = format!("/buyer/discover/stores?{}", here("&radius_m=3000"));
+    let (_, v) = bget(&r, &b, &path).await;
+    assert_eq!(names(&v), ["Toko A", "Toko C"]);
+    let (_, v) = bget(&r, &b, &path).await;
+    assert_eq!(names(&v).len(), 2);
+    use std::sync::atomic::Ordering::Relaxed;
+    assert_eq!(
+        (
+            r.state.metrics.disc_cache_miss.load(Relaxed),
+            r.state.metrics.disc_cache_hit.load(Relaxed)
+        ),
+        (1, 1)
+    );
+    // yang tersimpan hanya ID (tanpa nama, jarak, atau harga)
+    let keys = redis.scan_all().await.unwrap();
+    let disc: Vec<_> = keys.iter().filter(|k| k.0.starts_with("disc:")).collect();
+    assert_eq!(disc.len(), 1, "{keys:?}");
+    assert!(
+        !disc[0].2.contains("Toko") && !disc[0].2.contains("distance"),
+        "{}",
+        disc[0].2
+    );
+    // E05: suspend dalam TTL, cache masih hangat -> langsung hilang
+    sqlx::query("UPDATE stores SET status='SUSPENDED' WHERE id = $1")
+        .bind(a)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (_, v) = bget(&r, &b, &path).await;
+    assert_eq!(names(&v), ["Toko C"]);
+    // Redis mati: tetap benar (hitung dari DB)
+    let down = rig_with(&pool, Some(cache::redis::RedisCache::disconnected()));
+    let (st, v) = bget(&down, &b, &path).await;
+    assert_eq!((st, names(&v)), (StatusCode::OK, vec!["Toko C".to_owned()]));
+}
+
+/// discovery-radius-1.1: indeks spasial dan trigram ada dan dipakai planner untuk ST_DWithin.
+#[sqlx::test(migrations = "../../migrations")]
+async fn indeks_discovery_ada_dan_dipakai(pool: PgPool) {
+    for idx in [
+        "stores_loc_gix",
+        "stores_name_trgm",
+        "products_name_trgm",
+        "products_store_status_idx",
+    ] {
+        let n: i64 = sqlx::query_scalar("SELECT count(*) FROM pg_indexes WHERE indexname = $1")
+            .bind(idx)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(n, 1, "indeks {idx} harus ada");
+    }
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("SET LOCAL enable_seqscan = off")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let plan: Vec<String> = sqlx::query_scalar(
+        "EXPLAIN SELECT id FROM stores WHERE ST_DWithin(location, ST_SetSRID(ST_MakePoint(106.8, -6.2), 4326)::geography, 3000)",
+    )
+    .fetch_all(&mut *tx)
+    .await
+    .unwrap();
+    assert!(plan.join("\n").contains("stores_loc_gix"), "{plan:?}");
+}
+
+/// discovery-radius-3.3: unaccent (tanpa aksen menemukan "Café") dan urutan terbaru.
+#[sqlx::test(migrations = "../../migrations")]
+async fn unaccent_dan_urutan_terbaru(pool: PgPool) {
+    let r = rig(&pool);
+    let b = buyer(&r, &pool).await;
+    let s = store_at(&r, &pool, "Toko A", 300.0, 3000, "ACTIVE").await;
+    let k = category(&pool, "Minuman").await;
+    let _lama = product(&pool, s, k, "Kopi Lama", 10000, true, 5.0, "ACTIVE").await;
+    sqlx::query("UPDATE products SET created_at = now() - interval '2 days'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let _cafe = product(&pool, s, k, "Café Susu", 20000, true, 5.0, "ACTIVE").await;
+    let (_, v) = bget(
+        &r,
+        &b,
+        &format!("/buyer/discover/products?{}", here("&q=cafe")),
+    )
+    .await;
+    assert_eq!(names(&v), ["Café Susu"]);
+    let (_, v) = bget(
+        &r,
+        &b,
+        &format!("/buyer/discover/products?{}", here("&sort=newest")),
+    )
+    .await;
+    assert_eq!(names(&v), ["Café Susu", "Kopi Lama"]);
+}
+
+/// discovery-radius-3.7: 60/menit per pengguna; permintaan ke-61 dalam lonjakan -> 429 + Retry-After.
+#[sqlx::test(migrations = "../../migrations")]
+async fn batas_laju_60_per_menit(pool: PgPool) {
+    let url = std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://localhost:6379".into());
+    let redis = cache::redis::RedisCache::connect(&format!("{}/8", url.trim_end_matches('/')))
+        .await
+        .unwrap();
+    redis.flush_db().await.unwrap();
+    let r = rig_with(&pool, Some(redis));
+    let b = buyer(&r, &pool).await;
+    let path = format!("/buyer/discover/stores?{}", here(""));
+    let mut limited = None;
+    for i in 1..=80 {
+        let req = Request::builder()
+            .method("GET")
+            .uri(format!("/api/v1{path}"))
+            .header("authorization", format!("Bearer {}", b.token))
+            .header("x-app-id", "com.daridanke.buyer")
+            .header("x-app-version", "1.0.0")
+            .body(Body::empty())
+            .unwrap();
+        let res = r.router.clone().oneshot(req).await.unwrap();
+        if res.status() == StatusCode::TOO_MANY_REQUESTS {
+            assert!(res.headers().contains_key("retry-after"));
+            limited = Some(i);
+            break;
+        }
+    }
+    let n = limited.expect("harus ada 429");
+    assert!((55..=70).contains(&n), "dibatasi pada permintaan ke-{n}");
+}

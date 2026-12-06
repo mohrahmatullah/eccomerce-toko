@@ -91,9 +91,8 @@ async fn context(state: &AppState, auth: &AuthBuyer, p: &Params) -> Result<Ctx, 
         return Err(bad("Lokasi tidak valid.", "lat", "OUT_OF_RANGE"));
     }
     let allow_non_id = setting(state, "allow_non_id")
-        .await
-        .ok()
-        .and_then(|v| v.as_bool())
+        .await?
+        .as_bool()
         .unwrap_or(false);
     if !allow_non_id && !in_indonesia(lat, lng) {
         return Err(bad(
@@ -348,6 +347,7 @@ macro_rules! stores_sql {
                     OR EXISTS (SELECT 1 FROM products p WHERE p.store_id = s.id AND p.deleted_at IS NULL AND p.status = 'ACTIVE' \
                                AND p.moderation_flag = false AND (unaccent(p.name) ILIKE unaccent($6) \
                                OR word_similarity(unaccent($7), unaccent(p.name)) > 0.4))) \
+               AND ($13::uuid[] IS NULL OR s.id = ANY($13::uuid[])) \
                AND ($8::float8 IS NULL OR s.rating_avg >= $8::float8) \
                AND ($9::uuid[] IS NULL OR EXISTS (SELECT 1 FROM products p WHERE p.store_id = s.id AND p.deleted_at IS NULL \
                     AND p.status = 'ACTIVE' AND p.category_id = ANY($9::uuid[]))) \
@@ -370,10 +370,53 @@ macro_rules! product_sql {
                AND ($13::uuid[] IS NULL OR p.category_id = ANY($13::uuid[])) \
                AND ($14::uuid IS NULL OR s.id = $14::uuid) \
                AND ($15::float8 IS NULL OR s.rating_avg >= $15::float8) \
+               AND ($16::uuid[] IS NULL OR s.id = ANY($16::uuid[])) \
              ) c WHERE ($10::bigint IS NULL OR (c.k, c.product_id) > ($10::bigint, $11::uuid)) \
              ORDER BY c.k, c.product_id LIMIT $12::bigint"
         )
     };
+}
+
+/// Kandidat toko (cache `disc:{geohash7}:{radius}:{filterhash}`, TTL 30 dtk, hanya ID). Kandidat dihitung dengan
+/// margin 300 m (lebih lebar dari satu sel geohash7) sehingga titik lain di sel yang sama tidak kehilangan toko;
+/// kelayakan dan jarak TETAP dihitung ulang dari DB pada setiap permintaan. Redis mati atau hasil terpotong -> None.
+async fn candidates(state: &AppState, c: &Ctx) -> Option<Vec<Uuid>> {
+    const SQL: &str = concat!(
+        "SELECT s.id FROM stores s, ", me!(), " WHERE s.status = 'ACTIVE' AND s.delivery_radius_m >= $5::int \
+         AND ST_DWithin(s.location, me.p, (LEAST($3::int, $4::int) + 300)::float8) \
+         AND ST_DWithin(s.location, me.p, (LEAST(s.delivery_radius_m, $4::int) + 300)::float8) LIMIT 5000"
+    );
+    use std::sync::atomic::Ordering::Relaxed;
+    let redis = state.redis.as_ref()?;
+    let digest = cache::keys::Digest::of(&format!("spatial:{}:{}", c.gmin, c.gmax));
+    let key = cache::keys::disc(
+        &domain::geo::geohash(c.lat, c.lng, 7),
+        c.filter_m as i32,
+        &digest,
+    );
+    if let Ok(Some(raw)) = redis.get(&key).await {
+        if let Ok(ids) = serde_json::from_str::<Vec<Uuid>>(&raw) {
+            state.metrics.disc_cache_hit.fetch_add(1, Relaxed);
+            return Some(ids);
+        }
+    }
+    state.metrics.disc_cache_miss.fetch_add(1, Relaxed);
+    let ids: Vec<Uuid> = sqlx::query_scalar(SQL)
+        .bind(c.lng)
+        .bind(c.lat)
+        .bind(c.filter_m as i32)
+        .bind(c.gmax as i32)
+        .bind(c.gmin as i32)
+        .fetch_all(&state.pool)
+        .await
+        .ok()?;
+    if ids.len() >= 5000 {
+        return None;
+    }
+    if let Ok(raw) = serde_json::to_string(&ids) {
+        let _ = redis.set(&key, &raw).await;
+    }
+    Some(ids)
 }
 
 fn store_card(r: &sqlx::postgres::PgRow, m: &StoreMeta, distance_m: i64) -> Value {
@@ -421,6 +464,7 @@ pub async fn discover_stores(
     } else {
         stores_sql!("(ceil(ST_Distance(s.location, me.p) / 10) * 10)::bigint")
     };
+    let cands = candidates(&state, &c).await;
     let mut items = vec![];
     let mut cursor = f.cursor;
     let mut next = None;
@@ -438,6 +482,7 @@ pub async fn discover_stores(
             .bind(cursor.map(|x| x.0))
             .bind(cursor.map(|x| x.1))
             .bind(f.limit * 3 + 1)
+            .bind(cands.clone())
             .fetch_all(&state.pool)
             .await
             .map_err(db_err)?;
@@ -507,6 +552,7 @@ async fn page_products(
     only_store: Option<Uuid>,
     offline_after: i64,
 ) -> Result<axum::Json<dto::Envelope<Vec<Value>>>, AppError> {
+    let cands = candidates(state, c).await;
     let mut items: Vec<(i64, Uuid, Value)> = vec![];
     let mut cursor = f.cursor;
     let mut next = None;
@@ -527,6 +573,7 @@ async fn page_products(
             .bind(f.categories.clone())
             .bind(only_store)
             .bind(f.min_rating)
+            .bind(cands.clone())
             .fetch_all(&state.pool)
             .await
             .map_err(db_err)?;
