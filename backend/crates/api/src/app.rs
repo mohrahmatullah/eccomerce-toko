@@ -86,6 +86,30 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/me/phone/otp", post(me::phone_otp))
         // grup terproteksi: extractor per role memeriksa kredensial lebih dulu (tidak ada data bocor)
+        .route(
+            "/buyer/discover/stores",
+            get(routes::buyer_discover::discover_stores),
+        )
+        .route(
+            "/buyer/discover/products",
+            get(routes::buyer_discover::discover_products),
+        )
+        .route(
+            "/buyer/stores/{id}",
+            get(routes::buyer_discover::store_detail),
+        )
+        .route(
+            "/buyer/stores/{id}/products",
+            get(routes::buyer_discover::store_products),
+        )
+        .route(
+            "/buyer/stores/{id}/reviews",
+            get(routes::buyer_discover::store_reviews),
+        )
+        .route(
+            "/buyer/products/{id}",
+            get(routes::buyer_discover::product_detail),
+        )
         .route("/buyer/location/check", post(routes::location::check))
         .route("/buyer/devices/fcm", put(notifications::buyer_fcm))
         .route(

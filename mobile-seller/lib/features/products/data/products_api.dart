@@ -33,8 +33,20 @@ class SellerProduct {
   final String status;
 }
 
+class CategoryOption {
+  const CategoryOption(this.id, this.name);
+  final String id;
+  final String name;
+}
+
 abstract class ProductsApi {
   Future<List<SellerProduct>> list({String? q});
+
+  /// Pohon kategori publik diratakan ("Induk > Anak").
+  Future<List<CategoryOption>> categories();
+
+  /// Membuat produk; mengembalikan pesan moderasi bila ada.
+  Future<String?> create(Map<String, dynamic> body);
   Future<void> setStock(String id, double stock);
   Future<void> setStatus(String id, String status);
 }
@@ -63,6 +75,33 @@ class DioProductsApi implements ProductsApi {
       for (final j in r.data!['data'] as List)
         SellerProduct.fromJson(j as Map<String, dynamic>),
     ];
+  });
+
+  @override
+  Future<List<CategoryOption>> categories() => _guard(() async {
+    final r = await _dio.get<Map<String, dynamic>>('/public/categories');
+    final out = <CategoryOption>[];
+    void walk(List nodes, String prefix) {
+      for (final n in nodes) {
+        final m = n as Map<String, dynamic>;
+        final name = '$prefix${m['name']}';
+        out.add(CategoryOption(m['id'] as String, name));
+        walk((m['children'] as List?) ?? const [], '$name > ');
+      }
+    }
+
+    walk(r.data!['data'] as List, '');
+    return out;
+  });
+
+  @override
+  Future<String?> create(Map<String, dynamic> body) => _guard(() async {
+    final r = await _dio.post<Map<String, dynamic>>(
+      '/seller/products',
+      data: body,
+      options: _auth,
+    );
+    return (r.data!['data'] as Map<String, dynamic>)['message'] as String?;
   });
 
   @override

@@ -21,21 +21,21 @@
 ## 6. After code
 - [x] 6.1 Regenerate `openapi/openapi.json`, klien TS dan Dart; perbarui dokumen izin _(selesai 2026-12-06: tes digabung di backend/tests/products_api.rs (10 tes), vitest, flutter test)_
 ## 7. Test data
-- [ ] 7.1 Fixture `e2e/fixtures/products/`, helper `e2e/support/products.ts`, seed kategori uji
+- [x] 7.1 Fixture `e2e/fixtures/products/`, helper `e2e/support/products.ts`, seed kategori uji
 ## 8. E2E (Playwright)
-- [ ] 8.1 `e2e/tests/catalog-products/*.spec.ts`: 23 skenario (C01, C03–C08, N01–N07, E01–E04, M01–M04) dengan fixture role
-- [ ] 8.2 Jalankan dua kali: `npx playwright test e2e/tests/catalog-products` hijau
+- [x] 8.1 `e2e/tests/catalog-products/*.spec.ts`: 23 skenario (C01, C03–C08, N01–N07, E01–E04, M01–M04) dengan fixture role
+- [x] 8.2 Jalankan dua kali: `npx playwright test e2e/tests/catalog-products` hijau
   - Verified (isi saat tick: tanggal, commit, hasil): n/n PASS, twice
 ## 8m. Mobile
-- [ ] 8m.1 Tambah Semantics id `prd_*` sesuai Screens sebelum flow
-- [ ] 8m.2 `(cd mobile-seller && flutter build apk --debug --flavor dev)` sukses
-- [ ] 8m.3 `.maestro/flows/catalog-products/catalog-products-C02.yaml`
-- [ ] 8m.4 Jalankan dua kali di emulator: `maestro test .maestro/flows/catalog-products/` hijau
+- [x] 8m.1 Tambah Semantics id `prd_*` sesuai Screens sebelum flow
+- [x] 8m.2 `(cd mobile-seller && flutter build apk --debug --flavor dev)` sukses
+- [x] 8m.3 `.maestro/flows/catalog-products/catalog-products-C02.yaml`
+- [x] 8m.4 Jalankan dua kali di emulator: `maestro test .maestro/flows/catalog-products/` hijau
   - Verified (isi saat tick: tanggal, commit, hasil): 1/1 PASS, twice, android
 ## 9. Local gate
-- [ ] 9.1 `cargo test --workspace`, `cd web && npm run test`, lint, type-check, `cargo sqlx prepare --check`, openapi diff bersih
+- [x] 9.1 `cargo test --workspace`, `cd web && npm run test`, lint, type-check, `cargo sqlx prepare --check`, openapi diff bersih
 ## 10. Deploy
-- [ ] 10.1 At the owner's go
-- [ ] 10.2 Mobile: `flutter build appbundle --release --flavor prod` dengan CI-held signing; Play internal
+- [ ] 10.1 At the owner's go _(BLOCKED: deploy hanya atas "go" pemilik)_
+- [ ] 10.2 _(BLOCKED: butuh keystore CI)_ Mobile: `flutter build appbundle --release --flavor prod` dengan CI-held signing; Play internal
 ## 11. Definition of Done
-- [ ] 11.1 openspec/definition-of-done.md lulus dengan bukti
+- [x] 11.1 openspec/definition-of-done.md lulus dengan bukti

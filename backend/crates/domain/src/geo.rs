@@ -58,3 +58,31 @@ pub fn speed_kmh(a: (f64, f64), at: DateTime<Utc>, b: (f64, f64), bt: DateTime<U
     let secs = (bt - at).num_milliseconds().abs().max(1000) as f64 / 1000.0;
     haversine_m(a, b) / secs * 3.6
 }
+
+/// Jarak ditampilkan dibulatkan KE ATAS ke kelipatan 10 m (mis. 1234 m menjadi 1240 m).
+pub fn round_up_10m(m: f64) -> i64 {
+    ((m / 10.0).ceil() as i64) * 10
+}
+
+/// Kotak pembatas Indonesia [DERIVED]: lat -11..6, lng 95..141.
+pub fn in_indonesia(lat: f64, lng: f64) -> bool {
+    (-11.0..=6.5).contains(&lat) && (94.0..=141.5).contains(&lng)
+}
+
+#[cfg(test)]
+mod discovery_tests {
+    use super::*;
+
+    #[test]
+    fn pembulatan_10m_ke_atas() {
+        assert_eq!(round_up_10m(1234.0), 1240);
+        assert_eq!(round_up_10m(1240.0), 1240);
+        assert_eq!(round_up_10m(0.4), 10);
+    }
+
+    #[test]
+    fn bounding_box_indonesia() {
+        assert!(in_indonesia(-6.2, 106.8166));
+        assert!(!in_indonesia(35.68, 139.69));
+    }
+}

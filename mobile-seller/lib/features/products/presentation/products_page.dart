@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/error_mapper.dart';
@@ -87,6 +88,13 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Produk')),
+      floatingActionButton: Semantics(
+        identifier: 'prd_add_button',
+        child: FloatingActionButton.extended(
+          onPressed: () => context.go('/products/new'),
+          label: const Text('Tambah produk'),
+        ),
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Column(
@@ -101,7 +109,12 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                   ),
                 Expanded(
                   child: _items.isEmpty
-                      ? const Center(child: Text('Belum ada produk.'))
+                      ? Center(
+                          child: Semantics(
+                            identifier: 'prd_empty',
+                            child: const Text('Belum ada produk.'),
+                          ),
+                        )
                       : ListView(
                           children: [
                             for (final p in _items)

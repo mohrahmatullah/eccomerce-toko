@@ -4,6 +4,7 @@ pub mod auth_admin;
 pub mod auth_buyer;
 pub mod auth_common;
 pub mod auth_seller;
+pub mod buyer_discover;
 pub mod location;
 pub mod me;
 pub mod media;

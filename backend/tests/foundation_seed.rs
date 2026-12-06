@@ -66,6 +66,8 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         // gps-integrity (migrasi 0018) [DERIVED]
         ("gps_risk_challenge_min", json!(30)),
         ("gps_risk_block_min", json!(70)),
+        // catalog-products (migrasi 0023) [VERIFY frd-review A6]
+        ("prohibited_keywords", json!([])),
     ]
 }
 
