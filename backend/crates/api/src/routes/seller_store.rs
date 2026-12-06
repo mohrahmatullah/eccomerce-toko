@@ -16,12 +16,12 @@ use services::onboarding::{OnboardError, OnboardingInput};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-fn db_err(e: sqlx::Error) -> AppError {
+pub(super) fn db_err(e: sqlx::Error) -> AppError {
     AppError::internal(e)
 }
 
 /// Pembeli atau aplikasi lain di rute penjual: `FORBIDDEN_ROLE`; tanpa kredensial tetap 401.
-fn seller(r: Result<AuthSeller, AppError>) -> Result<AuthSeller, AppError> {
+pub(super) fn seller(r: Result<AuthSeller, AppError>) -> Result<AuthSeller, AppError> {
     r.map_err(|e| {
         if e.kind == ErrorKind::AUDIENCE_MISMATCH {
             AppError::new(ErrorKind::FORBIDDEN_ROLE).with_message("Anda tidak memiliki akses.")
@@ -31,11 +31,11 @@ fn seller(r: Result<AuthSeller, AppError>) -> Result<AuthSeller, AppError> {
     })
 }
 
-fn owner_id(a: &AuthSeller) -> Uuid {
+pub(super) fn owner_id(a: &AuthSeller) -> Uuid {
     Uuid::parse_str(&a.0.sub).unwrap_or_default()
 }
 
-async fn my_store(state: &AppState, owner: Uuid) -> Result<(Uuid, String), AppError> {
+pub(super) async fn my_store(state: &AppState, owner: Uuid) -> Result<(Uuid, String), AppError> {
     sqlx::query_as::<_, (Uuid, String)>("SELECT id, status::text FROM stores WHERE owner_id = $1")
         .bind(owner)
         .fetch_optional(&state.pool)
@@ -44,7 +44,7 @@ async fn my_store(state: &AppState, owner: Uuid) -> Result<(Uuid, String), AppEr
         .ok_or_else(AppError::not_found)
 }
 
-fn invalid(msg: &'static str, field: &str, issue: &str) -> AppError {
+pub(super) fn invalid(msg: &'static str, field: &str, issue: &str) -> AppError {
     AppError::validation(field, issue).with_message(msg)
 }
 

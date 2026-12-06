@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+	'/api/v1/admin/categories': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['list'];
+		put?: never;
+		post: operations['create'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/categories/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put: operations['update'];
+		post?: never;
+		delete: operations['remove'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/admin/notifications': {
 		parameters: {
 			query?: never;
@@ -852,6 +884,86 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/seller/products': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['list'];
+		put?: never;
+		post: operations['create'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/products/status': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch: operations['patch_status_bulk'];
+		trace?: never;
+	};
+	'/api/v1/seller/products/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['detail'];
+		put: operations['update'];
+		post?: never;
+		delete: operations['remove'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/products/{id}/status': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch: operations['patch_status'];
+		trace?: never;
+	};
+	'/api/v1/seller/products/{id}/stock': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch: operations['patch_stock'];
+		trace?: never;
+	};
 	'/api/v1/seller/store': {
 		parameters: {
 			query?: never;
@@ -1192,6 +1304,20 @@ export interface components {
 			/** @description `BUYER`, `SELLER`, atau `ADMIN`. */
 			role: string;
 			status: string;
+		};
+		BulkStatusBody: {
+			ids: string[];
+			status: string;
+		};
+		CategoryBody: {
+			icon?: string | null;
+			is_active?: boolean;
+			is_prohibited?: boolean;
+			name: string;
+			/** Format: uuid */
+			parent_id?: string | null;
+			/** Format: int32 */
+			sort_order?: number;
 		};
 		CategoryNode: {
 			children: components['schemas']['CategoryNode'][];
@@ -1680,6 +1806,29 @@ export interface components {
 			media_id: string;
 			upload_url: string;
 		};
+		ProductInput: {
+			/** Format: uuid */
+			category_id: string;
+			description?: string | null;
+			/** Format: double */
+			max_qty_per_order?: number | null;
+			media_ids: string[];
+			/** Format: double */
+			min_qty?: number;
+			name: string;
+			/**
+			 * Format: int64
+			 * @description Rupiah bulat (BIGINT), bukan float.
+			 */
+			price: number;
+			/** Format: double */
+			qty_step?: number;
+			status?: string;
+			/** Format: double */
+			stock?: number;
+			track_stock?: boolean;
+			unit: string;
+		};
 		PublicConfig: {
 			buyer_radius_options_m: number[];
 			maintenance_mode: boolean;
@@ -1766,6 +1915,15 @@ export interface components {
 		StaffOtpBody: {
 			phone: string;
 		};
+		StatusBody: {
+			status: string;
+		};
+		StockBody: {
+			/** Format: double */
+			delta?: number | null;
+			/** Format: double */
+			stock?: number | null;
+		};
 		TemplateTestResult: {
 			message: string;
 			status: string;
@@ -1806,6 +1964,165 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+	list: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Semua kategori (datar, termasuk nonaktif) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	create: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CategoryBody'];
+			};
+		};
+		responses: {
+			/** @description Kategori dibuat */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	update: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID kategori */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CategoryBody'];
+			};
+		};
+		responses: {
+			/** @description Kategori diubah */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	remove: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID kategori */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Kategori dihapus */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description CATEGORY_NOT_EMPTY */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	admin_list: {
 		parameters: {
 			query?: {
@@ -4008,6 +4325,327 @@ export interface operations {
 				};
 			};
 			/** @description Pesanan tidak ditemukan. */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	list: {
+		parameters: {
+			query?: {
+				/** @description Cari nama */
+				q?: string;
+				/** @description ACTIVE atau INACTIVE */
+				status?: string;
+				/** @description Kursor halaman */
+				cursor?: string;
+				/** @description 1-50 */
+				limit?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Daftar produk toko */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	create: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProductInput'];
+			};
+		};
+		responses: {
+			/** @description Produk dibuat; `message` bila menunggu moderasi */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description STORE_NOT_ACTIVE */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description PROHIBITED_CATEGORY */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	patch_status_bulk: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['BulkStatusBody'];
+			};
+		};
+		responses: {
+			/** @description Status massal diubah */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description STORE_NOT_ACTIVE */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	detail: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID produk */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Detail produk */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	update: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID produk */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProductInput'];
+			};
+		};
+		responses: {
+			/** @description Produk diubah */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description STORE_NOT_ACTIVE */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	remove: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID produk */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Dihapus (soft delete) */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	patch_status: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID produk */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StatusBody'];
+			};
+		};
+		responses: {
+			/** @description Status diubah */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description STORE_NOT_ACTIVE */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	patch_stock: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID produk */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StockBody'];
+			};
+		};
+		responses: {
+			/** @description Stok baru */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
 			404: {
 				headers: {
 					[name: string]: unknown;

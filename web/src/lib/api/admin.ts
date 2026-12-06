@@ -217,3 +217,41 @@ export const kycDocumentUrl = async (id: string, docType: string) =>
 
 /** Peran yang boleh memutuskan toko (FRD §2.2 ManageStores); API tetap menolak peran lain. */
 export const canManageStores = (role: string | null): boolean => !!role && OPS_ROLES.includes(role);
+
+// ---- Kategori (catalog-products) ----
+export interface CategoryRow {
+	id: string;
+	parent_id: string | null;
+	name: string;
+	slug: string;
+	sort_order: number;
+	is_active: boolean;
+	is_prohibited: boolean;
+	product_count: number;
+}
+export interface CategoryInput {
+	name: string;
+	parent_id?: string | null;
+	sort_order?: number;
+	is_active?: boolean;
+	is_prohibited?: boolean;
+}
+export const listCategories = async (): Promise<CategoryRow[]> =>
+	(await request<CategoryRow[]>('/admin/categories', { app })).data;
+export const createCategory = async (b: CategoryInput) =>
+	(await request<{ id: string }>('/admin/categories', { app, method: 'POST', csrf: true, body: b }))
+		.data;
+export const updateCategory = async (id: string, b: CategoryInput) =>
+	(
+		await request<{ id: string }>(`/admin/categories/${encodeURIComponent(id)}`, {
+			app,
+			method: 'PUT',
+			csrf: true,
+			body: b
+		})
+	).data;
+export const deleteCategory = async (id: string) =>
+	request(`/admin/categories/${encodeURIComponent(id)}`, { app, method: 'DELETE', csrf: true });
+/** Tombol tambah/ubah kategori: hanya OPS_ADMIN/SUPER_ADMIN (API tetap menolak peran lain). */
+export const canManageCategories = (role: string | null): boolean =>
+	!!role && ['OPS_ADMIN', 'SUPER_ADMIN'].includes(role);

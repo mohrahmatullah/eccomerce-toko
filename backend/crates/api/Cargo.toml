@@ -90,3 +90,7 @@ path = "../../tests/gps_api.rs"
 [[test]]
 name = "onboarding_wizard"
 path = "../../tests/onboarding_wizard.rs"
+
+[[test]]
+name = "products_api"
+path = "../../tests/products_api.rs"

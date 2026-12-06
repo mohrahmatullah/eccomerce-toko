@@ -173,7 +173,7 @@ export async function sha256Hex(file: Blob): Promise<string> {
 /** Unggah berkas KYC: presign, POST multipart ke storage, lalu complete. Mengembalikan `media_id` terverifikasi. */
 export async function uploadMedia(
 	file: File,
-	purpose: 'KTP' | 'SELFIE' | 'STORE'
+	purpose: 'KTP' | 'SELFIE' | 'STORE' | 'PRODUCT'
 ): Promise<string> {
 	const presign = await authed<{
 		media_id: string;
@@ -202,3 +202,94 @@ export async function uploadMedia(
 		);
 	return presign.media_id;
 }
+
+// ---- Produk (catalog-products) ----
+export type Unit =
+	'pcs' | 'kg' | 'gram' | 'ikat' | 'porsi' | 'bungkus' | 'liter' | 'pack' | 'lusin';
+export const UNITS: Unit[] = [
+	'pcs',
+	'kg',
+	'gram',
+	'ikat',
+	'porsi',
+	'bungkus',
+	'liter',
+	'pack',
+	'lusin'
+];
+
+export interface Product {
+	id: string;
+	name: string;
+	description: string | null;
+	category_id: string;
+	/** Rupiah bulat. */
+	price: number;
+	unit: Unit;
+	qty_step: number;
+	min_qty: number;
+	max_qty_per_order: number | null;
+	track_stock: boolean;
+	stock: number;
+	/** Turunan: stok dilacak dan habis. */
+	sold_out: boolean;
+	status: 'ACTIVE' | 'INACTIVE';
+	moderation_flag: boolean;
+	images: Array<{ media_id: string; sort_order: number }>;
+}
+
+export interface ProductInput {
+	name: string;
+	description?: string;
+	category_id: string;
+	price: number;
+	unit: Unit;
+	qty_step: number;
+	min_qty: number;
+	track_stock: boolean;
+	stock: number;
+	status: 'ACTIVE' | 'INACTIVE';
+	media_ids: string[];
+}
+
+export interface CategoryNode {
+	id: string;
+	name: string;
+	children?: CategoryNode[];
+}
+
+export async function listProducts(
+	f: { q?: string; status?: string; cursor?: string } = {}
+): Promise<{ rows: Product[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
+	const t = readTokens();
+	if (!t) throw new ApiError(401, 'UNAUTHENTICATED', 'Autentikasi diperlukan.');
+	const r = await request<Product[]>(`/seller/products${q.size ? `?${q}` : ''}`, {
+		app,
+		token: t.access_token
+	});
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+export const getProduct = (id: string) =>
+	authed<Product>(`/seller/products/${encodeURIComponent(id)}`);
+export const createProduct = (b: ProductInput) =>
+	authed<{ product: Product; message?: string }>('/seller/products', 'POST', b);
+export const updateProduct = (id: string, b: ProductInput) =>
+	authed<{ product: Product; message?: string }>(
+		`/seller/products/${encodeURIComponent(id)}`,
+		'PUT',
+		b
+	);
+export const deleteProduct = (id: string) =>
+	authed<unknown>(`/seller/products/${encodeURIComponent(id)}`, 'DELETE');
+export const setStock = (id: string, stock: number) =>
+	authed<{ id: string; stock: number }>(
+		`/seller/products/${encodeURIComponent(id)}/stock`,
+		'PATCH',
+		{ stock }
+	);
+export const setProductsStatus = (ids: string[], status: 'ACTIVE' | 'INACTIVE') =>
+	authed<{ updated: number }>('/seller/products/status', 'PATCH', { ids, status });
+export const publicCategories = async (): Promise<CategoryNode[]> =>
+	(await request<CategoryNode[]>('/public/categories', { app })).data;

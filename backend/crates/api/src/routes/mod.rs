@@ -1,3 +1,4 @@
+pub mod admin_categories;
 pub mod admin_stores;
 pub mod auth_admin;
 pub mod auth_buyer;
@@ -9,6 +10,7 @@ pub mod media;
 pub mod notifications;
 pub mod ops;
 pub mod public;
+pub mod seller_products;
 pub mod seller_store;
 pub mod testing;
 

@@ -161,6 +161,36 @@ pub fn router(state: AppState) -> Router {
             axum::routing::delete(routes::seller_store::staff_delete),
         )
         .route("/seller/heartbeat", post(routes::seller_store::heartbeat))
+        .route(
+            "/seller/products",
+            get(routes::seller_products::list).post(routes::seller_products::create),
+        )
+        .route(
+            "/seller/products/status",
+            axum::routing::patch(routes::seller_products::patch_status_bulk),
+        )
+        .route(
+            "/seller/products/{id}",
+            get(routes::seller_products::detail)
+                .put(routes::seller_products::update)
+                .delete(routes::seller_products::remove),
+        )
+        .route(
+            "/seller/products/{id}/stock",
+            axum::routing::patch(routes::seller_products::patch_stock),
+        )
+        .route(
+            "/seller/products/{id}/status",
+            axum::routing::patch(routes::seller_products::patch_status),
+        )
+        .route(
+            "/admin/categories",
+            get(routes::admin_categories::list).post(routes::admin_categories::create),
+        )
+        .route(
+            "/admin/categories/{id}",
+            put(routes::admin_categories::update).delete(routes::admin_categories::remove),
+        )
         .route("/admin/stores", get(routes::admin_stores::list))
         .route("/admin/stores/{id}", get(routes::admin_stores::detail))
         .route(

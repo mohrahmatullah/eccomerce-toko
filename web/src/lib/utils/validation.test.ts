@@ -4,7 +4,8 @@ import {
 	hoursValid,
 	radiusInBounds,
 	validNik,
-	validStoreName
+	validStoreName,
+	productErrors
 } from './validation.ts';
 
 describe('validNik', () => {
@@ -80,5 +81,24 @@ describe('hoursValid', () => {
 				{ weekday: 0, open: '12:00', close: '17:00' }
 			])
 		).toBe(false);
+	});
+});
+
+describe('productErrors', () => {
+	const ok = { name: 'Tomat', price: 12000, stock: 12.5, trackStock: true, photos: 1 };
+	it('data valid tanpa galat', () => expect(productErrors(ok)).toEqual({}));
+	it('harga di luar rentang memakai pesan server', () => {
+		expect(productErrors({ ...ok, price: 50 }).price).toBe(
+			'Harga harus antara Rp 100 dan Rp 50.000.000.'
+		);
+		expect(productErrors({ ...ok, price: 60_000_000 }).price).toBe(
+			'Harga harus antara Rp 100 dan Rp 50.000.000.'
+		);
+		expect(productErrors({ ...ok, price: 100.5 }).price).toBeTruthy();
+	});
+	it('stok negatif dan foto', () => {
+		expect(productErrors({ ...ok, stock: -1 }).stock).toBe('Stok tidak boleh negatif.');
+		expect(productErrors({ ...ok, photos: 6 }).photos).toBe('Maksimal 5 foto.');
+		expect(productErrors({ ...ok, photos: 0 }).photos).toBe('Minimal 1 foto.');
 	});
 });

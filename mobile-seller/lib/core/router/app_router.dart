@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/products/presentation/products_page.dart';
 import '../../features/auth/presentation/auth_providers.dart';
 import '../../features/auth/presentation/forgot_page.dart';
 import '../../features/auth/presentation/login_page.dart';
@@ -50,6 +51,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/forgot', builder: (_, _) => const ForgotPage()),
       GoRoute(path: '/sessions', builder: (_, _) => const SessionsPage()),
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingPage()),
+      GoRoute(path: '/products', builder: (_, _) => const ProductsPage()),
       GoRoute(path: '/store', builder: (_, _) => const StorePage()),
     ],
   );

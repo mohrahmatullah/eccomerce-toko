@@ -68,6 +68,10 @@ catalog! {
     // [DERIVED] store-onboarding-kyc (design.md Gate 0).
     LOCATION_CHANGE_COOLDOWN => (StatusCode::CONFLICT, "Lokasi toko hanya dapat diubah sekali dalam 30 hari."),
     ALREADY_EXISTS => (StatusCode::CONFLICT, "Data sudah ada."),
+    // [DERIVED] catalog-products (design.md Gate 0).
+    STORE_NOT_ACTIVE => (StatusCode::CONFLICT, "Toko belum disetujui. Produk belum bisa dipublikasikan."),
+    CATEGORY_NOT_EMPTY => (StatusCode::CONFLICT, "Kategori berisi produk. Nonaktifkan saja."),
+    PROHIBITED_CATEGORY => (StatusCode::UNPROCESSABLE_ENTITY, "Kategori ini tidak diperbolehkan."),
     QUOTE_EXPIRED => (StatusCode::GONE, "Penawaran telah kedaluwarsa."),
     PIN_EXPIRED => (StatusCode::GONE, "PIN telah kedaluwarsa."),
     // [DERIVED] store-onboarding-kyc: titik toko di luar poligon `service_areas` aktif.
@@ -181,8 +185,8 @@ mod tests {
         codes.sort_unstable();
         codes.dedup();
         assert_eq!(codes.len(), n, "kode ganda");
-        // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED] + OUT_OF_SERVICE_AREA + LOCATION_CHANGE_COOLDOWN
-        assert_eq!(n, 42);
+        // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED] + OUT_OF_SERVICE_AREA + LOCATION_CHANGE_COOLDOWN + 3 kode catalog-products
+        assert_eq!(n, 45);
         for k in ErrorKind::ALL {
             assert!(!k.message().is_empty());
         }

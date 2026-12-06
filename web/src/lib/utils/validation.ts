@@ -72,3 +72,26 @@ export function hoursValid(slots: HourSlot[]): boolean {
 	}
 	return true;
 }
+
+export interface ProductFields {
+	name: string;
+	price: number;
+	stock: number;
+	trackStock: boolean;
+	photos: number;
+}
+
+/** Validasi produk di klien (cermin `ProductInput::check` di API; pesan sama, server tetap sumber kebenaran). */
+export function productErrors(p: ProductFields): Record<string, string> {
+	const e: Record<string, string> = {};
+	const n = p.name.trim().length;
+	if (n < 3 || n > 100) e.name = 'Nama produk harus 3 sampai 100 karakter.';
+	if (!Number.isInteger(p.price) || p.price < 100 || p.price > 50_000_000)
+		e.price = 'Harga harus antara Rp 100 dan Rp 50.000.000.';
+	if (p.stock < 0) e.stock = 'Stok tidak boleh negatif.';
+	else if (p.stock > 100_000 || Math.round(p.stock * 1000) !== p.stock * 1000)
+		e.stock = 'Stok harus 0 sampai 100.000.';
+	if (p.photos < 1) e.photos = 'Minimal 1 foto.';
+	if (p.photos > 5) e.photos = 'Maksimal 5 foto.';
+	return e;
+}
