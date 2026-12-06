@@ -77,6 +77,8 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         ("require_handover_photo", json!(false)),
         ("mask_phone", json!(true)),
         ("strike_expiry_days", json!(90)),
+        // disputes-refunds (migrasi 0027) [DERIVED]
+        ("dispute_buyer_message_limit", json!(10)),
     ]
 }
 

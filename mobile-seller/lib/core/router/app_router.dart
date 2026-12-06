@@ -1,6 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../features/disputes/presentation/dispute_detail_page.dart';
+import '../../features/disputes/presentation/disputes_page.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/orders/presentation/handover_page.dart';
@@ -63,6 +67,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/orders/:id/handover',
         builder: (_, st) => HandoverPage(orderId: st.pathParameters['id']!),
+      ),
+      GoRoute(path: '/disputes', builder: (_, _) => const DisputesPage()),
+      GoRoute(
+        path: '/disputes/:id',
+        builder: (_, st) =>
+            DisputeDetailPage(disputeId: st.pathParameters['id']!),
       ),
       GoRoute(path: '/products', builder: (_, _) => const ProductsPage()),
       GoRoute(

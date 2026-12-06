@@ -36,6 +36,86 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/admin/disputes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['list'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/disputes/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['get'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/disputes/{id}/decision': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['decision'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/disputes/{id}/evidence/{media_id}/url': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['evidence_url'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/disputes/{id}/request-evidence': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['request_evidence'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/admin/notifications': {
 		parameters: {
 			query?: never;
@@ -126,6 +206,38 @@ export interface paths {
 		get?: never;
 		put?: never;
 		post: operations['force_cancel'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/refunds/{id}/force': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['force'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/refunds/{id}/mark-defaulted': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['mark_defaulted'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -724,6 +836,102 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/buyer/disputes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['list'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/disputes/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['get'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/disputes/{id}/evidence/{media_id}/url': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['evidence_url'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/disputes/{id}/messages': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['post_message'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/disputes/{id}/refund/confirm': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['confirm_refund'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/disputes/{id}/return/confirm': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['confirm_return'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/buyer/location/check': {
 		parameters: {
 			query?: never;
@@ -862,6 +1070,22 @@ export interface paths {
 		get?: never;
 		put?: never;
 		post: operations['confirm_received'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/orders/{id}/disputes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['open'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -1118,6 +1342,102 @@ export interface paths {
 		get?: never;
 		put: operations['seller_fcm'];
 		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/disputes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['list'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/disputes/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['get'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/disputes/{id}/evidence/{media_id}/url': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['evidence_url'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/disputes/{id}/messages': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['post_message'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/disputes/{id}/respond': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['respond'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/seller/disputes/{id}/return-picked-up': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['return_picked_up'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -1506,6 +1826,22 @@ export interface paths {
 		options?: never;
 		head?: never;
 		patch: operations['patch_stock'];
+		trace?: never;
+	};
+	'/api/v1/seller/refunds/{id}/mark-paid': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['mark_paid'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
 		trace?: never;
 	};
 	'/api/v1/seller/store': {
@@ -1911,6 +2247,31 @@ export interface components {
 		DecisionBody: {
 			reason?: string | null;
 		};
+		DisputeDecisionBody: {
+			/** Format: int64 */
+			amount?: number | null;
+			/** @description `REFUND_FULL|REFUND_PARTIAL|REJECT_COMPLAINT|DELIVERY_FAILED_UPHELD`. */
+			decision: string;
+			/** @description Hanya `REJECT_COMPLAINT`: klaim fiktif -> strike pembeli. */
+			false_claim?: boolean | null;
+			note?: string | null;
+			return_required?: boolean | null;
+		};
+		DisputeEvidenceRequestBody: {
+			message?: string | null;
+			/** @description `BUYER` atau `SELLER`. */
+			to: string;
+		};
+		DisputeMessageBody: {
+			body: string;
+			media_ids?: string[] | null;
+		};
+		DisputeRespondBody: {
+			/** @description `ACCEPT` atau `CONTEST`. */
+			action: string;
+			media_ids?: string[] | null;
+			message?: string | null;
+		};
 		DraftBody: {
 			data: unknown;
 			/** Format: int32 */
@@ -2315,6 +2676,20 @@ export interface components {
 			closed_until?: string | null;
 			open: boolean;
 		};
+		OpenDisputeBody: {
+			description: string;
+			items?: components['schemas']['OpenDisputeItem'][] | null;
+			media_ids?: string[] | null;
+			/** @description `NOT_RECEIVED|WRONG_ITEM|DAMAGED|QUANTITY_SHORT|QUALITY_BAD|OVERCHARGED|OTHER`; diabaikan untuk sanggahan T21. */
+			reason?: string | null;
+			/** Format: int64 */
+			requested_amount?: number | null;
+		};
+		OpenDisputeItem: {
+			order_item_id: string;
+			/** Format: double */
+			qty: number;
+		};
 		OrderBody: {
 			buyer_note?: string | null;
 			confirm_pin?: boolean | null;
@@ -2459,6 +2834,17 @@ export interface components {
 		RefreshBody: {
 			refresh_token: string;
 		};
+		RefundAdminNoteBody: {
+			note?: string | null;
+		};
+		RefundConfirmBody: {
+			note?: string | null;
+			received: boolean;
+		};
+		RefundMarkPaidBody: {
+			note: string;
+			proof_media_id?: string | null;
+		};
 		RegisterBody: {
 			/** @description Harus `true` (ToS dan Kebijakan Privasi). */
 			accept_tos: boolean;
@@ -2480,6 +2866,10 @@ export interface components {
 			order_id: string;
 			short_code: string;
 			status: string;
+		};
+		SellerDisputeMessageBody: {
+			body: string;
+			media_ids?: string[] | null;
 		};
 		/** @description Sesi aktif (satu per perangkat); `id` dipakai di `DELETE /me/sessions/{id}`. */
 		SessionItem: {
@@ -2719,6 +3109,251 @@ export interface operations {
 			};
 		};
 	};
+	list: {
+		parameters: {
+			query?: {
+				/** @description true: hanya yang butuh tindakan, urut admin_sla_at */
+				queue?: boolean;
+				/** @description filter status */
+				status?: string;
+				/** @description filter pesanan */
+				order_id?: string;
+				/** @description 1-50 */
+				limit?: number;
+				/** @description kursor buram */
+				cursor?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Antrean sengketa dengan penanda sla_overdue dan refund */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	get: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Detail + bukti kedua pihak + log PIN/GPS/waktu */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	decision: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DisputeDecisionBody'];
+			};
+		};
+		responses: {
+			/** @description Keputusan tersimpan: T17/T18/T19, ledger, audit */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description butuh re-auth */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description INVALID_STATE_TRANSITION (keputusan ganda) */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	evidence_url: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+				/** @description id media bukti */
+				media_id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description URL baca berumur pendek */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	request_evidence: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DisputeEvidenceRequestBody'];
+			};
+		};
+		responses: {
+			/** @description Permintaan tersimpan; status UNDER_REVIEW */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	admin_list: {
 		parameters: {
 			query?: {
@@ -2928,6 +3563,120 @@ export interface operations {
 		};
 		responses: {
 			/** @description CANCELLED_BY_SELLER dengan cancelled_by=ADMIN, stok kembali, audit, tanpa strike */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	force: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id ledger refund */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RefundAdminNoteBody'];
+			};
+		};
+		responses: {
+			/** @description FORCED_BY_ADMIN, settled_at terisi, audit */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	mark_defaulted: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id ledger refund */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RefundAdminNoteBody'];
+			};
+		};
+		responses: {
+			/** @description DEFAULTED, toko SUSPENDED, strike SELLER_REFUND_DEFAULT diminta */
 			200: {
 				headers: {
 					[name: string]: unknown;
@@ -4673,6 +5422,285 @@ export interface operations {
 			};
 		};
 	};
+	list: {
+		parameters: {
+			query?: {
+				/** @description filter status */
+				status?: string;
+				/** @description filter pesanan */
+				order_id?: string;
+				/** @description 1-50 */
+				limit?: number;
+				/** @description kursor buram */
+				cursor?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Sengketa milik pembeli, terbaru dulu */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	get: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Detail, bukti, pesan, ledger */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	evidence_url: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+				/** @description id media bukti */
+				media_id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description URL baca berumur pendek */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	post_message: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DisputeMessageBody'];
+			};
+		};
+		responses: {
+			/** @description Pesan tersimpan */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description DISPUTE_MESSAGE_LIMIT */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	confirm_refund: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RefundConfirmBody'];
+			};
+		};
+		responses: {
+			/** @description received=true: CONFIRMED_BY_BUYER; received=false: laporan belum menerima */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	confirm_return: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Retur dikonfirmasi pembeli */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	check: {
 		parameters: {
 			query?: never;
@@ -5094,6 +6122,83 @@ export interface operations {
 				};
 			};
 			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	open: {
+		parameters: {
+			query?: never;
+			header: {
+				/** @description UUID wajib */
+				'Idempotency-Key': string;
+			};
+			path: {
+				/** @description id pesanan */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['OpenDisputeBody'];
+			};
+		};
+		responses: {
+			/** @description Replay kunci sama (Idempotent-Replay: true) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Dispute OPEN; T14 (OUT_FOR_DELIVERY), T16 (DELIVERED_PAID), T21 (DELIVERY_FAILED) */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description ALREADY_EXISTS / INVALID_STATE_TRANSITION */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description COMPLAINT_WINDOW_CLOSED / IDEMPOTENCY_KEY_REUSED */
+			422: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -5715,6 +6820,284 @@ export interface operations {
 			};
 			/** @description VALIDATION_ERROR: Token FCM tidak valid. */
 			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	list: {
+		parameters: {
+			query?: {
+				/** @description filter status */
+				status?: string;
+				/** @description filter pesanan */
+				order_id?: string;
+				/** @description 1-50 */
+				limit?: number;
+				/** @description kursor buram */
+				cursor?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Sengketa toko sendiri */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	get: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Detail tanpa data pribadi pembeli */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	evidence_url: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+				/** @description id media bukti */
+				media_id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description URL baca berumur pendek */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	post_message: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SellerDisputeMessageBody'];
+			};
+		};
+		responses: {
+			/** @description Bukti susulan tersimpan */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	respond: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DisputeRespondBody'];
+			};
+		};
+		responses: {
+			/** @description ACCEPT: RESOLVED_REFUND + ledger; CONTEST: SELLER_RESPONDED */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	return_picked_up: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id sengketa */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Retur: barang diambil, menunggu konfirmasi pembeli */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -6898,6 +8281,63 @@ export interface operations {
 				};
 			};
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	mark_paid: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id ledger refund */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['RefundMarkPaidBody'];
+			};
+		};
+		responses: {
+			/** @description SELLER_CLAIMS_PAID, pembeli diminta konfirmasi */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};

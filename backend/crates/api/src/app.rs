@@ -206,6 +206,72 @@ pub fn router(state: AppState) -> Router {
             "/admin/orders/{id}/force-cancel",
             post(routes::admin_orders::force_cancel),
         )
+        .route(
+            "/buyer/orders/{id}/disputes",
+            post(routes::buyer_disputes::open),
+        )
+        .route("/buyer/disputes", get(routes::buyer_disputes::list))
+        .route("/buyer/disputes/{id}", get(routes::buyer_disputes::get))
+        .route(
+            "/buyer/disputes/{id}/messages",
+            post(routes::buyer_disputes::post_message),
+        )
+        .route(
+            "/buyer/disputes/{id}/refund/confirm",
+            post(routes::buyer_disputes::confirm_refund),
+        )
+        .route(
+            "/buyer/disputes/{id}/return/confirm",
+            post(routes::buyer_disputes::confirm_return),
+        )
+        .route(
+            "/buyer/disputes/{id}/evidence/{media_id}/url",
+            get(routes::buyer_disputes::evidence_url),
+        )
+        .route("/seller/disputes", get(routes::seller_disputes::list))
+        .route("/seller/disputes/{id}", get(routes::seller_disputes::get))
+        .route(
+            "/seller/disputes/{id}/respond",
+            post(routes::seller_disputes::respond),
+        )
+        .route(
+            "/seller/disputes/{id}/messages",
+            post(routes::seller_disputes::post_message),
+        )
+        .route(
+            "/seller/disputes/{id}/return-picked-up",
+            post(routes::seller_disputes::return_picked_up),
+        )
+        .route(
+            "/seller/disputes/{id}/evidence/{media_id}/url",
+            get(routes::seller_disputes::evidence_url),
+        )
+        .route(
+            "/seller/refunds/{id}/mark-paid",
+            post(routes::seller_disputes::mark_paid),
+        )
+        .route("/admin/disputes", get(routes::admin_disputes::list))
+        .route("/admin/disputes/{id}", get(routes::admin_disputes::get))
+        .route(
+            "/admin/disputes/{id}/decision",
+            post(routes::admin_disputes::decision),
+        )
+        .route(
+            "/admin/disputes/{id}/request-evidence",
+            post(routes::admin_disputes::request_evidence),
+        )
+        .route(
+            "/admin/disputes/{id}/evidence/{media_id}/url",
+            get(routes::admin_disputes::evidence_url),
+        )
+        .route(
+            "/admin/refunds/{id}/mark-defaulted",
+            post(routes::admin_disputes::mark_defaulted),
+        )
+        .route(
+            "/admin/refunds/{id}/force",
+            post(routes::admin_disputes::force),
+        )
         .route("/buyer/location/check", post(routes::location::check))
         .route("/buyer/devices/fcm", put(notifications::buyer_fcm))
         .route(

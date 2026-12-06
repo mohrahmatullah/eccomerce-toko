@@ -128,3 +128,15 @@ Tiap skenario membuat order dan sengketa unik; Clock dimajukan lewat hook uji.
 
 ### Open questions
 None.
+
+## Keputusan saat apply (2026-12-06, ditetapkan agen; konsisten dengan FRD)
+- Re-auth mediator (menutup `[VERIFY]` SEC-03): hanya `POST /admin/disputes/{id}/decision` memanggil `require_reauth`; login mengisi `reauth_at`.
+- Use case ada di `crates/db/src/dispute_flow.rs` (bukan `services/`). Urutan kunci: baris order lebih dulu, lalu baris sengketa (menserialkan keputusan bersamaan).
+- Jendela komplain dihitung dari `delivered_at` + `complaint_window_hours` (inklusif). Satu sanggahan T21 per pesanan; kedua = `COMPLAINT_WINDOW_CLOSED`.
+- T19 mengisi `orders.delivery_failed_final_at`; job `FINALIZE_DELIVERY_FAILED` (di-enqueue T12) mengisinya pada failed_at + jam sanggah. Strike `BUYER_NO_SHOW` sudah dibuat di T12.
+- Sengketa sanggahan hanya boleh `DELIVERY_FAILED_UPHELD`; penjual hanya CONTEST (celah di frd-review A44). `REFUND_FULL` memakai total pesanan (nominal klien diabaikan). `requested_amount` default total pesanan (0 untuk T21).
+- Setelah `seller_deadline_at`, respons penjual `409`; job menganggap setuju. `request-evidence` mengubah status ke UNDER_REVIEW dan tidak memperpanjang SLA.
+- `mark-defaulted`: butuh laporan pembeli dan `now >= due_at`; toko disuspend, strike `SELLER_REFUND_DEFAULT`. Blacklist progresif milik `fraud-reputation`.
+- Endpoint turunan `[DERIVED]`: `return-picked-up`, `return/confirm`, pesan penjual, URL bukti 3 peran; setting `dispute_buyer_message_limit`=10.
+- Web: penjual membuka `/admin/disputes` mendapat halaman 403 layout ("Anda tidak memiliki akses."); teks "Anda tidak berhak mengakses halaman ini." hanya untuk 403 API.
+- E2E: port stub WA/FCM di `playwright.config.ts` dapat diganti lewat `STUB_PORT` (port 9100 di host ini dipakai Dart DevTools).

@@ -40,7 +40,7 @@ const fn at_least(min: i64) -> Rule {
 }
 
 /// Semua key yang disemai `9000_seed.sql` (34 + 4 login [DERIVED]) beserta aturannya.
-const RULES: [(&str, Rule); 58] = [
+const RULES: [(&str, Rule); 59] = [
     ("radius_global_min_m", int(200, 2000)),
     ("radius_global_max_m", int(2000, 25000)),
     ("buyer_radius_options_m", Rule::IntList),
@@ -75,6 +75,8 @@ const RULES: [(&str, Rule); 58] = [
     ("platform_fee_percent", int(0, 30)),
     ("integrity_mode", Rule::Enum(&["STUB", "REAL"])),
     ("delivery_failed_contest_hours", int(1, 72)),
+    // disputes-refunds [DERIVED]
+    ("dispute_buyer_message_limit", int(1, 50)),
     (
         "cancel_during_delivery_min_seller_distance_m",
         int(100, 1000),
@@ -115,10 +117,10 @@ const RULES: [(&str, Rule); 58] = [
 ];
 
 /// Daftar key (untuk tes kesesuaian dengan seed).
-pub const KEYS: [&str; 58] = {
-    let mut out = [""; 58];
+pub const KEYS: [&str; 59] = {
+    let mut out = [""; 59];
     let mut i = 0;
-    while i < 58 {
+    while i < 59 {
         out[i] = RULES[i].0;
         i += 1;
     }

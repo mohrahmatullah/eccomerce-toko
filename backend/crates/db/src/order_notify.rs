@@ -183,6 +183,36 @@ pub async fn seller_reminder(
     to_seller(conn, &o, order_id, "pengingat_pesanan", params).await
 }
 
+/// disputes-refunds: komplain baru ke penjual (`komplain_baru_penjual`).
+pub async fn dispute_opened(
+    conn: &mut PgConnection,
+    order_id: Uuid,
+    app_url: &str,
+) -> Result<(), OutboxError> {
+    let o = load(conn, order_id).await?;
+    let params = json!({"kode_pesanan": o.code, "tautan": link(app_url, &o.short_code)});
+    to_seller(conn, &o, order_id, "komplain_baru_penjual", params).await
+}
+
+/// disputes-refunds: kabar keputusan/refund ke penjual (`keputusan_sengketa`) dan ke pembeli.
+pub async fn dispute_update(
+    conn: &mut PgConnection,
+    order_id: Uuid,
+    text: &str,
+    seller: bool,
+    buyer: bool,
+) -> Result<(), OutboxError> {
+    let o = load(conn, order_id).await?;
+    if seller {
+        let params = json!({"kode_pesanan": o.code, "keputusan": text});
+        to_seller(conn, &o, order_id, "keputusan_sengketa", params).await?;
+    }
+    if buyer {
+        buyer_status(conn, order_id, text).await?;
+    }
+    Ok(())
+}
+
 /// Pembatalan ke penjual (`pesanan_dibatalkan_penjual`) dan kabar ke pembeli.
 pub async fn order_cancelled(
     conn: &mut PgConnection,

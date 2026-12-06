@@ -1,5 +1,5 @@
 // order-lifecycle-handover 6.2: menyemai penjual, pembeli, toko, dan satu pesanan pada tahap tertentu untuk flow Maestro.
-// Pakai: node e2e/support/seed-order.mjs <pending|accepted400|preparing|out|out-expired|out-wait5>
+// Pakai: node e2e/support/seed-order.mjs <pending|accepted400|preparing|out|out-expired|out-wait5|delivered|disputed>
 // Keluaran: baris KEY=VALUE (dipakai scripts/e2e-orders.sh sebagai `maestro -e`). Butuh backend E2E di :8080 dan psql.
 // Pesanan dan titik toko berada di titik yang sama dengan lokasi emulator (`adb emu geo fix`), jadi dispatch dan serah-terima dalam jangkauan.
 import { execFileSync } from 'node:child_process';
@@ -82,7 +82,20 @@ if (stage !== 'pending') {
   await S('accept', { version: 1 });
   if (stage === 'accepted400') sql(`UPDATE orders SET accepted_at = now() - interval '400 seconds' WHERE id='${orderId}'`);
   if (stage !== 'accepted400') await S('preparing');
-  if (stage.startsWith('out')) await S('dispatch', { gps: gps() });
+  if (stage.startsWith('out') || stage === 'delivered' || stage === 'disputed') await S('dispatch', { gps: gps() });
+  if (stage === 'delivered' || stage === 'disputed') {
+    // disputes-refunds: PIN asli dibaca dari sisi pembeli, lalu penjual menyelesaikan serah-terima.
+    const { pin } = await call('GET', `/buyer/orders/${orderId}/handover`, 'com.daridanke.buyer', buyer.token);
+    await S('deliver', { pin, gps: gps() });
+  }
+  if (stage === 'disputed') {
+    const r = await fetch(`${API}/buyer/orders/${orderId}/disputes`, {
+      method: 'POST',
+      headers: { ...headers('com.daridanke.buyer', buyer.token), 'Idempotency-Key': randomUUID() },
+      body: JSON.stringify({ reason: 'NOT_RECEIVED', description: 'Barang tidak pernah sampai ke rumah', requested_amount: 30000 }),
+    });
+    if (!r.ok) throw new Error(`dispute ${r.status} ${await r.text()}`);
+  }
   if (stage === 'out-expired') sql(`UPDATE order_handovers SET expires_at = now() - interval '1 minute' WHERE order_id='${orderId}'`);
   if (stage === 'out-wait5') {
     await S('location', { gps: gps() });

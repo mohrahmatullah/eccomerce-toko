@@ -64,3 +64,12 @@ Other `[DERIVED]` settings/codes/tables are listed per change in `frd-traceabili
 | A41 | BUY-AUTH-03 | PII snapshot di `orders` setelah hapus akun | Tidak diubah (data transaksi tetap); keputusan retensi PII order milik change `orders` | OPEN [VERIFY] |
 | A42 | §6.7 | Rute admin pertama `PUT /admin/settings/{key}` dibuat di sini agar M05 teruji | `admin-console` memperluas dan memakai `AuthAdmin` | A |
 | A43 | SEC-12/15 | Web penjual (`SellerWeb`) tidak bisa menghasilkan token Play Integrity, tetapi `GpsGuard` menerapkan cek integritas pada audience itu | Klien web mengirim fix tanpa sinyal mock; kebijakan cek integritas untuk web (lewati atau tolak) milik change `gps-integrity` | RESOLVED 2026-12-06: pengguna mengizinkan audience web (`SellerWeb`/`AdminWeb`) melewati cek Play Integrity di `GpsService::check`; mock dan loncat kecepatan tetap berlaku, level integritas dicatat `WEB` |
+
+## Added during `disputes-refunds` apply (2026-12-06)
+| # | FRD | Gap | Keputusan | Status |
+|---|---|---|---|---|
+| A44 | §3.4 T21 | Sanggahan pembeli atas DELIVERY_FAILED hanya punya satu keputusan mediator (`DELIVERY_FAILED_UPHELD`); tidak ada jalur "sanggahan diterima" | Sanggahan diterima belum dimodelkan; penjual hanya bisa CONTEST. Perlu keputusan owner (mis. refund otomatis atau pembatalan strike) | OPEN [VERIFY] |
+| A45 | SEC-03 | Keputusan mediator butuh re-auth | `require_reauth` hanya pada `/disputes/{id}/decision` | A |
+| A46 | §3.4 | Satu sanggahan T21 per pesanan | Sanggahan kedua = `422 COMPLAINT_WINDOW_CLOSED` | A |
+| A47 | §3.6 | `mark-defaulted` | Syarat: laporan pembeli `received=false` dan `now >= due_at`; blacklist progresif milik `fraud-reputation` | A |
+| A48 | §3.4 | Endpoint turunan | `/seller/disputes/{id}/return-picked-up`, `/buyer/disputes/{id}/return/confirm`, `/seller/disputes/{id}/messages`, URL bukti 3 peran, `dispute_buyer_message_limit` | A [DERIVED] |

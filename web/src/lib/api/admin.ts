@@ -303,3 +303,72 @@ export const forceCancelOrder = async (id: string, reason: string): Promise<void
 /** Peran yang boleh batalkan paksa (sama dengan izin server ForceCancelOrder). */
 export const canForceCancel = (role: string | null): boolean =>
 	!!role && ['OPS_ADMIN', 'DISPUTE_MEDIATOR', 'SUPER_ADMIN'].includes(role);
+
+// ---- Sengketa dan refund (disputes-refunds) ----
+import type { AdminDisputeDetail, DisputeRow } from './disputes';
+export type { AdminDisputeDetail, DisputeRow } from './disputes';
+
+export async function listAdminDisputes(
+	f: { status?: string; queue?: boolean; cursor?: string } = {}
+): Promise<{ rows: DisputeRow[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	if (f.status) q.set('status', f.status);
+	if (f.queue) q.set('queue', 'true');
+	if (f.cursor) q.set('cursor', f.cursor);
+	const r = await request<DisputeRow[]>(`/admin/disputes${q.size ? `?${q}` : ''}`, { app });
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+export const getAdminDispute = async (id: string): Promise<AdminDisputeDetail> =>
+	(await request<AdminDisputeDetail>(`/admin/disputes/${encodeURIComponent(id)}`, { app })).data;
+export interface DecisionInput {
+	decision: string;
+	amount?: number;
+	return_required?: boolean;
+	note: string;
+	false_claim?: boolean;
+}
+export const decideDispute = async (id: string, b: DecisionInput): Promise<void> => {
+	await request(`/admin/disputes/${encodeURIComponent(id)}/decision`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: b
+	});
+};
+export const requestEvidence = async (id: string, to: string, message: string): Promise<void> => {
+	await request(`/admin/disputes/${encodeURIComponent(id)}/request-evidence`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: { to, message }
+	});
+};
+export const markRefundDefaulted = async (refundId: string, note: string): Promise<void> => {
+	await request(`/admin/refunds/${encodeURIComponent(refundId)}/mark-defaulted`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: { note }
+	});
+};
+export const forceRefund = async (refundId: string, note: string): Promise<void> => {
+	await request(`/admin/refunds/${encodeURIComponent(refundId)}/force`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: { note }
+	});
+};
+export const reauthAdmin = async (password: string): Promise<void> => {
+	await request('/auth/admin/reauth', { app, method: 'POST', csrf: true, body: { password } });
+};
+export const adminEvidenceUrl = async (id: string, mediaId: string): Promise<string> =>
+	(
+		await request<{ url: string }>(
+			`/admin/disputes/${encodeURIComponent(id)}/evidence/${encodeURIComponent(mediaId)}/url`,
+			{ app }
+		)
+	).data.url;
+/** Peran yang boleh memutus sengketa (sama dengan izin server DecideDispute). */
+export const canDecideDispute = (role: string | null): boolean =>
+	!!role && ['DISPUTE_MEDIATOR', 'SUPER_ADMIN'].includes(role);

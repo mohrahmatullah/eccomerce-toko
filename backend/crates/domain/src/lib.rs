@@ -2,6 +2,7 @@
 
 pub mod clock;
 pub mod cod_limit;
+pub mod disputes;
 pub mod eligibility;
 pub mod fee;
 pub mod geo;

@@ -166,7 +166,7 @@ macro_rules! base_cols {
         "o.id, o.order_code, o.short_code, o.status::text AS status, o.version, o.total_amount, \
     o.subtotal_amount, o.delivery_fee, o.distance_m, o.expires_at, o.created_at, o.updated_at, o.accepted_at, \
     o.dispatched_at, o.delivered_at, o.completed_at, o.cancelled_at, o.cancel_reason, o.cancelled_by::text AS cancelled_by, \
-    o.delivery_failed_at, o.complaint_deadline_at, o.dispatch_deadline_at, o.seller_phone_revealed, o.store_id, \
+    o.delivery_failed_at, o.delivery_failed_final_at, o.complaint_deadline_at, o.dispatch_deadline_at, o.seller_phone_revealed, o.store_id, \
     s.name AS store_name, (SELECT count(*) FROM order_items i WHERE i.order_id = o.id) AS items_count"
     };
 }
@@ -175,11 +175,12 @@ pub(crate) use base_cols;
 pub fn base_json(r: &PgRow, contest_h: i64, now: DateTime<Utc>) -> Value {
     let status: String = r.get("status");
     let failed_at: Option<DateTime<Utc>> = r.get("delivery_failed_at");
+    let finalized: Option<DateTime<Utc>> = r.get("delivery_failed_final_at");
     json!({
         "id": r.get::<Uuid, _>("id"),
         "order_code": r.get::<String, _>("order_code"),
         "short_code": r.get::<String, _>("short_code"),
-        "is_final": is_final(&status, failed_at, contest_h, now),
+        "is_final": finalized.is_some() || is_final(&status, failed_at, contest_h, now),
         "status": status,
         "version": r.get::<i32, _>("version"),
         "total_amount": r.get::<i64, _>("total_amount"),

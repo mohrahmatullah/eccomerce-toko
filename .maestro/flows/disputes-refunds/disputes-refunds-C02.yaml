@@ -1,0 +1,40 @@
+# disputes-refunds-C02: pembeli mengajukan komplain dari pesanan terkirim, lalu melihat status OPEN dan linimasa.
+# Alasan NOT_RECEIVED (foto tidak wajib; galeri sistem tidak diotomasi Maestro, unggah foto diuji di widget test).
+# Jalankan lewat scripts/e2e-disputes.sh C02.
+appId: com.daridanke.buyer
+tags:
+  - disputes-refunds
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/seed-dispute.yaml
+- extendedWaitUntil:
+    visible:
+      id: order_dispute_btn
+    timeout: 20000
+- tapOn:
+    id: order_dispute_btn
+- tapOn:
+    id: dispute_reason_NOT_RECEIVED
+- tapOn:
+    id: dispute_description
+- inputText: "Barang tidak pernah sampai ke rumah"
+- hideKeyboard
+- tapOn:
+    id: dispute_submit_btn
+- extendedWaitUntil:
+    visible: "Sengketa saya"
+    timeout: 20000
+- tapOn:
+    text: "DDK-.*"
+- extendedWaitUntil:
+    visible:
+      id: dispute_status
+    timeout: 20000
+- assertVisible: "Menunggu tanggapan penjual"
+- assertVisible:
+    id: dispute_timeline

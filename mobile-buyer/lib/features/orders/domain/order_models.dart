@@ -96,6 +96,7 @@ class OrderDetail {
     required this.cancelImpact,
     required this.sellerPhone,
     this.freeCancelUntil,
+    this.complaintDeadline,
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) => OrderDetail(
@@ -113,6 +114,9 @@ class OrderDetail {
     freeCancelUntil: j['free_cancel_until'] == null
         ? null
         : DateTime.parse(j['free_cancel_until'] as String),
+    complaintDeadline: j['complaint_deadline_at'] == null
+        ? null
+        : DateTime.parse(j['complaint_deadline_at'] as String),
   );
 
   final OrderSummary summary;
@@ -121,6 +125,7 @@ class OrderDetail {
   final String cancelImpact;
   final String? sellerPhone;
   final DateTime? freeCancelUntil;
+  final DateTime? complaintDeadline;
 
   String get status => summary.status;
   bool get canCancel =>
@@ -131,6 +136,12 @@ class OrderDetail {
         'OUT_FOR_DELIVERY',
       }.contains(status) &&
       cancelImpact != 'BLOCKED';
+
+  /// Jendela komplain terbuka bila sudah terkirim dan tenggat belum lewat.
+  bool complaintOpen(DateTime now) =>
+      status == 'DELIVERED_PAID' &&
+      (complaintDeadline == null || !now.isAfter(complaintDeadline!));
+  bool get hasDispute => status == 'DISPUTED' || status == 'REFUNDED';
   bool get whatsappVisible => sellerPhone != null && status != 'PENDING_SELLER';
 }
 

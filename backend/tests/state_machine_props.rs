@@ -140,3 +140,55 @@ fn final_flags_and_stock_release() {
     assert!(releases_stock(AutoCancelled) && releases_stock(CancelledBySeller));
     assert!(!releases_stock(RejectedBySeller) && !releases_stock(Completed));
 }
+
+/// disputes-refunds 2.1: tepi sengketa T14, T16–T21 diuji dengan aktor yang sah; penjual tidak pernah sah (R1).
+#[test]
+fn dispute_edges_have_exact_actor_sets() {
+    use Status::*;
+    let cases: [(&str, Status, Status, &[Actor]); 7] = [
+        ("T14", OutForDelivery, Disputed, &[Actor::Buyer]),
+        ("T16", DeliveredPaid, Disputed, &[Actor::Buyer]),
+        ("T17", Disputed, Refunded, &[Actor::Admin, Actor::System]),
+        ("T18", Disputed, Completed, &[Actor::Admin]),
+        ("T19", Disputed, DeliveryFailed, &[Actor::Admin]),
+        ("T21", DeliveryFailed, Disputed, &[Actor::Buyer]),
+        (
+            "T15",
+            DeliveredPaid,
+            Completed,
+            &[Actor::System, Actor::Buyer],
+        ),
+    ];
+    for (id, f, t, allowed) in cases {
+        for a in ACTORS {
+            let r = OrderStateMachine::apply(f, t, a);
+            if allowed.contains(&a) {
+                assert_eq!(r.map(|e| e.id), Ok(id), "{id} {a:?}");
+            } else {
+                assert_eq!(
+                    r.map(|e| e.id),
+                    Err(TransitionError::ActorNotAllowed),
+                    "{id} {a:?}"
+                );
+            }
+        }
+    }
+    // order REFUNDED final: tidak ada tepi keluar (T20 hanya mengubah ledger)
+    for t in Status::ALL {
+        for a in ACTORS {
+            assert!(
+                OrderStateMachine::apply(Refunded, t, a).is_err(),
+                "REFUNDED -> {t:?}"
+            );
+        }
+    }
+    // T14 hanya dari OUT_FOR_DELIVERY, T16 hanya dari DELIVERED_PAID
+    for f in Status::ALL {
+        if !matches!(f, OutForDelivery | DeliveredPaid | DeliveryFailed) {
+            assert!(
+                OrderStateMachine::apply(f, Disputed, Actor::Buyer).is_err(),
+                "{f:?} -> DISPUTED"
+            );
+        }
+    }
+}

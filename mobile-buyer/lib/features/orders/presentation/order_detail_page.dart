@@ -151,6 +151,30 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                       child: const Text('Pesanan Diterima Baik'),
                     ),
                   ),
+                if (d.complaintOpen(DateTime.now()))
+                  Semantics(
+                    identifier: 'order_dispute_btn',
+                    child: OutlinedButton(
+                      onPressed: enabled
+                          ? () =>
+                                context.push('/orders/${d.summary.id}/dispute')
+                          : null,
+                      child: const Text('Ajukan komplain'),
+                    ),
+                  )
+                else if (d.status == 'DELIVERED_PAID')
+                  Semantics(
+                    identifier: 'dispute_window_closed_text',
+                    child: const Text('Batas waktu komplain sudah lewat'),
+                  ),
+                if (d.hasDispute)
+                  Semantics(
+                    identifier: 'order_disputes_btn',
+                    child: OutlinedButton(
+                      onPressed: () => context.push('/disputes'),
+                      child: const Text('Lihat sengketa'),
+                    ),
+                  ),
                 if (d.canCancel)
                   Semantics(
                     identifier: 'order_cancel_btn',

@@ -173,7 +173,7 @@ export async function sha256Hex(file: Blob): Promise<string> {
 /** Unggah berkas KYC: presign, POST multipart ke storage, lalu complete. Mengembalikan `media_id` terverifikasi. */
 export async function uploadMedia(
 	file: File,
-	purpose: 'KTP' | 'SELFIE' | 'STORE' | 'PRODUCT' | 'DELIVERY_FAIL' | 'HANDOVER'
+	purpose: 'KTP' | 'SELFIE' | 'STORE' | 'PRODUCT' | 'DELIVERY_FAIL' | 'HANDOVER' | 'DISPUTE_PHOTO'
 ): Promise<string> {
 	const presign = await authed<{
 		media_id: string;
@@ -414,3 +414,41 @@ export async function exportOrdersCsv(): Promise<Blob> {
 	if (!res.ok) throw new ApiError(res.status, 'EXPORT_FAILED', 'Ekspor gagal. Coba lagi.');
 	return res.blob();
 }
+
+// ---- Sengketa dan refund (disputes-refunds) ----
+import type { DisputeDetail, DisputeRow } from './disputes';
+export type { DisputeDetail, DisputeRow } from './disputes';
+
+export async function listDisputes(
+	f: { status?: string; cursor?: string } = {}
+): Promise<{ rows: DisputeRow[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
+	const t = readTokens();
+	if (!t) throw new ApiError(401, 'UNAUTHENTICATED', 'Autentikasi diperlukan.');
+	const r = await request<DisputeRow[]>(`/seller/disputes${q.size ? `?${q}` : ''}`, {
+		app,
+		token: t.access_token
+	});
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+export const getDispute = (id: string) =>
+	authed<DisputeDetail>(`/seller/disputes/${encodeURIComponent(id)}`);
+export const respondDispute = (
+	id: string,
+	b: { action: 'ACCEPT' | 'CONTEST'; message?: string; media_ids?: string[] }
+) => authed<{ status: string }>(`/seller/disputes/${encodeURIComponent(id)}/respond`, 'POST', b);
+export const markRefundPaid = (refundId: string, b: { note: string; proof_media_id?: string }) =>
+	authed<{ status: string }>(
+		`/seller/refunds/${encodeURIComponent(refundId)}/mark-paid`,
+		'POST',
+		b
+	);
+export const returnPickedUp = (id: string) =>
+	authed<unknown>(`/seller/disputes/${encodeURIComponent(id)}/return-picked-up`, 'POST', {});
+export const sellerEvidenceUrl = async (id: string, mediaId: string): Promise<string> =>
+	(
+		await authed<{ url: string }>(
+			`/seller/disputes/${encodeURIComponent(id)}/evidence/${encodeURIComponent(mediaId)}/url`
+		)
+	).url;

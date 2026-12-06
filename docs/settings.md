@@ -19,6 +19,7 @@ Tanda **[DERIVED]**: angka/key tidak ada di FRD; ditambahkan saat Gate 0 dan per
 | `buyer_free_cancel_window_sec` | `300` | bilangan bulat 0–900 | Jendela batal gratis pembeli setelah ACCEPTED (detik) |
 | `complaint_window_hours` | `24` | bilangan bulat 6–72 | Jendela komplain setelah DELIVERED_PAID (jam) |
 | `dispute_seller_response_hours` | `24` | bilangan bulat 6–72 | Batas respons penjual pada sengketa (jam) |
+| `dispute_buyer_message_limit` | `10` | bilangan bulat 1–50 `[DERIVED]` | Batas pesan pembeli per sengketa (`422 DISPUTE_MESSAGE_LIMIT`) |
 | `dispute_admin_sla_hours` | `72` | bilangan bulat 24–168 | SLA admin memutus sengketa (jam) |
 | `refund_settlement_hours` | `48` | bilangan bulat 12–120 | Batas penyelesaian pengembalian tunai (jam) |
 | `handover_max_distance_m` | `150` | bilangan bulat 50–500 | Jarak maksimum penjual ke titik antar saat verifikasi PIN (m) |

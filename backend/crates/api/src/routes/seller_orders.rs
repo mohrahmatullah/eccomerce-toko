@@ -926,6 +926,10 @@ pub async fn delivery_failed(
     )
     .await
     .map_err(db_err)?;
+    let contest_h = int_setting(&state, "delivery_failed_contest_hours").await?;
+    db::dispute_flow::schedule_finalize(&mut tx, id, now, contest_h)
+        .await
+        .map_err(db_err)?;
     notify_buyer(&mut tx, id, status_text(Status::DeliveryFailed)).await?;
     tx.commit().await.map_err(db_err)?;
     publish(&state, &p).await;

@@ -1,0 +1,40 @@
+# disputes-refunds-C03: penjual membuka sengketa, melihat tenggat, membantah, dan status menjadi "Menunggu mediasi".
+# Jalankan lewat scripts/e2e-disputes.sh C03.
+appId: com.daridanke.seller
+tags:
+  - disputes-refunds
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- runFlow:
+    file: ../../subflows/login-seller.yaml
+    env:
+      PHONE: ${SELLER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: seller_open_disputes_button
+- extendedWaitUntil:
+    visible:
+      id: seller_dispute_item_${DISPUTE_ID}
+    timeout: 20000
+- tapOn:
+    id: seller_dispute_item_${DISPUTE_ID}
+- extendedWaitUntil:
+    visible:
+      id: seller_dispute_deadline
+    timeout: 20000
+- tapOn:
+    id: seller_dispute_contest_btn
+- tapOn:
+    id: seller_dispute_message
+- inputText: "Barang sudah diantar dan diterima"
+- hideKeyboard
+- tapOn:
+    id: seller_dispute_submit_btn
+- extendedWaitUntil:
+    visible: "Menunggu mediasi"
+    timeout: 20000
