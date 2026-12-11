@@ -1,5 +1,6 @@
 //! Repository SQLx (FRD §8.1). Hanya SQL terparametrisasi; tidak ada penyambungan string.
 
+pub mod admin_audit;
 pub mod dispute_flow;
 pub mod fraud;
 pub mod geo_queries;

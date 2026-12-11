@@ -895,6 +895,11 @@ impl AuthService {
         .await?)
     }
 
+    /// Cabut semua sesi pengguna (dipakai admin saat suspend/blokir).
+    pub async fn revoke_all_sessions(&self, user_id: Uuid) -> Result<(), AuthError> {
+        self.revoke_sessions(user_id, None).await
+    }
+
     /// Cabut refresh token user dan naikkan epoch access token (semua perangkat, atau semua kecuali satu).
     async fn revoke_sessions(
         &self,

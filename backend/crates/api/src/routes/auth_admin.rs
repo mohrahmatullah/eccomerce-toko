@@ -6,11 +6,10 @@ use crate::extract::{
     AuthAdmin, ClientMeta, Validate, ValidatedJson, ADMIN_COOKIE_NAME, CSRF_COOKIE,
 };
 use crate::state::AppState;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
-use domain::permissions::Permission;
-use dto::{AdminLoginResult, AdminSessionData, AdminUserData, Envelope, SettingValue};
+use dto::{AdminLoginResult, AdminSessionData, AdminUserData, Envelope};
 use serde::Deserialize;
 use services::auth::AdminUser;
 use services::tokens::Audience;
@@ -193,61 +192,4 @@ pub async fn reauth(
 ) -> Result<impl IntoResponse, AppError> {
     state.auth.admin_reauth(&auth.0, body.password).await?;
     Ok(StatusCode::NO_CONTENT)
-}
-
-#[derive(Deserialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SettingBody {
-    /// Nilai JSON sesuai skema key (angka, boolean, enum, daftar).
-    pub value: serde_json::Value,
-}
-
-impl Validate for SettingBody {
-    fn validate(&mut self) -> Vec<(&'static str, &'static str)> {
-        vec![]
-    }
-}
-
-#[utoipa::path(
-    put, path = "/api/v1/admin/settings/{key}", tag = "admin",
-    params(("key" = String, Path, description = "Key setting")),
-    request_body = SettingBody,
-    responses(
-        (status = 200, description = "Setting diubah", body = Envelope<SettingValue>),
-        (status = 400, description = "VALIDATION_ERROR (di luar rentang)", body = dto::ApiError),
-        (status = 401, description = "UNAUTHENTICATED (termasuk butuh re-auth)", body = dto::ApiError),
-        (status = 403, description = "FORBIDDEN_ROLE atau CSRF_INVALID", body = dto::ApiError),
-        (status = 404, description = "NOT_FOUND (key tidak dikenal)", body = dto::ApiError)
-    )
-)]
-pub async fn put_setting(
-    State(state): State<AppState>,
-    auth: AuthAdmin,
-    Path(key): Path<String>,
-    ValidatedJson(body): ValidatedJson<SettingBody>,
-) -> Result<impl IntoResponse, AppError> {
-    auth.require(Permission::SettingsWrite)?;
-    state.auth.require_reauth(&auth.0).await?;
-    state
-        .settings
-        .update(&key, body.value.clone(), auth.0.user_id)
-        .await
-        .map_err(|e| match e {
-            db::settings::SettingsError::Validation(
-                domain::settings_schema::SettingError::UnknownKey,
-            ) => AppError::not_found(),
-            db::settings::SettingsError::NotFound => AppError::not_found(),
-            db::settings::SettingsError::Validation(v) => {
-                let issue = match v {
-                    domain::settings_schema::SettingError::OutOfRange => "OUT_OF_RANGE",
-                    _ => "WRONG_TYPE",
-                };
-                AppError::validation("value", issue)
-            }
-            db::settings::SettingsError::Internal(e) => AppError::internal(e),
-        })?;
-    Ok(ok(SettingValue {
-        key,
-        value: body.value,
-    }))
 }

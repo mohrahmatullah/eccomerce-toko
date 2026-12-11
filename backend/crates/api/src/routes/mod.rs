@@ -1,8 +1,16 @@
+pub mod admin_admins;
+pub mod admin_announcements;
+pub mod admin_audit;
 pub mod admin_categories;
+pub mod admin_common;
+pub mod admin_dashboard;
 pub mod admin_disputes;
 pub mod admin_orders;
+pub mod admin_reports;
 pub mod admin_reviews;
+pub mod admin_settings;
 pub mod admin_stores;
+pub mod admin_users;
 pub mod auth_admin;
 pub mod auth_buyer;
 pub mod auth_common;

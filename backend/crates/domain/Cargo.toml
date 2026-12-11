@@ -42,3 +42,7 @@ path = "../../tests/dispute_rules.rs"
 [[test]]
 name = "fraud_rules"
 path = "../../tests/fraud_rules.rs"
+
+[[test]]
+name = "csv_escape"
+path = "../../tests/csv_escape.rs"

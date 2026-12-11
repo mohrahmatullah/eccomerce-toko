@@ -127,3 +127,7 @@ path = "../../tests/buyer_profile.rs"
 [[test]]
 name = "reviews"
 path = "../../tests/reviews.rs"
+
+[[test]]
+name = "admin_console_api"
+path = "../../tests/admin_console_api.rs"

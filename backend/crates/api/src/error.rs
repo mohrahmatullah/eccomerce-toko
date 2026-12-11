@@ -70,6 +70,8 @@ catalog! {
     // [DERIVED] store-onboarding-kyc (design.md Gate 0).
     LOCATION_CHANGE_COOLDOWN => (StatusCode::CONFLICT, "Lokasi toko hanya dapat diubah sekali dalam 30 hari."),
     ALREADY_EXISTS => (StatusCode::CONFLICT, "Data sudah ada."),
+    // [DERIVED] admin-console (design.md Gate 0).
+    LAST_SUPER_ADMIN => (StatusCode::CONFLICT, "Super admin terakhir tidak dapat dinonaktifkan."),
     // [DERIVED] cart-checkout-cod (design.md Gate 0).
     CART_STORE_MISMATCH => (StatusCode::CONFLICT, "Keranjang berisi produk dari toko lain."),
     ITEM_UNAVAILABLE => (StatusCode::CONFLICT, "Ada produk yang tidak tersedia."),
@@ -198,7 +200,7 @@ mod tests {
         codes.dedup();
         assert_eq!(codes.len(), n, "kode ganda");
         // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED] + OUT_OF_SERVICE_AREA + LOCATION_CHANGE_COOLDOWN + 3 kode catalog-products + 3 kode cart-checkout-cod + DISPUTE_MESSAGE_LIMIT + CONSENT_REQUIRED + EXPORT_EXPIRED
-        assert_eq!(n, 53);
+        assert_eq!(n, 54); // + LAST_SUPER_ADMIN (admin-console)
         for k in ErrorKind::ALL {
             assert!(!k.message().is_empty());
         }
