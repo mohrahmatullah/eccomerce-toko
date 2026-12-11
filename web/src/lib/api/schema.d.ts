@@ -4,6 +4,150 @@
  */
 
 export interface paths {
+	'/api/v1/admin/admins': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['list'];
+		put?: never;
+		post: operations['create'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/admins/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put: operations['update'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/admins/{id}/deactivate': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['deactivate'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/admins/{id}/reset-2fa': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['reset_2fa'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/announcements': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['list'];
+		put?: never;
+		post: operations['create'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/announcements/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put: operations['update'];
+		post?: never;
+		delete: operations['remove'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/audit-logs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['list'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/buyers': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['list'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/buyers/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['detail'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/admin/categories': {
 		parameters: {
 			query?: never;
@@ -31,6 +175,22 @@ export interface paths {
 		put: operations['update'];
 		post?: never;
 		delete: operations['remove'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/dashboard/summary': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['summary'];
+		put?: never;
+		post?: never;
+		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -260,6 +420,118 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/admin/reports/cancellations.csv': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['cancellations'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/reports/orders.csv': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['orders'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/reports/stores.csv': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['stores'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/reviews': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['list'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/reviews/{id}/hide': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['hide'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/reviews/{id}/unhide': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['unhide'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['list'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/admin/settings/{key}': {
 		parameters: {
 			query?: never;
@@ -270,6 +542,38 @@ export interface paths {
 		get?: never;
 		put: operations['put_setting'];
 		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/settings/{key}/history': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['history'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/settings/{key}/rollback': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['rollback'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -420,6 +724,22 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/admin/users/{id}/activate': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['activate'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/admin/users/{id}/blacklist': {
 		parameters: {
 			query?: never;
@@ -452,6 +772,22 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/admin/users/{id}/devices/{device_id}/block': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['block_device'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/admin/users/{id}/strikes/reset': {
 		parameters: {
 			query?: never;
@@ -462,6 +798,22 @@ export interface paths {
 		get?: never;
 		put?: never;
 		post: operations['reset_strikes'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/admin/users/{id}/suspend': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['suspend'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -1188,6 +1540,22 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/buyer/orders/{id}/review': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['post_review'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/buyer/products/{id}': {
 		parameters: {
 			query?: never;
@@ -1197,6 +1565,22 @@ export interface paths {
 		};
 		get: operations['product_detail'];
 		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/buyer/profile': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['get_profile'];
+		put: operations['put_profile'];
 		post?: never;
 		delete?: never;
 		options?: never;
@@ -1284,6 +1668,54 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/consents': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['get_consents'];
+		put?: never;
+		post: operations['post_consent'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/export': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['request_export'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/export/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['get_export'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/password': {
 		parameters: {
 			query?: never;
@@ -1359,6 +1791,22 @@ export interface paths {
 		put?: never;
 		post?: never;
 		delete: operations['revoke_session'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/public/announcements': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['public_list'];
+		put?: never;
+		post?: never;
+		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -2312,6 +2760,33 @@ export interface components {
 			/** Format: uuid */
 			id: string;
 		};
+		AnnouncementBody: {
+			/** @description `BUYER|SELLER|ALL`. */
+			audience: string;
+			/** @description Maks 300 karakter. */
+			body: string;
+			/** Format: date-time */
+			ends_at: string;
+			is_active?: boolean | null;
+			/** @description `INFO|WARNING`. */
+			severity: string;
+			/** Format: date-time */
+			starts_at: string;
+			/** @description 3-80 karakter. */
+			title: string;
+		};
+		/** @description Perubahan parsial; hanya field yang dikirim yang diubah. */
+		AnnouncementPatch: {
+			audience?: string | null;
+			body?: string | null;
+			/** Format: date-time */
+			ends_at?: string | null;
+			is_active?: boolean | null;
+			severity?: string | null;
+			/** Format: date-time */
+			starts_at?: string | null;
+			title?: string | null;
+		};
 		/** @description Envelope galat `{error, meta}`. */
 		ApiError: {
 			error: components['schemas']['ApiErrorBody'];
@@ -2340,6 +2815,8 @@ export interface components {
 		};
 		/** @description Profil ringkas pada respons autentikasi. */
 		AuthUser: {
+			/** @description Sub-peran admin; hanya ada pada sesi admin (`GET /me`). */
+			admin_role?: string | null;
 			full_name: string;
 			/** Format: uuid */
 			id: string;
@@ -2399,6 +2876,20 @@ export interface components {
 			new_phone: string;
 			/** @description OTP yang dikirim ke nomor lama. */
 			old_otp_code: string;
+		};
+		ConsentBody: {
+			/** @description `TOS` atau `PRIVACY`. */
+			kind: string;
+			/** @description Harus sama dengan versi terkini. */
+			version: string;
+		};
+		CreateAdminBody: {
+			/** @description `SUPER_ADMIN|OPS_ADMIN|DISPUTE_MEDIATOR|SUPPORT_VIEWER`. */
+			admin_role: string;
+			email: string;
+			full_name: string;
+			/** @description Sandi awal (kebijakan sandi platform); diganti pemilik setelah masuk. */
+			password: string;
 		};
 		DecisionBody: {
 			reason?: string | null;
@@ -2476,6 +2967,8 @@ export interface components {
 		Envelope_AuthUser: {
 			/** @description Profil ringkas pada respons autentikasi. */
 			data: {
+				/** @description Sub-peran admin; hanya ada pada sesi admin (`GET /me`). */
+				admin_role?: string | null;
 				full_name: string;
 				/** Format: uuid */
 				id: string;
@@ -2565,9 +3058,15 @@ export interface components {
 		Envelope_PublicConfig: {
 			data: {
 				buyer_radius_options_m: number[];
+				/** @description Kontak DPO; string kosong bila belum diisi pemilik. */
+				dpo_contact: string;
 				maintenance_mode: boolean;
 				min_app_version: components['schemas']['MinAppVersion'];
+				/** @description Versi Kebijakan Privasi terkini (PRV-01). */
+				privacy_version: string;
 				tos_url: string;
+				/** @description Versi Syarat Layanan terkini (PRV-01). */
+				tos_version: string;
 			};
 			meta: components['schemas']['Meta'];
 		};
@@ -2944,11 +3443,21 @@ export interface components {
 			track_stock?: boolean;
 			unit: string;
 		};
+		ProfileBody: {
+			/** @description 2-60 karakter, tanpa karakter kontrol. */
+			full_name: string;
+		};
 		PublicConfig: {
 			buyer_radius_options_m: number[];
+			/** @description Kontak DPO; string kosong bila belum diisi pemilik. */
+			dpo_contact: string;
 			maintenance_mode: boolean;
 			min_app_version: components['schemas']['MinAppVersion'];
+			/** @description Versi Kebijakan Privasi terkini (PRV-01). */
+			privacy_version: string;
 			tos_url: string;
+			/** @description Versi Syarat Layanan terkini (PRV-01). */
+			tos_version: string;
 		};
 		PublicStats: {
 			/** Format: int64 */
@@ -3023,6 +3532,19 @@ export interface components {
 			short_code: string;
 			status: string;
 		};
+		ReviewBody: {
+			/** @description Opsional, maksimal 500 karakter; tag HTML dan karakter kontrol dibuang. */
+			comment?: string | null;
+			/**
+			 * Format: int64
+			 * @description 1-5.
+			 */
+			rating: number;
+		};
+		ReviewHideBody: {
+			/** @description Alasan opsional, maksimal 300 karakter. */
+			reason?: string | null;
+		};
 		SellerDisputeMessageBody: {
 			body: string;
 			media_ids?: string[] | null;
@@ -3043,6 +3565,11 @@ export interface components {
 			platform: string;
 		};
 		SettingBody: {
+			/**
+			 * Format: date-time
+			 * @description `updated_at` yang dibaca klien; bila sudah berbeda -> 409 `VERSION_CONFLICT`.
+			 */
+			expected_updated_at?: string | null;
 			/** @description Nilai JSON sesuai skema key (angka, boolean, enum, daftar). */
 			value: unknown;
 		};
@@ -3087,6 +3614,19 @@ export interface components {
 			example: string;
 			name: string;
 		};
+		UpdateAdminBody: {
+			admin_role?: string | null;
+			full_name?: string | null;
+		};
+		UserActionBody: {
+			/** @description Wajib untuk suspend dan blokir perangkat; opsional untuk aktifkan. */
+			reason?: string | null;
+			/**
+			 * Format: date-time
+			 * @description Hanya suspend: batas penangguhan (harus di masa depan).
+			 */
+			until?: string | null;
+		};
 		WaNotifyBody: {
 			wa_notify: boolean;
 		};
@@ -3109,6 +3649,523 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+	list: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Akun admin (tanpa rahasia) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	create: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateAdminBody'];
+			};
+		};
+		responses: {
+			/** @description Admin dibuat (TOTP didaftarkan saat login pertama) */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description ALREADY_EXISTS */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	update: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id admin */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UpdateAdminBody'];
+			};
+		};
+		responses: {
+			/** @description Peran/nama diubah, sesi target dicabut bila peran berubah */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description LAST_SUPER_ADMIN */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	deactivate: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id admin */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Admin nonaktif, sesi dicabut */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description LAST_SUPER_ADMIN */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	reset_2fa: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id admin */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description TOTP dan kode pemulihan dihapus; didaftarkan ulang pada login berikutnya */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	list: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Semua pengumuman, terbaru dulu */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	create: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AnnouncementBody'];
+			};
+		};
+		responses: {
+			/** @description Pengumuman dibuat */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	update: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id pengumuman */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AnnouncementPatch'];
+			};
+		};
+		responses: {
+			/** @description Pengumuman diubah */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	remove: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id pengumuman */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Pengumuman dihapus */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	list: {
+		parameters: {
+			query?: {
+				/** @description aksi persis */
+				action?: string;
+				/** @description pelaku */
+				admin_id?: string;
+				/** @description jenis target */
+				target_type?: string;
+				/** @description RFC 3339 */
+				from?: string;
+				/** @description RFC 3339 */
+				to?: string;
+				/** @description 1-100 */
+				limit?: number;
+				/** @description kursor buram */
+				cursor?: string;
+				/** @description `csv` untuk ekspor */
+				format?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Baris audit terbaru dulu, atau CSV */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	list: {
+		parameters: {
+			query?: {
+				/** @description nama atau nomor telepon */
+				q?: string;
+				/** @description 1-100 */
+				limit?: number;
+				/** @description kursor buram */
+				cursor?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Pembeli, terbaru dulu */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	detail: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id pembeli */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Profil, perangkat, order terakhir, strike, sengketa, status blacklist */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	list: {
 		parameters: {
 			query?: never;
@@ -3259,6 +4316,40 @@ export interface operations {
 			};
 			/** @description CATEGORY_NOT_EMPTY */
 			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	summary: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description KPI: pesanan hari ini/berjalan, GMV, tingkat batal 7 hari, rata-rata respons penjual, sengketa terbuka dan lewat SLA, toko menunggu approval, WA gagal 24 jam, insiden mock GPS 24 jam */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -3915,6 +5006,276 @@ export interface operations {
 			};
 		};
 	};
+	cancellations: {
+		parameters: {
+			query?: {
+				/** @description RFC 3339 */
+				from?: string;
+				/** @description RFC 3339 */
+				to?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description CSV pesanan dibatalkan/ditolak/otomatis batal */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/csv': unknown;
+				};
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	orders: {
+		parameters: {
+			query?: {
+				/** @description RFC 3339, bawaan 31 hari lalu */
+				from?: string;
+				/** @description RFC 3339, bawaan sekarang */
+				to?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description CSV pesanan */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/csv': unknown;
+				};
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	stores: {
+		parameters: {
+			query?: {
+				/** @description RFC 3339, filter tanggal dibuat */
+				from?: string;
+				/** @description RFC 3339 */
+				to?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description CSV toko */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'text/csv': unknown;
+				};
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	list: {
+		parameters: {
+			query?: {
+				/** @description filter toko */
+				store_id?: string;
+				/** @description filter tersembunyi */
+				hidden?: boolean;
+				/** @description 1-50 */
+				limit?: number;
+				/** @description kursor buram */
+				cursor?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Daftar ulasan, terbaru dulu */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	hide: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID ulasan */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ReviewHideBody'];
+			};
+		};
+		responses: {
+			/** @description Ulasan tersembunyi; agregat toko dihitung ulang (idempoten) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	unhide: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID ulasan */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Ulasan tampil kembali; agregat dihitung ulang */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	list: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Semua setting dengan aturan rentang */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	put_setting: {
 		parameters: {
 			query?: never;
@@ -3949,7 +5310,7 @@ export interface operations {
 					'application/json': components['schemas']['ApiError'];
 				};
 			};
-			/** @description UNAUTHENTICATED (termasuk butuh re-auth) */
+			/** @description UNAUTHENTICATED (butuh re-auth) */
 			401: {
 				headers: {
 					[name: string]: unknown;
@@ -3968,6 +5329,106 @@ export interface operations {
 				};
 			};
 			/** @description NOT_FOUND (key tidak dikenal) */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description VERSION_CONFLICT */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	history: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Key setting */
+				key: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Riwayat perubahan, terbaru dulu (maks 50) */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	rollback: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description Key setting */
+				key: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Nilai kembali ke old_value terakhir */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description Tanpa riwayat */
 			404: {
 				headers: {
 					[name: string]: unknown;
@@ -4349,6 +5810,55 @@ export interface operations {
 			};
 		};
 	};
+	activate: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id pembeli */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UserActionBody'];
+			};
+		};
+		responses: {
+			/** @description Akun ACTIVE, audit */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	blacklist_add: {
 		parameters: {
 			query?: never;
@@ -4447,6 +5957,57 @@ export interface operations {
 			};
 		};
 	};
+	block_device: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id pembeli */
+				id: string;
+				/** @description id perangkat */
+				device_id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UserActionBody'];
+			};
+		};
+		responses: {
+			/** @description Perangkat diblokir (flag + blacklist DEVICE), sesinya dicabut, audit */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	reset_strikes: {
 		parameters: {
 			query?: never;
@@ -4487,6 +6048,63 @@ export interface operations {
 				};
 			};
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	suspend: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description id pembeli */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['UserActionBody'];
+			};
+		};
+		responses: {
+			/** @description Akun SUSPENDED, sesi dicabut, audit */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -6661,6 +8279,64 @@ export interface operations {
 			};
 		};
 	};
+	post_review: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID pesanan milik pembeli */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ReviewBody'];
+			};
+		};
+		responses: {
+			/** @description Ulasan tersimpan; rating toko dihitung ulang */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description INVALID_STATE_TRANSITION atau ALREADY_EXISTS */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	product_detail: {
 		parameters: {
 			query: {
@@ -6686,6 +8362,71 @@ export interface operations {
 				content?: never;
 			};
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	get_profile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Profil milik sendiri: full_name, phone, wa_notify */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	put_profile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ProfileBody'];
+			};
+		};
+		responses: {
+			/** @description Nama tersimpan */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description VALIDATION_ERROR */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			403: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -6911,6 +8652,128 @@ export interface operations {
 			};
 		};
 	};
+	get_consents: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Versi terkini dan yang disetujui; required=true bila ada yang kedaluwarsa */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	post_consent: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ConsentBody'];
+			};
+		};
+		responses: {
+			/** @description Persetujuan tercatat */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description VALIDATION_ERROR: versi bukan yang terkini */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	request_export: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Permintaan ekspor diterima (PENDING) */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description RATE_LIMITED: dalam export_cooldown_hours */
+			429: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	get_export: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID ekspor milik sendiri */
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Status; READY menyertakan download_url berumur <= 60 detik */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+			/** @description EXPORT_EXPIRED */
+			410: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
 	change_password: {
 		parameters: {
 			query?: never;
@@ -7112,6 +8975,35 @@ export interface operations {
 			};
 			/** @description NOT_FOUND (bukan sesi milik sendiri) */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApiError'];
+				};
+			};
+		};
+	};
+	public_list: {
+		parameters: {
+			query?: {
+				/** @description BUYER atau SELLER; pengumuman ALL selalu ikut */
+				audience?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Pengumuman aktif sekarang */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: {
 				headers: {
 					[name: string]: unknown;
 				};
