@@ -412,3 +412,25 @@ export const unhideReview = async (id: string): Promise<void> => {
 		body: {}
 	});
 };
+
+// ---- Flag fraud (fraud-reputation; admin-console A79) ----
+export type FraudFlagStatus = 'OPEN' | 'REVIEWED';
+export interface FraudFlagRow {
+	id: string;
+	kind: string;
+	subject_type: string;
+	subject_id: string;
+	/** Hitungan/ID hasil pola (mis. `{ cancels_24h: 6, accounts: 3 }`); tanpa data kontak. */
+	detail: Record<string, string | number | boolean | null>;
+	status: FraudFlagStatus;
+	created_at: string;
+}
+
+export async function listFraudFlags(
+	f: { status?: FraudFlagStatus; kind?: string } = {}
+): Promise<FraudFlagRow[]> {
+	const q = new URLSearchParams();
+	for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
+	const qs = q.size ? `?${q}` : '';
+	return (await request<FraudFlagRow[]>(`/admin/fraud-flags${qs}`, { app })).data;
+}
