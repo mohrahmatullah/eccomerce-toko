@@ -1434,3 +1434,14 @@ async fn report_csv_downloads_escape_formulas_and_are_role_gated(pool: PgPool) {
         }
     }
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn me_exposes_admin_role_only_for_admin_sessions(pool: PgPool) {
+    let r = rig(&pool).await;
+    for role in ["SUPER_ADMIN", "SUPPORT_VIEWER"] {
+        let a = admin(&r, &pool, role).await;
+        let (st, v) = call(&r, &a, "GET", "/me", None).await;
+        assert_eq!(st, StatusCode::OK, "{v}");
+        assert_eq!(v["data"]["admin_role"], role);
+    }
+}

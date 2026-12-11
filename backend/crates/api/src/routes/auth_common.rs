@@ -205,6 +205,7 @@ pub fn session_dto(s: Session) -> AuthSession {
             full_name: s.user.full_name,
             phone_e164: s.user.phone_e164,
             status: s.user.status.into(),
+            admin_role: None,
         },
     }
 }

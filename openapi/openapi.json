@@ -10680,6 +10680,13 @@
           "status"
         ],
         "properties": {
+          "admin_role": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sub-peran admin; hanya ada pada sesi admin (`GET /me`)."
+          },
           "full_name": {
             "type": "string"
           },
@@ -11219,6 +11226,13 @@
               "status"
             ],
             "properties": {
+              "admin_role": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Sub-peran admin; hanya ada pada sesi admin (`GET /me`)."
+              },
               "full_name": {
                 "type": "string"
               },

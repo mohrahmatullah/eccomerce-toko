@@ -130,6 +130,9 @@ pub struct AuthUser {
     pub full_name: String,
     pub phone_e164: String,
     pub status: String,
+    /// Sub-peran admin; hanya ada pada sesi admin (`GET /me`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub admin_role: Option<String>,
 }
 
 /// Sesi baru: access JWT 15 menit dan refresh token opak (FRD §6.3).
