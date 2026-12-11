@@ -23,7 +23,7 @@
 ## Catatan jujur
 - Berkas tes backend digabung: migrations_privacy, buyer_profile, reviews, privacy_jobs (tasks.md menyebut berkas terpisah).
 - Gerbang konsen hanya untuk pembeli; penjual hanya force-update (A67). Ekspor penjual minimal (A70).
-- Tema gelap diturunkan dan kontrasnya belum diaudit (A74). Tidak ada menu nav admin (A71). TS schema tidak diregenerasi (A72).
+- Tema gelap diaudit dan diperbaiki 2026-12-11 (A74, commit f45ab7e: token `dark-*`, `app_theme_contrast_test.dart` 13 tes, buyer 159 tes lulus). Tidak ada menu nav admin (A71). `schema.d.ts` diregenerasi (83ac9dd); tipe respons tetap tulisan tangan (A72/A86 PARTIAL).
 - Waktu E2E: tes global (N07, E04, M04) mengubah setting lalu mengembalikannya; jalan serial.
 - Tes Dio di widget test memakai `runAsync` karena fake async.
 - Task terbuka: 0.2, 7m.2-7m.4, 9.1, 10.1.

@@ -244,6 +244,7 @@ Derived requirements (not in the FRD):
 | Kode strike `SELLER_DISPUTE_LOST` | fraud-reputation | T17 "strike seller" tanpa kode | [DERIVED] |
 | Endpoint `POST /me/appeals`, tabel `account_appeals` | fraud-reputation | SEC-22 mewajibkan jalur banding tanpa path | [DERIVED] |
 | Endpoint `GET /admin/fraud-flags`, tabel `fraud_flags` | fraud-reputation | SEC-24 "tandai untuk admin" butuh penyimpanan dan pembacaan | [DERIVED] |
+| Halaman `/admin/fraud-flags` (hanya baca) | admin-console | Antrean flag SEC-24 perlu terlihat admin; E2E admin-console-C11, menu satu per satu admin-console-C10 (frd-review A79) | [DERIVED] |
 | Kolom `stores.demoted`, `strikes.cancelled_*` | fraud-reputation | Demosi discovery dan reset strike butuh penyimpanan | [DERIVED] |
 | Setting `gps_risk_challenge_min`=30, `gps_risk_block_min`=70 dan bobot skor | gps-integrity | FRD menyebut ALLOW/CHALLENGE/BLOCK tanpa angka ambang | [DERIVED] [VERIFY] |
 | Rute uji `/_test/gps-guarded` (dev/test saja) | gps-integrity | `GpsGuard` dipasang oleh change lain; perlu permukaan uji sebelum itu | [DERIVED] |
