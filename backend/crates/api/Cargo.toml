@@ -135,3 +135,7 @@ path = "../../tests/admin_console_api.rs"
 [[test]]
 name = "revoke_all"
 path = "../../tests/revoke_all.rs"
+
+[[test]]
+name = "metrics_series"
+path = "../../tests/metrics_series.rs"

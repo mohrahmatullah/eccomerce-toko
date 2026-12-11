@@ -62,7 +62,9 @@ pub async fn timeout(req: Request, next: Next) -> Response {
 
 pub async fn count_metrics(State(state): State<AppState>, req: Request, next: Next) -> Response {
     state.metrics.requests_total.fetch_add(1, Ordering::Relaxed);
+    let started = std::time::Instant::now();
     let res = next.run(req).await;
+    state.metrics.observe_latency(started.elapsed());
     let counter = match res.status().as_u16() {
         400..=499 => Some(&state.metrics.responses_4xx),
         500..=599 => Some(&state.metrics.responses_5xx),

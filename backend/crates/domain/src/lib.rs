@@ -6,6 +6,7 @@ pub mod csv;
 pub mod disputes;
 pub mod eligibility;
 pub mod fee;
+pub mod format;
 pub mod fraud;
 pub mod geo;
 pub mod gps_risk;

@@ -14,3 +14,43 @@ groups:
         annotations:
           summary: "Hit-ratio cache discovery (disc:*) di bawah 50%"
           description: "Cache hanya berisi ID kandidat; hasil selalu dihitung ulang dari DB. Periksa TTL, geohash, dan Redis."
+  # hardening-release 4.3 (NFR-05, FRD §7.5 Observability)
+  - name: platform
+    rules:
+      - alert: JobLagHigh
+        expr: job_lag_seconds > 60
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Job tertua yang jatuh tempo menunggu lebih dari 60 dtk"
+          description: "Worker mungkin mati atau macet. Periksa proses worker dan job_failed_total."
+      - alert: WhatsAppFailureRatioHigh
+        expr: wa_failure_ratio > 0.10
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Lebih dari 10% pesan WhatsApp gagal dalam 1 jam"
+          description: "Ikuti docs/runbooks/wa-down.md (fallback FCM, perpanjang timer penjual)."
+      - alert: Http5xxRatioHigh
+        expr: |
+          sum(rate(http_responses_total{class="5xx"}[5m]))
+            / clamp_min(sum(rate(http_requests_total[5m])), 1e-9) > 0.01
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Respons 5xx lebih dari 1% permintaan"
+          description: "Periksa log API, kesehatan DB (/readyz), dan Redis."
+      - alert: DisputeAdminSlaOverdue
+        expr: disputes_sla_overdue > 0
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Ada sengketa yang melewati SLA keputusan admin"
+          description: "Buka /admin/disputes, putuskan sengketa lewat SLA (FRD dispute_admin_sla_hours)."
+      - alert: OutboxBacklog
+        expr: outbox_queue_depth > 500
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Antrean notifikasi menumpuk"
+          description: "Worker lambat atau kanal WA/FCM bermasalah."

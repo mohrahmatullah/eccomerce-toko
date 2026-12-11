@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
-# Memastikan runbook insiden data ada dan memuat unsur wajib (PRV-04): langkah, penanggung jawab, batas 3x24 jam.
+# Runbook wajib ada dan memuat unsur wajib (RUNBOOK-01, PRV-04): langkah, penanggung jawab, verifikasi.
+# Runbook insiden data (PRV-04) juga memuat batas 3x24 jam. Pakai: check-runbooks.sh [ROOT]
 set -euo pipefail
-cd "$(dirname "$0")/.."
-f=docs/runbooks/data-incident.md
-[ -f "$f" ] || { echo "FAIL: $f tidak ada"; exit 1; }
+root="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 fail=0
-for pat in '^## Langkah' '^## Penanggung jawab' '3×24 jam'; do
-  grep -q -- "$pat" "$f" || { echo "FAIL: $f tidak memuat '$pat'"; fail=1; }
+for name in wa-down db-failover settings-rollback mass-session-revoke data-incident; do
+  f="$root/docs/runbooks/$name.md"
+  [ -f "$f" ] || { echo "FAIL: $f tidak ada"; fail=1; continue; }
+  for pat in '^## Langkah' '^## Penanggung jawab'; do
+    grep -q -- "$pat" "$f" || { echo "FAIL: $f tidak memuat '$pat'"; fail=1; }
+  done
+  if [ "$name" = data-incident ]; then
+    grep -q -- '3×24 jam' "$f" || { echo "FAIL: $f tidak memuat '3×24 jam'"; fail=1; }
+  else
+    grep -q -- '^## Verifikasi' "$f" || { echo "FAIL: $f tidak memuat '## Verifikasi'"; fail=1; }
+  fi
 done
-[ "$fail" -eq 0 ] && echo "OK: $f lengkap"
+[ "$fail" -eq 0 ] && echo "OK: 5 runbook lengkap (langkah, penanggung jawab, verifikasi)"
 exit "$fail"

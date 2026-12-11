@@ -37,6 +37,9 @@ enum Command {
     /// Cetak kontrak OpenAPI (untuk `openapi/openapi.json`).
     #[command(name = "openapi")]
     OpenApi,
+    /// Cetak katalog kode galat (`openapi/error_codes.json`), sumber pemeriksaan mapper klien (DOD-07).
+    #[command(name = "error-codes")]
+    ErrorCodes,
     /// [DERIVED] Cabut semua sesi (refresh token + cookie admin) dan tolak access token lama (`auth_min_iat`).
     #[command(name = "sessions:revoke-all")]
     SessionsRevokeAll {
@@ -214,6 +217,21 @@ async fn main() -> ExitCode {
                     .collect::<Vec<_>>()
                     .join("\n"))
             }
+        }
+        Some(Command::ErrorCodes) => {
+            let rows: Vec<serde_json::Value> = api::error::ErrorKind::ALL
+                .iter()
+                .map(|k| {
+                    serde_json::json!({
+                        "code": k.code(),
+                        "status": k.status().as_u16(),
+                        "message": k.message(),
+                    })
+                })
+                .collect();
+            serde_json::to_string_pretty(&rows)
+                .map(|json| println!("{json}"))
+                .map_err(|e| e.to_string())
         }
         Some(Command::OpenApi) => {
             println!("{}", api::openapi::json());
