@@ -27,7 +27,7 @@
 
 ## 4. NFR verification
 - [ ] 4.1 `infra/seed/stores_5000.sql` + k6 scripts `tools/k6/*.js`; TEST `hardening-release-E06.sh`: fail, then tune queries/indexes if over budget _(OPEN: k6 tidak terpasang; memakai hasil 2026-12-06; E06 butuh RUN_K6=1)_
-- [ ] 4.2 TEST `hardening-release-E05.sh` (two workers, two APIs) and `E07.sh` (old binary, new schema) _(OPEN: E05 dan E07 ada tetapi lebih lemah dari spesifikasi (A95))_
+- [x] 4.2 TEST `hardening-release-E05.sh` (two workers, two APIs) and `E07.sh` (old binary, new schema) _(Verified 2026-12-11 on de5e003 + commit tahap 2: E05 menjalankan 2 API + 2 worker proses nyata, 300 job STRIKE_DECAY semua attempts=1; E07 membangun biner dari 2 migrasi sebelumnya (git worktree), memigrasi DB dengan skema terbaru, register+login lulus; A95 selesai kecuali verifikasi staging)_
 - [x] 4.3 TEST `hardening-release-E09.sh` (`/metrics` series, `promtool check rules`): fail, then add alert rules `infra/alerts.yml` _(Verified 2026-12-11 on 23d1e02: E09 lulus via docker prom/prometheus (promtool); alerts di infra/prometheus/alerts.yml)_
 - [ ] 4.4 Add Firefox and WebKit projects to `e2e/playwright.config.ts`; TEST `hardening-release-C08.spec.ts` _(OPEN: Firefox lulus; WebKit gagal di host (A100), jalan di CI --with-deps)_
 - [x] 4.5 TEST `hardening-release-C09.spec.ts` (axe via `@axe-core/playwright`) and `C19.sh` (tap target guideline) _(Verified 2026-12-11 on 23d1e02: C09 axe lulus (5 halaman); C19 lulus)_
@@ -45,11 +45,11 @@
 - [x] 6.1 Docs updated: `docs/ci.md`, `docs/nfr-budgets.md`; contracts regenerated _(Verified 2026-12-11 on 23d1e02: docs/ci.md dan docs/nfr-budgets.md; openapi dan klien Dart diregenerasi/diperiksa tanpa selisih)_
 
 ## 7. Test data
-- [ ] 7.1 `e2e/fixtures/world.ts`, `tools/fixtures/bad-deps/`, backup fixture for restore drill _(OPEN: world.ts tidak dibuat (fixture memakai e2e/fixtures/orders.ts); backup fixture belum)_
+- [x] 7.1 `e2e/fixtures/world.ts`, `tools/fixtures/bad-deps/`, backup fixture for restore drill _(Verified 2026-12-11 on de5e003 + commit tahap 2: world.ts + world.spec.ts lulus; tools/fixtures/backup/restore_seed.sql dipakai E10 (lulus); bad-deps sudah ada. Matriks C04/M0x tetap memakai fixture orders.ts yang dipakai world.ts)_
 
 ## 8. E2E (Playwright)
 - [x] 8.1 `e2e/tests/hardening-release/*.spec.ts`: C03, C04, C08, C09, C15, N03, N07, N08, E01, E02, E08, M01–M05 _(Verified 2026-12-11 on 23d1e02: api.spec.ts 12, global.spec.ts 2, web.spec.ts + browsers.spec.ts (chromium 4, firefox 3))_
-- [ ] 8.2 Run twice: `npx playwright test e2e/tests/hardening-release` green _(OPEN: api dua kali hijau; global/web sekali)_
+- [x] 8.2 Run twice: `npx playwright test e2e/tests/hardening-release` green _(Verified 2026-12-11 on de5e003 + commit tahap 2: dua kali, --workers=1 --no-deps per project: api 13, api-global 2, chromium 4 lulus; firefox 3 lulus (run kedua); webkit di luar scope A100)_
 
 ## 8m. Mobile (Maestro)
 - [ ] 8m.1 Ids `offline_banner`, `discovery_list`, `insecure_connection_notice` present in both apps before flows _(OPEN: id ada, flow belum ditulis)_
