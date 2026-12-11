@@ -1,0 +1,13 @@
+# buyer-profile-reviews-privacy-C07: APK Penjual di bawah versi minimum menampilkan force_update_screen.
+# BELUM DIVERIFIKASI di emulator (lihat dod.md). Prasyarat: bash e2e/support/set-setting.sh min_app_version.seller '"9.9.9"' sebelum flow, dan kembalikan ke "1.0.0" sesudahnya.
+appId: com.daridanke.seller
+tags:
+  - buyer-profile-reviews-privacy
+  - force-update
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: force_update_screen
+- assertVisible:
+    id: force_update_cta

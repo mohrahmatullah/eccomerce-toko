@@ -1,0 +1,31 @@
+# buyer-profile-reviews-privacy-C01: pembeli mengubah nama di Profil.
+# BELUM DIVERIFIKASI di emulator (lihat dod.md). Butuh E2E backend (:8080) dan APK dev.
+appId: com.daridanke.buyer
+tags:
+  - buyer-profile-reviews-privacy
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runScript:
+    file: ../../scripts/seed-account.js
+    env:
+      ROLE: buyer
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: home_profile_button
+- tapOn:
+    id: profile_name_input
+- eraseText: 40
+- inputText: "Budi Santoso"
+- hideKeyboard
+- tapOn:
+    id: profile_save
+- assertVisible: "Profil tersimpan"
+- assertVisible: "Budi Santoso"

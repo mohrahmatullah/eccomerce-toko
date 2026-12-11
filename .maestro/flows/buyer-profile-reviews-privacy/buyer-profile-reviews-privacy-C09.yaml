@@ -1,0 +1,27 @@
+# buyer-profile-reviews-privacy-C09: Bantuan menampilkan kontak DPO dari konfigurasi.
+# BELUM DIVERIFIKASI di emulator (lihat dod.md). Prasyarat: bash e2e/support/set-setting.sh dpo_contact '"dpo@daridanke.test"'.
+appId: com.daridanke.buyer
+tags:
+  - buyer-profile-reviews-privacy
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runScript:
+    file: ../../scripts/seed-account.js
+    env:
+      ROLE: buyer
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: home_profile_button
+- tapOn:
+    id: profile_help
+- assertVisible:
+    id: help_dpo_contact
+- assertVisible: "dpo@daridanke.test"
