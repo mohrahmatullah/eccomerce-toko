@@ -49,7 +49,7 @@
 
 ## 8. E2E (Playwright)
 - [x] 8.1 `e2e/tests/hardening-release/*.spec.ts`: C03, C04, C08, C09, C15, N03, N07, N08, E01, E02, E08, M01–M05 _(Verified 2026-12-11 on 23d1e02: api.spec.ts 12, global.spec.ts 2, web.spec.ts + browsers.spec.ts (chromium 4, firefox 3))_
-- [x] 8.2 Run twice: `npx playwright test e2e/tests/hardening-release` green _(Verified 2026-12-11 on de5e003 + commit tahap 2: dua kali, --workers=1 --no-deps per project: api 13, api-global 2, chromium 4 lulus; firefox 3 lulus (run kedua); webkit di luar scope A100)_
+- [x] 8.2 Run twice: `npx playwright test e2e/tests/hardening-release` green _(Verified 2026-12-11 on de5e003 + commit tahap 2: dua kali, --workers=1 --no-deps per project: api 13, api-global 2, chromium 4 lulus; firefox 3 lulus (run kedua); webkit di luar scope A100; diulang 2026-12-12 on 09608b6 (setelah rebase ke develop): global.spec 2/2 dua kali (project api-global), web.spec 1/1 dua kali (chromium); `STUB_PORT=9101` karena 9100 dipakai proses dartdev lain)_
 
 ## 8m. Mobile (Maestro)
 - [ ] 8m.1 Ids `offline_banner`, `discovery_list`, `insecure_connection_notice` present in both apps before flows _(OPEN: id ada, flow belum ditulis)_

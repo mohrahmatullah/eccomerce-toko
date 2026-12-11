@@ -32,11 +32,11 @@ test('N08 tanpa kredensial -> 401 di semua grup', async ({ request }) => {
   }
 });
 
-test('N08 role dan audience cocok lolos guard (rute belum ada -> NOT_FOUND, bukan 401/403)', async ({ request }) => {
+test('N08 role dan audience cocok lolos guard (rute ada -> 200; rute yang belum ada -> NOT_FOUND, bukan 401/403)', async ({ request }) => {
   const b = await registerBuyer(request);
   const s = await registerSeller(request);
   const a = await makeAdmin(request);
   await expectError(await request.get(`${API}/buyer/wishlist`, { headers: { ...b.headers, ...bearer(b.access_token) } }), 404, 'NOT_FOUND');
   expect((await request.get(`${API}/seller/orders`, { headers: { ...s.headers, ...bearer(s.access_token) } })).status()).toBe(200);
-  await expectError(await request.get(`${API}/admin/dashboard/summary`, { headers: a.session }), 404, 'NOT_FOUND');
+  expect((await request.get(`${API}/admin/dashboard/summary`, { headers: a.session })).status()).toBe(200);
 });
