@@ -65,6 +65,10 @@ android {
         release {
             // Tanpa key.properties, build rilis gagal (tidak ada fallback ke kunci debug).
             signingConfig = signingConfigs.getByName("release")
+            // SEC-40: R8 (shrink + obfuscate) dan pengecilan resource pada rilis.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

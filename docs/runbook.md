@@ -75,11 +75,8 @@ Jangan `UPDATE system_settings` langsung: riwayat tidak tercatat dan cache `cfg:
 
 ## 6. Pencabutan sesi massal
 
-> Penerbitan token dimiliki change `auth-rbac-isolation`; setelah aktif, token dengan `iat` < `auth_min_iat` ditolak.
-
-1. Naikkan `auth_min_iat` ke waktu sekarang (epoch detik) lewat `settings:set` (§5): semua access token lama ditolak, pengguna login ulang.
-2. Untuk satu akun: `UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = '<id>' AND revoked_at IS NULL` dan tulis kunci `user:revoked:{user_id}` (TTL = sisa umur access token) agar access token langsung ditolak.
-3. Catat tindakan di `admin_audit_logs` (append-only).
+Lihat `docs/runbooks/mass-session-revoke.md`: `api sessions:revoke-all [--by email]` mencabut semua refresh token dan menaikkan `auth_min_iat`; access token lama ditolak `401 TOKEN_EXPIRED`.
+Runbook lain: `docs/runbooks/wa-down.md`, `db-failover.md`, `settings-rollback.md`, `data-incident.md`.
 
 ## 7. Housekeeping
 
@@ -97,4 +94,4 @@ Variabel lingkungan baru ada di `backend/.env.example` (bagian *notifications-wo
 - **Timer order**: pengingat penjual di 30% dan 70% `seller_response_timeout_sec`, batal otomatis di 100%. Pengecualian adil: bila semua notifikasi pesanan baru gagal karena platform dan penjual terlihat dalam `seller_notify_last_seen_sec`, batas diperpanjang sekali `seller_notify_extension_sec`; bila tetap tidak ada respons, pesanan dibatalkan `PLATFORM_NOTIFY_FAILURE` tanpa strike.
 - **Metrik** (`/metrics`): `job_lag_seconds`, `job_failed_total`, `outbox_queue_depth`, `wa_failure_ratio`, `platform_notify_failure_total`. Alert yang disarankan: `job_lag_seconds > 60`, `job_failed_total` naik, `wa_failure_ratio >= 0.5`.
 - **Admin**: `/admin/notifications` (log tersamar, filter, retry untuk OPS/SUPER) dan `/admin/wa-templates` (ubah, uji kirim, tercatat di `admin_audit_logs`).
-- **WhatsApp mati**: lihat `docs/runbook-wa-down.md`.
+- **WhatsApp mati**: lihat `docs/runbooks/wa-down.md`.

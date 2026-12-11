@@ -4,11 +4,13 @@ import 'package:seller/app.dart';
 import 'package:seller/core/network/connectivity.dart';
 import 'package:seller/core/providers.dart';
 import 'package:seller/features/auth/presentation/auth_providers.dart';
+import 'package:seller/core/gate/gate_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/auth_fakes.dart';
+import 'support/gate_fakes.dart';
 
 Finder byId(String id) => find.bySemanticsIdentifier(id);
 
@@ -18,6 +20,7 @@ Future<StreamController<bool>> pump(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        gateApiProvider.overrideWithValue(FakeGateApi()),
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
         secureStoreProvider.overrideWithValue(MemStore()),
         onlineProvider.overrideWith((ref) => online.stream),

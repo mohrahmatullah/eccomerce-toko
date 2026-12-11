@@ -4,7 +4,7 @@
 use cache::keys;
 use cache::pubsub;
 use cache::redis::RedisCache;
-use db::settings::{get_setting, update_setting, SettingsError};
+use db::settings::{get_setting, update_setting, AdminAction, Applied, SettingsError};
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -55,5 +55,43 @@ impl SettingsService {
             }
         }
         Ok(())
+    }
+
+    /// Ubah oleh admin (versi optimistis, riwayat, audit) lalu buang cache.
+    pub async fn update_as_admin(
+        &self,
+        key: &str,
+        value: Value,
+        act: AdminAction<'_>,
+    ) -> Result<Applied, SettingsError> {
+        let out = db::settings::update_setting_as_admin(&self.pool, key, value, act).await?;
+        self.invalidate(key).await;
+        Ok(out)
+    }
+
+    pub async fn rollback(
+        &self,
+        key: &str,
+        act: AdminAction<'_>,
+    ) -> Result<Applied, SettingsError> {
+        let out = db::settings::rollback_setting(&self.pool, key, act).await?;
+        self.invalidate(key).await;
+        Ok(out)
+    }
+
+    async fn invalidate(&self, key: &str) {
+        if let Some(redis) = &self.redis {
+            if let Err(e) = pubsub::invalidate_setting(redis, key).await {
+                tracing::warn!(error = %e, key, "invalidasi cache setting gagal; akan kedaluwarsa sendiri");
+            }
+        }
+    }
+
+    pub async fn list(&self) -> Result<Vec<db::settings::SettingRow>, SettingsError> {
+        db::settings::list_settings(&self.pool).await
+    }
+
+    pub async fn history(&self, key: &str) -> Result<Vec<db::settings::HistoryRow>, SettingsError> {
+        db::settings::history(&self.pool, key).await
     }
 }

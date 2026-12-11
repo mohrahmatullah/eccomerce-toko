@@ -97,13 +97,45 @@ pub async fn metrics(
         m.disc_cache_hit.load(Ordering::Relaxed),
         m.disc_cache_miss.load(Ordering::Relaxed),
     );
+    body.push_str(&m.render_latency());
     body.push_str(&worker_metrics);
+    body.push_str(&business_metrics(&state.pool).await);
     Ok((
         StatusCode::OK,
         [(header::CONTENT_TYPE, "text/plain; version=0.0.4")],
         body,
     )
         .into_response())
+}
+
+/// Gauge bisnis dari DB: order per status (13 status, nol bila kosong) dan sengketa terbuka yang lewat SLA admin.
+/// Galat DB tidak menggagalkan scrape; seri bisnis dilewati.
+async fn business_metrics(pool: &sqlx::PgPool) -> String {
+    let mut out = String::new();
+    let rows: Result<Vec<(String, i64)>, _> = sqlx::query_as(
+        "SELECT s.status::text, count(o.id) FROM unnest(enum_range(NULL::order_status)) AS s(status) \
+         LEFT JOIN orders o ON o.status = s.status GROUP BY s.status ORDER BY s.status::text",
+    )
+    .fetch_all(pool)
+    .await;
+    if let Ok(rows) = rows {
+        out.push_str("# TYPE orders_by_status gauge\n");
+        for (status, n) in rows {
+            out.push_str(&format!("orders_by_status{{status=\"{status}\"}} {n}\n"));
+        }
+    }
+    let overdue: Result<i64, _> = sqlx::query_scalar(
+        "SELECT count(*) FROM disputes WHERE status IN ('OPEN','SELLER_RESPONDED','UNDER_REVIEW') \
+         AND admin_sla_at IS NOT NULL AND admin_sla_at < now()",
+    )
+    .fetch_one(pool)
+    .await;
+    if let Ok(n) = overdue {
+        out.push_str(&format!(
+            "# TYPE disputes_sla_overdue gauge\ndisputes_sla_overdue {n}\n"
+        ));
+    }
+    out
 }
 
 #[utoipa::path(get, path = "/openapi.json", tag = "ops", responses((status = 200, description = "Kontrak OpenAPI")))]

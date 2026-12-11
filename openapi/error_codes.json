@@ -1,0 +1,272 @@
+[
+  {
+    "code": "VALIDATION_ERROR",
+    "message": "Input tidak valid.",
+    "status": 400
+  },
+  {
+    "code": "UNAUTHENTICATED",
+    "message": "Autentikasi diperlukan.",
+    "status": 401
+  },
+  {
+    "code": "TOKEN_EXPIRED",
+    "message": "Sesi telah berakhir. Silakan masuk kembali.",
+    "status": 401
+  },
+  {
+    "code": "TOKEN_REUSE_DETECTED",
+    "message": "Sesi tidak valid. Silakan masuk kembali.",
+    "status": 401
+  },
+  {
+    "code": "FORBIDDEN_ROLE",
+    "message": "Anda tidak berhak mengakses sumber ini.",
+    "status": 403
+  },
+  {
+    "code": "ROLE_MISMATCH",
+    "message": "Peran akun tidak sesuai.",
+    "status": 403
+  },
+  {
+    "code": "AUDIENCE_MISMATCH",
+    "message": "Token tidak berlaku untuk aplikasi ini.",
+    "status": 403
+  },
+  {
+    "code": "ACCOUNT_SUSPENDED",
+    "message": "Akun Anda ditangguhkan.",
+    "status": 403
+  },
+  {
+    "code": "ACCOUNT_BLACKLISTED",
+    "message": "Akun Anda diblokir.",
+    "status": 403
+  },
+  {
+    "code": "MOCK_LOCATION_DETECTED",
+    "message": "Matikan aplikasi lokasi palsu.",
+    "status": 403
+  },
+  {
+    "code": "INTEGRITY_FAILED",
+    "message": "Verifikasi perangkat gagal.",
+    "status": 403
+  },
+  {
+    "code": "COD_BLOCKED",
+    "message": "COD Anda diblokir sementara.",
+    "status": 403
+  },
+  {
+    "code": "DEVICE_ACCOUNT_LIMIT",
+    "message": "Perangkat ini sudah dipakai oleh 3 akun.",
+    "status": 403
+  },
+  {
+    "code": "PHONE_NOT_VERIFIED",
+    "message": "Verifikasi nomor WhatsApp terlebih dahulu.",
+    "status": 403
+  },
+  {
+    "code": "CSRF_INVALID",
+    "message": "Token keamanan tidak valid.",
+    "status": 403
+  },
+  {
+    "code": "CONSENT_REQUIRED",
+    "message": "Setujui syarat dan kebijakan privasi terbaru.",
+    "status": 403
+  },
+  {
+    "code": "NOT_FOUND",
+    "message": "Data tidak ditemukan.",
+    "status": 404
+  },
+  {
+    "code": "INVALID_STATE_TRANSITION",
+    "message": "Perubahan status tidak diizinkan.",
+    "status": 409
+  },
+  {
+    "code": "INSUFFICIENT_STOCK",
+    "message": "Stok tidak mencukupi.",
+    "status": 409
+  },
+  {
+    "code": "PRICE_CHANGED",
+    "message": "Harga berubah. Periksa kembali pesanan Anda.",
+    "status": 409
+  },
+  {
+    "code": "STORE_CLOSED",
+    "message": "Toko sedang tutup.",
+    "status": 409
+  },
+  {
+    "code": "VERSION_CONFLICT",
+    "message": "Data telah berubah. Muat ulang lalu coba lagi.",
+    "status": 409
+  },
+  {
+    "code": "LOCATION_CHANGE_COOLDOWN",
+    "message": "Lokasi toko hanya dapat diubah sekali dalam 30 hari.",
+    "status": 409
+  },
+  {
+    "code": "ALREADY_EXISTS",
+    "message": "Data sudah ada.",
+    "status": 409
+  },
+  {
+    "code": "LAST_SUPER_ADMIN",
+    "message": "Super admin terakhir tidak dapat dinonaktifkan.",
+    "status": 409
+  },
+  {
+    "code": "CART_STORE_MISMATCH",
+    "message": "Keranjang berisi produk dari toko lain.",
+    "status": 409
+  },
+  {
+    "code": "ITEM_UNAVAILABLE",
+    "message": "Ada produk yang tidak tersedia.",
+    "status": 409
+  },
+  {
+    "code": "ADDRESS_CONFIRMATION_REQUIRED",
+    "message": "Konfirmasi titik antar di peta.",
+    "status": 422
+  },
+  {
+    "code": "STORE_NOT_ACTIVE",
+    "message": "Toko belum disetujui. Produk belum bisa dipublikasikan.",
+    "status": 409
+  },
+  {
+    "code": "CATEGORY_NOT_EMPTY",
+    "message": "Kategori berisi produk. Nonaktifkan saja.",
+    "status": 409
+  },
+  {
+    "code": "PROHIBITED_CATEGORY",
+    "message": "Kategori ini tidak diperbolehkan.",
+    "status": 422
+  },
+  {
+    "code": "QUOTE_EXPIRED",
+    "message": "Penawaran sudah kedaluwarsa. Hitung ulang.",
+    "status": 410
+  },
+  {
+    "code": "EXPORT_EXPIRED",
+    "message": "Berkas ekspor sudah kedaluwarsa.",
+    "status": 410
+  },
+  {
+    "code": "PIN_EXPIRED",
+    "message": "PIN telah kedaluwarsa.",
+    "status": 410
+  },
+  {
+    "code": "OUT_OF_SERVICE_AREA",
+    "message": "Lokasi toko di luar wilayah layanan.",
+    "status": 422
+  },
+  {
+    "code": "OUT_OF_RADIUS",
+    "message": "Alamat antar di luar jangkauan toko.",
+    "status": 422
+  },
+  {
+    "code": "BELOW_MIN_ORDER",
+    "message": "Pesanan di bawah minimum order toko.",
+    "status": 422
+  },
+  {
+    "code": "COD_LIMIT_EXCEEDED",
+    "message": "Total melebihi batas COD akun Anda.",
+    "status": 422
+  },
+  {
+    "code": "IDEMPOTENCY_KEY_REUSED",
+    "message": "Kunci idempotensi sudah dipakai untuk permintaan lain.",
+    "status": 422
+  },
+  {
+    "code": "OTP_INVALID",
+    "message": "Kode OTP tidak valid.",
+    "status": 422
+  },
+  {
+    "code": "PIN_INVALID",
+    "message": "PIN tidak valid.",
+    "status": 422
+  },
+  {
+    "code": "OUT_OF_RANGE",
+    "message": "Anda terlalu jauh dari titik antar.",
+    "status": 422
+  },
+  {
+    "code": "DELIVERY_FAILED_TOO_EARLY",
+    "message": "Tunggu beberapa menit sebelum menandai gagal.",
+    "status": 422
+  },
+  {
+    "code": "COMPLAINT_WINDOW_CLOSED",
+    "message": "Batas waktu pengaduan telah lewat.",
+    "status": 422
+  },
+  {
+    "code": "DISPUTE_MESSAGE_LIMIT",
+    "message": "Batas 10 pesan tercapai.",
+    "status": 422
+  },
+  {
+    "code": "PIN_LOCKED",
+    "message": "PIN terkunci.",
+    "status": 423
+  },
+  {
+    "code": "OTP_LOCKED",
+    "message": "Verifikasi OTP terkunci sementara.",
+    "status": 423
+  },
+  {
+    "code": "ACCOUNT_LOCKED",
+    "message": "Akun terkunci sementara.",
+    "status": 423
+  },
+  {
+    "code": "APP_UPGRADE_REQUIRED",
+    "message": "Versi aplikasi terlalu lama. Silakan perbarui.",
+    "status": 426
+  },
+  {
+    "code": "RATE_LIMITED",
+    "message": "Terlalu banyak permintaan. Coba lagi nanti.",
+    "status": 429
+  },
+  {
+    "code": "ORDER_LIMIT",
+    "message": "Batas pesanan aktif tercapai.",
+    "status": 429
+  },
+  {
+    "code": "MAINTENANCE",
+    "message": "Sistem sedang dalam pemeliharaan.",
+    "status": 503
+  },
+  {
+    "code": "INTERNAL_ERROR",
+    "message": "Terjadi kesalahan pada server.",
+    "status": 500
+  },
+  {
+    "code": "SERVICE_UNAVAILABLE",
+    "message": "Layanan sementara tidak tersedia.",
+    "status": 503
+  }
+]

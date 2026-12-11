@@ -405,6 +405,10 @@ impl FromRequestParts<AppState> for AuthBuyer {
         if a.0.role != "BUYER" {
             return Err(AppError::new(ErrorKind::AUDIENCE_MISMATCH));
         }
+        // PRV-01: versi ToS/Privasi yang disetujui harus yang terkini.
+        if consent_status(state, a.user_id()).await?.required() {
+            return Err(AppError::new(ErrorKind::CONSENT_REQUIRED));
+        }
         Ok(Self(a.0))
     }
 }
@@ -439,4 +443,51 @@ impl AuthSeller {
     pub fn user_id(&self) -> uuid::Uuid {
         uuid::Uuid::parse_str(&self.0.sub).unwrap_or_default()
     }
+}
+
+/// Versi terkini dan yang disetujui pengguna (PRV-01).
+#[derive(Debug, Clone)]
+pub struct ConsentStatus {
+    pub tos_current: String,
+    pub tos_accepted: String,
+    pub privacy_current: String,
+    pub privacy_accepted: String,
+}
+
+impl ConsentStatus {
+    pub fn required(&self) -> bool {
+        self.tos_current != self.tos_accepted || self.privacy_current != self.privacy_accepted
+    }
+}
+
+pub async fn consent_status(
+    state: &AppState,
+    user_id: uuid::Uuid,
+) -> Result<ConsentStatus, AppError> {
+    let current = |key: &'static str| async move {
+        state
+            .settings
+            .get(key)
+            .await
+            .map_err(AppError::internal)
+            .map(|v| {
+                v.as_str()
+                    .unwrap_or(db::privacy::BASELINE_VERSION)
+                    .to_owned()
+            })
+    };
+    let (tos_current, privacy_current) = (
+        current("tos_version").await?,
+        current("privacy_version").await?,
+    );
+    let mut conn = state.pool.acquire().await.map_err(AppError::internal)?;
+    let (tos_accepted, privacy_accepted) = db::privacy::accepted_versions(&mut conn, user_id)
+        .await
+        .map_err(AppError::internal)?;
+    Ok(ConsentStatus {
+        tos_current,
+        tos_accepted,
+        privacy_current,
+        privacy_accepted,
+    })
 }

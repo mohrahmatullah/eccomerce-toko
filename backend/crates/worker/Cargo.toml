@@ -71,3 +71,7 @@ path = "../../tests/metrics_jobs.rs"
 [[test]]
 name = "seller_auto_close"
 path = "../../tests/seller_auto_close.rs"
+
+[[test]]
+name = "worker_clock"
+path = "../../tests/worker_clock.rs"

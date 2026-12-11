@@ -27,6 +27,10 @@ fn registry_lists_every_required_job_type() {
         "STRIKE_DECAY",
         "FINALIZE_DELIVERY_FAILED",
         "PURGE_ORPHAN_MEDIA",
+        "ANONYMISE_USER",
+        "EXPORT_USER_DATA",
+        "PURGE_DISPUTE_EVIDENCE",
+        "PURGE_KYC",
     ];
     for t in want {
         assert!(registry::is_known(t), "{t}");

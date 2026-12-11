@@ -75,7 +75,75 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/admin/mfa/verify", post(auth_admin::mfa_verify))
         .route("/auth/admin/logout", post(auth_admin::logout))
         .route("/auth/admin/reauth", post(auth_admin::reauth))
-        .route("/admin/settings/{key}", put(auth_admin::put_setting))
+        .route(
+            "/admin/dashboard/summary",
+            get(routes::admin_dashboard::summary),
+        )
+        .route("/admin/buyers", get(routes::admin_users::list))
+        .route("/admin/buyers/{id}", get(routes::admin_users::detail))
+        .route(
+            "/admin/users/{id}/suspend",
+            post(routes::admin_users::suspend),
+        )
+        .route(
+            "/admin/users/{id}/activate",
+            post(routes::admin_users::activate),
+        )
+        .route(
+            "/admin/users/{id}/devices/{device_id}/block",
+            post(routes::admin_users::block_device),
+        )
+        .route(
+            "/admin/admins",
+            get(routes::admin_admins::list).post(routes::admin_admins::create),
+        )
+        .route("/admin/admins/{id}", put(routes::admin_admins::update))
+        .route(
+            "/admin/admins/{id}/deactivate",
+            post(routes::admin_admins::deactivate),
+        )
+        .route(
+            "/admin/admins/{id}/reset-2fa",
+            post(routes::admin_admins::reset_2fa),
+        )
+        .route("/admin/audit-logs", get(routes::admin_audit::list))
+        .route(
+            "/admin/announcements",
+            get(routes::admin_announcements::list).post(routes::admin_announcements::create),
+        )
+        .route(
+            "/admin/announcements/{id}",
+            put(routes::admin_announcements::update).delete(routes::admin_announcements::remove),
+        )
+        .route(
+            "/public/announcements",
+            get(routes::admin_announcements::public_list),
+        )
+        .route(
+            "/admin/reports/orders.csv",
+            get(routes::admin_reports::orders),
+        )
+        .route(
+            "/admin/reports/stores.csv",
+            get(routes::admin_reports::stores),
+        )
+        .route(
+            "/admin/reports/cancellations.csv",
+            get(routes::admin_reports::cancellations),
+        )
+        .route("/admin/settings", get(routes::admin_settings::list))
+        .route(
+            "/admin/settings/{key}",
+            put(routes::admin_settings::put_setting),
+        )
+        .route(
+            "/admin/settings/{key}/history",
+            get(routes::admin_settings::history),
+        )
+        .route(
+            "/admin/settings/{key}/rollback",
+            post(routes::admin_settings::rollback),
+        )
         .route("/me", get(me::me).delete(me::delete_me))
         .route("/me/password", put(me::change_password))
         .route("/me/phone", put(me::change_phone))
@@ -301,6 +369,29 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/buyer/location/check", post(routes::location::check))
         .route("/buyer/devices/fcm", put(notifications::buyer_fcm))
+        .route(
+            "/buyer/profile",
+            get(routes::buyer_profile::get_profile).put(routes::buyer_profile::put_profile),
+        )
+        .route(
+            "/buyer/orders/{id}/review",
+            post(routes::buyer_profile::post_review),
+        )
+        .route("/admin/reviews", get(routes::admin_reviews::list))
+        .route(
+            "/admin/reviews/{id}/hide",
+            post(routes::admin_reviews::hide),
+        )
+        .route(
+            "/admin/reviews/{id}/unhide",
+            post(routes::admin_reviews::unhide),
+        )
+        .route(
+            "/me/consents",
+            get(routes::me_privacy::get_consents).post(routes::me_privacy::post_consent),
+        )
+        .route("/me/export", post(routes::me_privacy::request_export))
+        .route("/me/export/{id}", get(routes::me_privacy::get_export))
         .route(
             "/buyer/notification-preferences",
             put(notifications::buyer_preferences),

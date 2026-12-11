@@ -59,6 +59,8 @@ catalog! {
     DEVICE_ACCOUNT_LIMIT => (StatusCode::FORBIDDEN, "Perangkat ini sudah dipakai oleh 3 akun."),
     PHONE_NOT_VERIFIED => (StatusCode::FORBIDDEN, "Verifikasi nomor WhatsApp terlebih dahulu."),
     CSRF_INVALID => (StatusCode::FORBIDDEN, "Token keamanan tidak valid."),
+    // [DERIVED] buyer-profile-reviews-privacy (design.md Gate 0).
+    CONSENT_REQUIRED => (StatusCode::FORBIDDEN, "Setujui syarat dan kebijakan privasi terbaru."),
     NOT_FOUND => (StatusCode::NOT_FOUND, "Data tidak ditemukan."),
     INVALID_STATE_TRANSITION => (StatusCode::CONFLICT, "Perubahan status tidak diizinkan."),
     INSUFFICIENT_STOCK => (StatusCode::CONFLICT, "Stok tidak mencukupi."),
@@ -68,6 +70,8 @@ catalog! {
     // [DERIVED] store-onboarding-kyc (design.md Gate 0).
     LOCATION_CHANGE_COOLDOWN => (StatusCode::CONFLICT, "Lokasi toko hanya dapat diubah sekali dalam 30 hari."),
     ALREADY_EXISTS => (StatusCode::CONFLICT, "Data sudah ada."),
+    // [DERIVED] admin-console (design.md Gate 0).
+    LAST_SUPER_ADMIN => (StatusCode::CONFLICT, "Super admin terakhir tidak dapat dinonaktifkan."),
     // [DERIVED] cart-checkout-cod (design.md Gate 0).
     CART_STORE_MISMATCH => (StatusCode::CONFLICT, "Keranjang berisi produk dari toko lain."),
     ITEM_UNAVAILABLE => (StatusCode::CONFLICT, "Ada produk yang tidak tersedia."),
@@ -77,6 +81,7 @@ catalog! {
     CATEGORY_NOT_EMPTY => (StatusCode::CONFLICT, "Kategori berisi produk. Nonaktifkan saja."),
     PROHIBITED_CATEGORY => (StatusCode::UNPROCESSABLE_ENTITY, "Kategori ini tidak diperbolehkan."),
     QUOTE_EXPIRED => (StatusCode::GONE, "Penawaran sudah kedaluwarsa. Hitung ulang."),
+    EXPORT_EXPIRED => (StatusCode::GONE, "Berkas ekspor sudah kedaluwarsa."),
     PIN_EXPIRED => (StatusCode::GONE, "PIN telah kedaluwarsa."),
     // [DERIVED] store-onboarding-kyc: titik toko di luar poligon `service_areas` aktif.
     OUT_OF_SERVICE_AREA => (StatusCode::UNPROCESSABLE_ENTITY, "Lokasi toko di luar wilayah layanan."),
@@ -194,8 +199,8 @@ mod tests {
         codes.sort_unstable();
         codes.dedup();
         assert_eq!(codes.len(), n, "kode ganda");
-        // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED] + OUT_OF_SERVICE_AREA + LOCATION_CHANGE_COOLDOWN + 3 kode catalog-products + 3 kode cart-checkout-cod + DISPUTE_MESSAGE_LIMIT
-        assert_eq!(n, 51);
+        // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED] + OUT_OF_SERVICE_AREA + LOCATION_CHANGE_COOLDOWN + 3 kode catalog-products + 3 kode cart-checkout-cod + DISPUTE_MESSAGE_LIMIT + CONSENT_REQUIRED + EXPORT_EXPIRED
+        assert_eq!(n, 54); // + LAST_SUPER_ADMIN (admin-console)
         for k in ErrorKind::ALL {
             assert!(!k.message().is_empty());
         }

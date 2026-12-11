@@ -177,6 +177,11 @@ fn fcm_message(r: &Row) -> Value {
             true,
         ),
         "pengingat_pesanan" => ("Pengingat pesanan", "Pesanan menunggu respons Anda.", true),
+        "data_ekspor_siap" => (
+            "Data Anda siap diunduh",
+            "Buka aplikasi untuk mengunduh berkas ekspor data.",
+            false,
+        ),
         "pesanan_dibatalkan_penjual" => (
             "Pesanan dibatalkan",
             "Buka aplikasi untuk melihat rincian.",

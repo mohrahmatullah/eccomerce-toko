@@ -5,6 +5,8 @@ declare global {
 		// interface Error {}
 		interface Locals {
 			adminDenied: boolean;
+			adminRole: string | null;
+			adminName: string | null;
 		}
 		// interface PageData {}
 		// interface PageState {}

@@ -38,6 +38,7 @@ pub async fn me(
                 full_name: u.full_name,
                 phone_e164: String::new(),
                 status: "ACTIVE".into(),
+                admin_role: Some(u.admin_role.into()),
             }))
         }
     }
@@ -50,6 +51,7 @@ fn user_dto(u: services::auth::UserView) -> AuthUser {
         full_name: u.full_name,
         phone_e164: u.phone_e164,
         status: u.status.into(),
+        admin_role: None,
     }
 }
 

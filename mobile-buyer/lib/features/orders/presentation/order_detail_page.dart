@@ -77,10 +77,25 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
               onPressed: () => Navigator.of(context).pop(),
               child: const Text('Nanti'),
             ),
+            Semantics(
+              identifier: 'review_prompt_open',
+              child: FilledButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _openReview(d);
+                },
+                child: const Text('Beri ulasan'),
+              ),
+            ),
           ],
         ),
       );
     }
+  }
+
+  Future<void> _openReview(OrderDetail d) async {
+    final sent = await context.push<bool>('/orders/${d.summary.id}/review');
+    if (sent == true) await _load();
   }
 
   @override
@@ -149,6 +164,14 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                     child: FilledButton(
                       onPressed: enabled ? () => _confirm(d) : null,
                       child: const Text('Pesanan Diterima Baik'),
+                    ),
+                  ),
+                if (d.canReview)
+                  Semantics(
+                    identifier: 'order_review_btn',
+                    child: OutlinedButton(
+                      onPressed: enabled ? () => _openReview(d) : null,
+                      child: const Text('Beri ulasan'),
                     ),
                   ),
                 if (d.complaintOpen(DateTime.now()))

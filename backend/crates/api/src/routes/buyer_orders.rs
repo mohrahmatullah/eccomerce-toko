@@ -165,6 +165,13 @@ pub async fn detail(
     out["address_text"] = json!(r.get::<String, _>("address_text"));
     out["landmark"] = json!(r.get::<Option<String>, _>("landmark"));
     out["buyer_note"] = json!(r.get::<Option<String>, _>("buyer_note"));
+    out["reviewed"] = json!(sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS (SELECT 1 FROM reviews WHERE order_id = $1)"
+    )
+    .bind(id)
+    .fetch_one(&state.pool)
+    .await
+    .map_err(super::seller_store::db_err)?);
     out["seller_phone_revealed"] = json!(revealed);
     out["seller_phone"] = if revealed {
         json!(r.get::<String, _>("seller_phone"))

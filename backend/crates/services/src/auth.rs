@@ -642,12 +642,13 @@ impl AuthService {
         }
         // Sumber kebenaran: perangkat masih punya refresh token hidup dan akun ACTIVE. Ini menutup
         // logout, reuse, reset/ganti password, dan suspend tanpa membandingkan `iat` (resolusi detik).
-        let alive: bool = sqlx::query_scalar(
+        let (alive, min_iat): (bool, i64) = sqlx::query_as(
             "SELECT EXISTS (SELECT 1 FROM refresh_tokens r JOIN users u ON u.id = r.user_id \
              JOIN devices d ON d.id = r.device_id \
              WHERE r.user_id=$1 AND r.device_id=$2 AND r.revoked_at IS NULL AND r.expires_at > $3 \
              AND d.session_valid_after <= to_timestamp($4::float8) \
-             AND u.status='ACTIVE' AND u.deleted_at IS NULL)",
+             AND u.status='ACTIVE' AND u.deleted_at IS NULL), \
+             COALESCE((SELECT (value #>> '{}')::bigint FROM system_settings WHERE key='auth_min_iat'), 0)",
         )
         .bind(user_id)
         .bind(device_id)
@@ -655,6 +656,10 @@ impl AuthService {
         .bind(claims.iat as f64)
         .fetch_one(&self.pool)
         .await?;
+        // Pencabutan massal (`sessions:revoke-all`): token yang terbit sebelum ambang dianggap kedaluwarsa.
+        if claims.iat < min_iat {
+            return Err(AuthError::TokenExpired);
+        }
         alive.then_some(claims).ok_or(AuthError::Unauthenticated)
     }
 
@@ -895,6 +900,11 @@ impl AuthService {
         .await?)
     }
 
+    /// Cabut semua sesi pengguna (dipakai admin saat suspend/blokir).
+    pub async fn revoke_all_sessions(&self, user_id: Uuid) -> Result<(), AuthError> {
+        self.revoke_sessions(user_id, None).await
+    }
+
     /// Cabut refresh token user dan naikkan epoch access token (semua perangkat, atau semua kecuali satu).
     async fn revoke_sessions(
         &self,
@@ -1063,6 +1073,16 @@ impl AuthService {
         )
         .bind(user_id)
         .bind(now)
+        .execute(&mut *tx)
+        .await?;
+        // PRV-03: scrub snapshot order dan data turunan dikerjakan job idempoten (satu per akun).
+        sqlx::query(
+            "INSERT INTO jobs (id, job_type, run_at, payload, dedupe_key) \
+             VALUES (gen_random_uuid(), 'ANONYMISE_USER', $1, $2, $3) ON CONFLICT (dedupe_key) DO NOTHING",
+        )
+        .bind(now)
+        .bind(serde_json::json!({ "user_id": user_id }))
+        .bind(format!("ANONYMISE_USER:{user_id}"))
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;

@@ -9,6 +9,709 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/admin/admins": {
+      "get": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "list",
+        "responses": {
+          "200": {
+            "description": "Akun admin (tanpa rahasia)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdminBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Admin dibuat (TOTP didaftarkan saat login pertama)"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALREADY_EXISTS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/admins/{id}": {
+      "put": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id admin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAdminBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Peran/nama diubah, sesi target dicabut bila peran berubah"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LAST_SUPER_ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/admins/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "deactivate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id admin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Admin nonaktif, sesi dicabut"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LAST_SUPER_ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/admins/{id}/reset-2fa": {
+      "post": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "reset_2fa",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id admin",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TOTP dan kode pemulihan dihapus; didaftarkan ulang pada login berikutnya"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/announcements": {
+      "get": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "list",
+        "responses": {
+          "200": {
+            "description": "Semua pengumuman, terbaru dulu"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Pengumuman dibuat"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/announcements/{id}": {
+      "put": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id pengumuman",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Pengumuman diubah"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "remove",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id pengumuman",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pengumuman dihapus"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "description": "aksi persis",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "admin_id",
+            "in": "query",
+            "description": "pelaku",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "target_type",
+            "in": "query",
+            "description": "jenis target",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "RFC 3339",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "RFC 3339",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1-100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "kursor buram",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "`csv` untuk ekspor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Baris audit terbaru dulu, atau CSV"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/buyers": {
+      "get": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "nama atau nomor telepon",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1-100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "kursor buram",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pembeli, terbaru dulu"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/buyers/{id}": {
+      "get": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "detail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id pembeli",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Profil, perangkat, order terakhir, strike, sengketa, status blacklist"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/categories": {
       "get": {
         "tags": [
@@ -187,6 +890,42 @@
           },
           "409": {
             "description": "CATEGORY_NOT_EMPTY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/dashboard/summary": {
+      "get": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "summary",
+        "responses": {
+          "200": {
+            "description": "KPI: pesanan hari ini/berjalan, GMV, tingkat batal 7 hari, rata-rata respons penjual, sengketa terbuka dan lewat SLA, toko menunggu approval, WA gagal 24 jam, insiden mock GPS 24 jam"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1164,10 +1903,397 @@
         ]
       }
     },
+    "/api/v1/admin/reports/cancellations.csv": {
+      "get": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "cancellations",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "RFC 3339",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "RFC 3339",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV pesanan dibatalkan/ditolak/otomatis batal",
+            "content": {
+              "text/csv": {}
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/reports/orders.csv": {
+      "get": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "orders",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "RFC 3339, bawaan 31 hari lalu",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "RFC 3339, bawaan sekarang",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV pesanan",
+            "content": {
+              "text/csv": {}
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/reports/stores.csv": {
+      "get": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "stores",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "RFC 3339, filter tanggal dibuat",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "RFC 3339",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV toko",
+            "content": {
+              "text/csv": {}
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/reviews": {
+      "get": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "store_id",
+            "in": "query",
+            "description": "filter toko",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "hidden",
+            "in": "query",
+            "description": "filter tersembunyi",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1-50",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "kursor buram",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar ulasan, terbaru dulu"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/reviews/{id}/hide": {
+      "post": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "hide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID ulasan",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewHideBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Ulasan tersembunyi; agregat toko dihitung ulang (idempoten)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/reviews/{id}/unhide": {
+      "post": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "unhide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID ulasan",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ulasan tampil kembali; agregat dihitung ulang"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/settings": {
+      "get": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "list",
+        "responses": {
+          "200": {
+            "description": "Semua setting dengan aturan rentang"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/settings/{key}": {
       "put": {
         "tags": [
-          "admin"
+          "admin-console"
         ],
         "operationId": "put_setting",
         "parameters": [
@@ -1213,7 +2339,7 @@
             }
           },
           "401": {
-            "description": "UNAUTHENTICATED (termasuk butuh re-auth)",
+            "description": "UNAUTHENTICATED (butuh re-auth)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1241,8 +2367,136 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
-        }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/settings/{key}/history": {
+      "get": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "history",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Key setting",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Riwayat perubahan, terbaru dulu (maks 50)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/settings/{key}/rollback": {
+      "post": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "rollback",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Key setting",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nilai kembali ke old_value terakhir"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tanpa riwayat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/stores": {
@@ -1760,6 +3014,73 @@
         ]
       }
     },
+    "/api/v1/admin/users/{id}/activate": {
+      "post": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "activate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id pembeli",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserActionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Akun ACTIVE, audit"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/users/{id}/blacklist": {
       "post": {
         "tags": [
@@ -1894,6 +3215,83 @@
         ]
       }
     },
+    "/api/v1/admin/users/{id}/devices/{device_id}/block": {
+      "post": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "block_device",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id pembeli",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "device_id",
+            "in": "path",
+            "description": "id perangkat",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserActionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Perangkat diblokir (flag + blacklist DEVICE), sesinya dicabut, audit"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/users/{id}/strikes/reset": {
       "post": {
         "tags": [
@@ -1945,6 +3343,82 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/suspend": {
+      "post": {
+        "tags": [
+          "admin-console"
+        ],
+        "operationId": "suspend",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "id pembeli",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserActionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Akun SUSPENDED, sesi dicabut, audit"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4754,6 +6228,83 @@
         ]
       }
     },
+    "/api/v1/buyer/orders/{id}/review": {
+      "post": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "post_review",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID pesanan milik pembeli",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Ulasan tersimpan; rating toko dihitung ulang"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVALID_STATE_TRANSITION atau ALREADY_EXISTS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/buyer/products/{id}": {
       "get": {
         "tags": [
@@ -4797,6 +6348,78 @@
             "description": "ProductDetail + is_available"
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/buyer/profile": {
+      "get": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "get_profile",
+        "responses": {
+          "200": {
+            "description": "Profil milik sendiri: full_name, phone, wa_notify"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "put_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Nama tersimpan"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -5124,6 +6747,146 @@
         ]
       }
     },
+    "/api/v1/me/consents": {
+      "get": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "get_consents",
+        "responses": {
+          "200": {
+            "description": "Versi terkini dan yang disetujui; required=true bila ada yang kedaluwarsa"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "post_consent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Persetujuan tercatat"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: versi bukan yang terkini",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/export": {
+      "post": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "request_export",
+        "responses": {
+          "202": {
+            "description": "Permintaan ekspor diterima (PENDING)"
+          },
+          "429": {
+            "description": "RATE_LIMITED: dalam export_cooldown_hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/export/{id}": {
+      "get": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "get_export",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID ekspor milik sendiri",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status; READY menyertakan download_url berumur <= 60 detik"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "EXPORT_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/password": {
       "put": {
         "tags": [
@@ -5385,6 +7148,39 @@
             "bearer": []
           }
         ]
+      }
+    },
+    "/api/v1/public/announcements": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "operationId": "public_list",
+        "parameters": [
+          {
+            "name": "audience",
+            "in": "query",
+            "description": "BUYER atau SELLER; pengumuman ALL selalu ikut",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pengumuman aktif sekarang"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/public/categories": {
@@ -8701,6 +10497,101 @@
           }
         }
       },
+      "AnnouncementBody": {
+        "type": "object",
+        "required": [
+          "title",
+          "body",
+          "severity",
+          "audience",
+          "starts_at",
+          "ends_at"
+        ],
+        "properties": {
+          "audience": {
+            "type": "string",
+            "description": "`BUYER|SELLER|ALL`."
+          },
+          "body": {
+            "type": "string",
+            "description": "Maks 300 karakter."
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "is_active": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "description": "`INFO|WARNING`."
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string",
+            "description": "3-80 karakter."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AnnouncementPatch": {
+        "type": "object",
+        "description": "Perubahan parsial; hanya field yang dikirim yang diubah.",
+        "properties": {
+          "audience": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "is_active": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "severity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "starts_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "ApiError": {
         "type": "object",
         "description": "Envelope galat `{error, meta}`.",
@@ -8789,6 +10680,13 @@
           "status"
         ],
         "properties": {
+          "admin_role": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sub-peran admin; hanya ada pada sesi admin (`GET /me`)."
+          },
           "full_name": {
             "type": "string"
           },
@@ -9006,6 +10904,50 @@
           "old_otp_code": {
             "type": "string",
             "description": "OTP yang dikirim ke nomor lama."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConsentBody": {
+        "type": "object",
+        "required": [
+          "kind",
+          "version"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "`TOS` atau `PRIVACY`."
+          },
+          "version": {
+            "type": "string",
+            "description": "Harus sama dengan versi terkini."
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateAdminBody": {
+        "type": "object",
+        "required": [
+          "email",
+          "full_name",
+          "admin_role",
+          "password"
+        ],
+        "properties": {
+          "admin_role": {
+            "type": "string",
+            "description": "`SUPER_ADMIN|OPS_ADMIN|DISPUTE_MEDIATOR|SUPPORT_VIEWER`."
+          },
+          "email": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "description": "Sandi awal (kebijakan sandi platform); diganti pemilik setelah masuk."
           }
         },
         "additionalProperties": false
@@ -9284,6 +11226,13 @@
               "status"
             ],
             "properties": {
+              "admin_role": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Sub-peran admin; hanya ada pada sesi admin (`GET /me`)."
+              },
               "full_name": {
                 "type": "string"
               },
@@ -9565,7 +11514,10 @@
               "buyer_radius_options_m",
               "min_app_version",
               "maintenance_mode",
-              "tos_url"
+              "tos_url",
+              "tos_version",
+              "privacy_version",
+              "dpo_contact"
             ],
             "properties": {
               "buyer_radius_options_m": {
@@ -9575,14 +11527,26 @@
                   "format": "int64"
                 }
               },
+              "dpo_contact": {
+                "type": "string",
+                "description": "Kontak DPO; string kosong bila belum diisi pemilik."
+              },
               "maintenance_mode": {
                 "type": "boolean"
               },
               "min_app_version": {
                 "$ref": "#/components/schemas/MinAppVersion"
               },
+              "privacy_version": {
+                "type": "string",
+                "description": "Versi Kebijakan Privasi terkini (PRV-01)."
+              },
               "tos_url": {
                 "type": "string"
+              },
+              "tos_version": {
+                "type": "string",
+                "description": "Versi Syarat Layanan terkini (PRV-01)."
               }
             }
           },
@@ -10861,13 +12825,29 @@
         },
         "additionalProperties": false
       },
+      "ProfileBody": {
+        "type": "object",
+        "required": [
+          "full_name"
+        ],
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "description": "2-60 karakter, tanpa karakter kontrol."
+          }
+        },
+        "additionalProperties": false
+      },
       "PublicConfig": {
         "type": "object",
         "required": [
           "buyer_radius_options_m",
           "min_app_version",
           "maintenance_mode",
-          "tos_url"
+          "tos_url",
+          "tos_version",
+          "privacy_version",
+          "dpo_contact"
         ],
         "properties": {
           "buyer_radius_options_m": {
@@ -10877,14 +12857,26 @@
               "format": "int64"
             }
           },
+          "dpo_contact": {
+            "type": "string",
+            "description": "Kontak DPO; string kosong bila belum diisi pemilik."
+          },
           "maintenance_mode": {
             "type": "boolean"
           },
           "min_app_version": {
             "$ref": "#/components/schemas/MinAppVersion"
           },
+          "privacy_version": {
+            "type": "string",
+            "description": "Versi Kebijakan Privasi terkini (PRV-01)."
+          },
           "tos_url": {
             "type": "string"
+          },
+          "tos_version": {
+            "type": "string",
+            "description": "Versi Syarat Layanan terkini (PRV-01)."
           }
         }
       },
@@ -11162,6 +13154,40 @@
           }
         }
       },
+      "ReviewBody": {
+        "type": "object",
+        "required": [
+          "rating"
+        ],
+        "properties": {
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Opsional, maksimal 500 karakter; tag HTML dan karakter kontrol dibuang."
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int64",
+            "description": "1-5."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReviewHideBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Alasan opsional, maksimal 300 karakter."
+          }
+        },
+        "additionalProperties": false
+      },
       "SellerDisputeMessageBody": {
         "type": "object",
         "required": [
@@ -11232,6 +13258,14 @@
           "value"
         ],
         "properties": {
+          "expected_updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "`updated_at` yang dibaca klien; bila sudah berbeda -> 409 `VERSION_CONFLICT`."
+          },
           "value": {
             "description": "Nilai JSON sesuai skema key (angka, boolean, enum, daftar)."
           }
@@ -11394,6 +13428,45 @@
           },
           "name": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateAdminBody": {
+        "type": "object",
+        "properties": {
+          "admin_role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "full_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserActionBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Wajib untuk suspend dan blokir perangkat; opsional untuk aktifkan."
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Hanya suspend: batas penangguhan (harus di masa depan)."
           }
         },
         "additionalProperties": false

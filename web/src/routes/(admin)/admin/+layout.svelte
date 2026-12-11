@@ -7,12 +7,17 @@
 	const wide = $derived(page.route.id?.includes('/(app)/') ?? false);
 </script>
 
-<div class="min-h-screen bg-surface-admin">
-	<main
-		class="mx-auto flex min-h-screen w-full flex-col gap-4 p-4 {wide
-			? 'max-w-7xl md:p-6'
-			: 'max-w-md justify-center'}"
-	>
-		{@render children()}
-	</main>
-</div>
+{#if wide}
+	<!-- Cangkang (sidebar, topbar) disediakan (app)/+layout.svelte. -->
+	{@render children()}
+{:else}
+	<div class="min-h-screen bg-surface-admin">
+		<main
+			class="mx-auto flex min-h-screen w-full flex-col gap-4 p-4 {wide
+				? 'max-w-7xl md:p-6'
+				: 'max-w-md justify-center'}"
+		>
+			{@render children()}
+		</main>
+	</div>
+{/if}

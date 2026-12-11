@@ -91,6 +91,12 @@ pub struct PublicConfig {
     pub min_app_version: MinAppVersion,
     pub maintenance_mode: bool,
     pub tos_url: String,
+    /// Versi Syarat Layanan terkini (PRV-01).
+    pub tos_version: String,
+    /// Versi Kebijakan Privasi terkini (PRV-01).
+    pub privacy_version: String,
+    /// Kontak DPO; string kosong bila belum diisi pemilik.
+    pub dpo_contact: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -124,6 +130,9 @@ pub struct AuthUser {
     pub full_name: String,
     pub phone_e164: String,
     pub status: String,
+    /// Sub-peran admin; hanya ada pada sesi admin (`GET /me`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub admin_role: Option<String>,
 }
 
 /// Sesi baru: access JWT 15 menit dan refresh token opak (FRD §6.3).

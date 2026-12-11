@@ -17,7 +17,7 @@ test('C03 quote 1,5 kg: 27.000 + 3.000 = 30.000 layak, tersimpan di Redis lewat 
   const { b, addr } = await ready(request, s);
   const q = await data(await quote(request, b, addr));
   expect([q.subtotal, q.delivery_fee, q.total_amount]).toEqual([27000, 3000, 30000]);
-  expect(q.eligibility).toEqual({ eligible: true, reasons: [] });
+  expect(q.eligibility).toMatchObject({ eligible: true, reasons: [] }); // cod_blocked_until (fraud-reputation) bertambah sesudah tes ditulis
   expect(q.cod_hint).toBe('Siapkan uang pas Rp 30.000');
   expect(q.quote_id).toMatch(/^[0-9a-f-]{36}$/);
 });

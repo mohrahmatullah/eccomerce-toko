@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import 'error_messages.dart';
+
 /// Galat API terstruktur (FRD §6.1): kode stabil + pesan id-ID dari server.
 class ApiException implements Exception {
   const ApiException({
@@ -46,10 +48,14 @@ ApiException mapDioError(DioException e) {
         }
       }
     }
+    final code = '${err['code'] ?? 'UNKNOWN'}';
     return ApiException(
       status: res.statusCode ?? 0,
-      code: '${err['code'] ?? 'UNKNOWN'}',
-      message: '${err['message'] ?? unknownErrorMessage}',
+      code: code,
+      // Pesan server dipakai bila ada; tanpa itu tabel kode galat (DOD-07).
+      message: err['message'] is String
+          ? err['message'] as String
+          : errorMessageFor(code),
       details: details,
     );
   }

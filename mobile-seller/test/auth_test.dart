@@ -1,3 +1,4 @@
+import 'package:seller/core/gate/gate_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import 'package:seller/core/providers.dart';
 import 'package:seller/features/auth/presentation/auth_providers.dart';
 
 import 'support/auth_fakes.dart';
+import 'support/gate_fakes.dart';
 
 Finder byId(String id) => find.bySemanticsIdentifier(id);
 Finder input(String id) =>
@@ -16,6 +18,7 @@ Future<void> pumpApp(WidgetTester tester, FakeAuthRepository repo) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        gateApiProvider.overrideWithValue(FakeGateApi()),
         authRepositoryProvider.overrideWithValue(repo),
         secureStoreProvider.overrideWithValue(MemStore()),
         // push tidak diuji di sini (butuh Firebase/Dio nyata)

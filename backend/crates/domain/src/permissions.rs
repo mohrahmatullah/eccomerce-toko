@@ -47,10 +47,16 @@ pub enum Permission {
     RetryNotification,
     /// Reset strike pengguna (SUPER saja, fraud-reputation).
     ResetStrikes,
+    /// Sembunyikan/tampilkan ulasan (SUPER dan OPS) [DERIVED].
+    ModerateReviews,
+    /// Kelola pengumuman banner (SUPER dan OPS) [ASSUMPTION, admin-console].
+    ManageAnnouncements,
+    /// Unduh laporan CSV pesanan/toko/pembatalan (SUPER dan OPS).
+    ExportReports,
 }
 
 impl Permission {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 15] = [
         Self::ViewOrders,
         Self::ForceCancelOrder,
         Self::DecideDispute,
@@ -63,6 +69,9 @@ impl Permission {
         Self::ViewNotificationLog,
         Self::RetryNotification,
         Self::ResetStrikes,
+        Self::ModerateReviews,
+        Self::ManageAnnouncements,
+        Self::ExportReports,
     ];
 }
 
@@ -77,7 +86,10 @@ pub fn can(role: AdminRole, perm: Permission) -> bool {
         ManageStores => matches!(role, OpsAdmin | SuperAdmin),
         ManageUsers => matches!(role, OpsAdmin | DisputeMediator | SuperAdmin),
         SettingsWrite | ManageAdmins | ViewAuditLog | ResetStrikes => matches!(role, SuperAdmin),
-        ManageCatalogMeta | RetryNotification => matches!(role, OpsAdmin | SuperAdmin),
+        ManageCatalogMeta | RetryNotification | ModerateReviews | ManageAnnouncements
+        | ExportReports => {
+            matches!(role, OpsAdmin | SuperAdmin)
+        }
     }
 }
 
@@ -89,7 +101,7 @@ mod tests {
     #[test]
     fn matrix_matches_frd_2_2_for_every_pair() {
         use Permission::*;
-        let expect: [(Permission, [bool; 4]); 12] = [
+        let expect: [(Permission, [bool; 4]); 15] = [
             (ViewOrders, [true, true, true, true]),
             (ForceCancelOrder, [true, true, true, false]),
             (DecideDispute, [true, false, true, false]),
@@ -102,6 +114,9 @@ mod tests {
             (ViewNotificationLog, [true, true, true, true]),
             (RetryNotification, [true, true, false, false]),
             (ResetStrikes, [true, false, false, false]),
+            (ModerateReviews, [true, true, false, false]),
+            (ManageAnnouncements, [true, true, false, false]),
+            (ExportReports, [true, true, false, false]),
         ];
         assert_eq!(
             expect.len(),

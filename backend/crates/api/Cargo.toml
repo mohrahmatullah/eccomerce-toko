@@ -119,3 +119,23 @@ path = "../../tests/fraud_api.rs"
 [[test]]
 name = "seller_workspace_api"
 path = "../../tests/seller_workspace_api.rs"
+
+[[test]]
+name = "buyer_profile"
+path = "../../tests/buyer_profile.rs"
+
+[[test]]
+name = "reviews"
+path = "../../tests/reviews.rs"
+
+[[test]]
+name = "admin_console_api"
+path = "../../tests/admin_console_api.rs"
+
+[[test]]
+name = "revoke_all"
+path = "../../tests/revoke_all.rs"
+
+[[test]]
+name = "metrics_series"
+path = "../../tests/metrics_series.rs"

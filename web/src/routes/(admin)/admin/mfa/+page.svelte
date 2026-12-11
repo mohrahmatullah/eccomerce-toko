@@ -28,7 +28,7 @@
 		try {
 			const s = await verifyMfa(challenge.mfa_token, code.trim());
 			if (s.recovery_codes?.length) recoveryCodes = s.recovery_codes;
-			else await goto(resolve('/(admin)/admin/dashboard'));
+			else await goto(resolve('/(admin)/admin/(app)/dashboard'));
 		} catch (err) {
 			error = messageOf(err);
 		} finally {
@@ -50,7 +50,7 @@
 				{#each recoveryCodes as c (c)}<li>{c}</li>{/each}
 			</ul>
 			<Button
-				onclick={() => goto(resolve('/(admin)/admin/dashboard'))}
+				onclick={() => goto(resolve('/(admin)/admin/(app)/dashboard'))}
 				data-testid="admin-recovery-done"
 			>
 				Sudah saya simpan
