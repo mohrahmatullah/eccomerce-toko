@@ -10,6 +10,7 @@ describe('error-messages', () => {
 		expect(errorMessageFor('KODE_BARU')).toBe(fallbackErrorMessage);
 	});
 	it('tidak ada pesan kosong', () => {
-		for (const [code, msg] of Object.entries(errorMessages)) expect(msg.length, code).toBeGreaterThan(0);
+		for (const [code, msg] of Object.entries(errorMessages))
+			expect(msg.length, code).toBeGreaterThan(0);
 	});
 });
