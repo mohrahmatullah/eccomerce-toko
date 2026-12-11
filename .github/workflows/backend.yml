@@ -104,6 +104,16 @@ jobs:
         if: failure()
         with: { name: playwright-report, path: playwright-report/ }
 
+  docker-image:
+    # A94: memastikan backend/Dockerfile tetap terbangun. Tanpa push image.
+    if: github.event_name != 'pull_request' || github.head_ref == 'develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --build-arg CARGO_BUILD_JOBS=2 -t daridanke-api:ci backend/
+      - name: Image berjalan sebagai non-root
+        run: test "$(docker run --rm --entrypoint id daridanke-api:ci -u)" != "0"
+
   k6-budget:
     # Anggaran §7.5 (p95) diperiksa terjadwal, bukan tiap PR (menyemai 5.000 toko dan memanaskan build release).
     if: github.event_name == 'schedule'

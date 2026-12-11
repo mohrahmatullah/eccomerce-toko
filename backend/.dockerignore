@@ -1,0 +1,9 @@
+target/
+target-old/
+.env
+.env.*
+!.env.example
+**/*.jks
+**/*.keystore
+**/*.pem
+.git
