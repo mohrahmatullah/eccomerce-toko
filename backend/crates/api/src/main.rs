@@ -37,6 +37,13 @@ enum Command {
     /// Cetak kontrak OpenAPI (untuk `openapi/openapi.json`).
     #[command(name = "openapi")]
     OpenApi,
+    /// [DERIVED] Cabut semua sesi (refresh token + cookie admin) dan tolak access token lama (`auth_min_iat`).
+    #[command(name = "sessions:revoke-all")]
+    SessionsRevokeAll {
+        /// Email admin untuk riwayat pengaturan (opsional).
+        #[arg(long)]
+        by: Option<String>,
+    },
     /// [DERIVED] Ubah satu setting atas nama admin (validasi + riwayat + invalidasi cache).
     #[command(name = "settings:set")]
     SettingsSet {
@@ -73,6 +80,31 @@ async fn admin_create(email: &str, name: &str) -> Result<(), String> {
         .await
         .map_err(|e| e.to_string())?;
     println!("SUPER_ADMIN dibuat: id={id} email={email}");
+    Ok(())
+}
+
+async fn sessions_revoke_all(by: Option<&str>) -> Result<(), String> {
+    let database_url = require_env("DATABASE_URL")?;
+    let pool = sqlx::PgPool::connect(&database_url)
+        .await
+        .map_err(|e| format!("INTERNAL_ERROR: koneksi database gagal: {e}"))?;
+    let operator = match by {
+        Some(email) => Some(
+            sqlx::query_scalar::<_, uuid::Uuid>(
+                "SELECT id FROM users WHERE role = 'ADMIN' AND email = $1::citext",
+            )
+            .bind(email)
+            .fetch_optional(&pool)
+            .await
+            .map_err(|e| format!("INTERNAL_ERROR: {e}"))?
+            .ok_or_else(|| format!("NOT_FOUND: admin {email} tidak ada"))?,
+        ),
+        None => None,
+    };
+    let n = cli::sessions_revoke_all(&pool, chrono::Utc::now(), operator)
+        .await
+        .map_err(|e| e.to_string())?;
+    println!("sesi dicabut: {n} refresh token; access token lama ditolak");
     Ok(())
 }
 
@@ -187,6 +219,7 @@ async fn main() -> ExitCode {
             println!("{}", api::openapi::json());
             Ok(())
         }
+        Some(Command::SessionsRevokeAll { by }) => sessions_revoke_all(by.as_deref()).await,
         Some(Command::SettingsSet { key, value, by }) => settings_set(&key, &value, &by).await,
         None => {
             tracing_subscriber::fmt()

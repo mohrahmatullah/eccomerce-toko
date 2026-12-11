@@ -45,7 +45,7 @@ const fn at_least(min: i64) -> Rule {
 }
 
 /// Semua key yang disemai `9000_seed.sql` (34 + 4 login [DERIVED]) beserta aturannya.
-const RULES: [(&str, Rule); 83] = [
+const RULES: [(&str, Rule); 84] = [
     ("radius_global_min_m", int(200, 2000)),
     ("radius_global_max_m", int(2000, 25000)),
     ("buyer_radius_options_m", Rule::IntList),
@@ -116,6 +116,8 @@ const RULES: [(&str, Rule); 83] = [
     // auth-rbac-isolation 3.1-3.2 [DERIVED]
     ("admin_session_ttl_hours", int(1, 24)),
     ("admin_reauth_window_sec", int(60, 3_600)),
+    // hardening-release 0032 [DERIVED]
+    ("auth_min_iat", at_least(0)),
     ("admin_mfa_token_ttl_sec", int(60, 900)),
     // notifications-worker 0016 [DERIVED]
     ("seller_notify_extension_sec", int(60, 1800)),

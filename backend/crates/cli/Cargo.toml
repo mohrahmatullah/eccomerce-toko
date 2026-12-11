@@ -9,7 +9,8 @@ workspace = true
 
 [dependencies]
 services = { version = "0.1.0", path = "../services" }
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json"] }
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["rt"] }
 uuid = { version = "1.29.3", features = ["v4"] }

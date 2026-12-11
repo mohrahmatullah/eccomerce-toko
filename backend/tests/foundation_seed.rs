@@ -105,6 +105,8 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         ("pattern_accounts_per_device", json!(3)),
         ("pattern_repeat_store_cancel", json!(3)),
         ("mock_gps_strike_incidents", json!(3)),
+        // hardening-release (migrasi 0032) [DERIVED]
+        ("auth_min_iat", json!(0)),
     ]
 }
 

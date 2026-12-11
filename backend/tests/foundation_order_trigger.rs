@@ -429,3 +429,37 @@ async fn order_tables_and_indexes_exist(pool: PgPool) {
         assert_eq!(ty, "bigint", "orders.{col}");
     }
 }
+
+/// hardening-release E03 (DOD-03): domain `OrderStateMachine` dan trigger DB sepakat pada ke-169 pasangan
+/// (termasuk T21 `DELIVERY_FAILED -> DISPUTED`).
+#[sqlx::test(migrations = false)]
+async fn e03_domain_and_trigger_agree_on_every_pair(pool: PgPool) {
+    use domain::order_state::{OrderStateMachine, Status};
+    MIGRATOR.run(&pool).await.unwrap();
+    seed_parties(&pool).await;
+    let mut n = 1000u32;
+    for from in Status::ALL {
+        for to in Status::ALL {
+            if from == to {
+                continue;
+            }
+            n += 1;
+            exec(&pool, &order_sql(n, from.as_str())).await.unwrap();
+            let upd = format!(
+                "UPDATE orders SET status = '{}' WHERE id = '{}'",
+                to.as_str(),
+                order_id(n)
+            );
+            let db_ok = code(exec(&pool, &upd).await) == "OK";
+            assert_eq!(
+                db_ok,
+                OrderStateMachine::is_valid_pair(from, to),
+                "{from:?} -> {to:?}: DB dan domain berbeda"
+            );
+        }
+    }
+    assert!(OrderStateMachine::is_valid_pair(
+        Status::DeliveryFailed,
+        Status::Disputed
+    ));
+}

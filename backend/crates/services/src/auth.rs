@@ -642,12 +642,13 @@ impl AuthService {
         }
         // Sumber kebenaran: perangkat masih punya refresh token hidup dan akun ACTIVE. Ini menutup
         // logout, reuse, reset/ganti password, dan suspend tanpa membandingkan `iat` (resolusi detik).
-        let alive: bool = sqlx::query_scalar(
+        let (alive, min_iat): (bool, i64) = sqlx::query_as(
             "SELECT EXISTS (SELECT 1 FROM refresh_tokens r JOIN users u ON u.id = r.user_id \
              JOIN devices d ON d.id = r.device_id \
              WHERE r.user_id=$1 AND r.device_id=$2 AND r.revoked_at IS NULL AND r.expires_at > $3 \
              AND d.session_valid_after <= to_timestamp($4::float8) \
-             AND u.status='ACTIVE' AND u.deleted_at IS NULL)",
+             AND u.status='ACTIVE' AND u.deleted_at IS NULL), \
+             COALESCE((SELECT (value #>> '{}')::bigint FROM system_settings WHERE key='auth_min_iat'), 0)",
         )
         .bind(user_id)
         .bind(device_id)
@@ -655,6 +656,10 @@ impl AuthService {
         .bind(claims.iat as f64)
         .fetch_one(&self.pool)
         .await?;
+        // Pencabutan massal (`sessions:revoke-all`): token yang terbit sebelum ambang dianggap kedaluwarsa.
+        if claims.iat < min_iat {
+            return Err(AuthError::TokenExpired);
+        }
         alive.then_some(claims).ok_or(AuthError::Unauthenticated)
     }
 
