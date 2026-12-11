@@ -8,6 +8,8 @@ services:
       POSTGRES_USER: daridanke
       POSTGRES_PASSWORD: daridanke
       POSTGRES_DB: daridanke
+    # max_connections dinaikkan: suite tes memakai banyak basis data sqlx::test paralel (flake "UnexpectedEof" saat setup)
+    command: ["postgres", "-c", "max_connections=300"]
     ports: ["127.0.0.1:5433:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
