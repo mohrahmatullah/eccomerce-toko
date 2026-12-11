@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/location/gps_gate_host.dart';
+import '../../../core/network/connectivity.dart';
 import '../../../core/network/error_mapper.dart';
 import '../../../core/providers.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../auth/presentation/widgets/auth_widgets.dart';
 import '../data/discovery_api.dart';
+import '../data/discovery_cache.dart';
 import '../domain/discovery_models.dart';
 import 'discovery_widgets.dart';
 import 'filter_sheet.dart';
@@ -50,6 +52,11 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Future<void> _init() async {
+    // Tampilkan daftar terakhir lebih dulu (offline/koneksi lambat); hasil server menggantikannya.
+    final cached = await DiscoveryCache(ref.read(secureStoreProvider)).load();
+    if (mounted && cached.isNotEmpty && _stores.isEmpty) {
+      setState(() => _stores = cached);
+    }
     final saved = int.tryParse(
       await ref.read(secureStoreProvider).read(radiusKey) ?? '',
     );
@@ -121,8 +128,12 @@ class _HomePageState extends ConsumerState<HomePage> {
         _stores = stores;
         _products = products;
       });
+      await DiscoveryCache(ref.read(secureStoreProvider)).save(stores);
     } on ApiException catch (e) {
-      if (mounted && seq == _seq) setState(() => _error = e.message);
+      // Offline dengan daftar cache: tampilkan cache + banner, bukan galat.
+      if (mounted && seq == _seq && !(e.isNetwork && _stores.isNotEmpty)) {
+        setState(() => _error = e.message);
+      }
     } finally {
       if (mounted && seq == _seq) setState(() => _loading = false);
     }
@@ -160,6 +171,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final user = ref.watch(authControllerProvider).user;
     final t = Theme.of(context).textTheme;
+    final offline = isOffline(ref);
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -193,7 +205,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                   Semantics(
                     identifier: 'home_cart_button',
                     child: IconButton(
-                      onPressed: () => context.push('/cart'),
+                      // aksi mutasi (keranjang/checkout) dinonaktifkan saat offline (NFR-09)
+                      onPressed: offline ? null : () => context.push('/cart'),
                       icon: const Icon(Icons.shopping_cart_outlined),
                       tooltip: 'Keranjang',
                     ),
@@ -261,11 +274,20 @@ class _HomePageState extends ConsumerState<HomePage> {
                 _stores.isEmpty &&
                 _products.isEmpty)
               const DiscoveryEmpty(),
-            for (final s in _stores)
-              StoreCardTile(
-                store: s,
-                onTap: () => context.push('/stores/${s.id}', extra: _spot),
+            Semantics(
+              identifier: 'discovery_list',
+              container: true,
+              child: Column(
+                children: [
+                  for (final s in _stores)
+                    StoreCardTile(
+                      store: s,
+                      onTap: () =>
+                          context.push('/stores/${s.id}', extra: _spot),
+                    ),
+                ],
               ),
+            ),
             if (_products.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 12, bottom: 4),

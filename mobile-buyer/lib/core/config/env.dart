@@ -7,6 +7,9 @@ abstract final class Env {
     defaultValue: '1.0.0',
   );
 
+  /// Pin SPKI SHA-256 (base64) dipisah koma; wajib pada build rilis HTTPS (SEC-40).
+  static const spkiPins = String.fromEnvironment('SPKI_PINS');
+
   /// Identitas klien untuk header `X-App-Id` (sama dengan applicationId).
   static const appId = 'com.daridanke.buyer';
 

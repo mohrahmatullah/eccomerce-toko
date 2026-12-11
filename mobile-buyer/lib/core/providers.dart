@@ -8,8 +8,10 @@ import 'config/env.dart';
 import 'gate/gate_providers.dart';
 import 'integrity/integrity_interceptor.dart';
 import 'integrity/play_integrity_service.dart';
+import 'network/cert_pinning.dart';
 import 'network/dio_client.dart';
 import 'network/gate_interceptor.dart';
+import 'network/insecure_connection.dart';
 import 'storage/secure_storage.dart';
 
 final secureStoreProvider = Provider<SecureStore>((_) => KeystoreSecureStore());
@@ -56,6 +58,8 @@ final dioProvider = Provider<Dio>((ref) {
     store: store,
     refreshPath: '/auth/buyer/refresh',
     onSessionExpired: () => ref.read(sessionExpiredProvider.notifier).signal(),
+    pinning: CertPinning.fromEnv(),
+    onInsecure: () => ref.read(insecureConnectionProvider.notifier).flag(),
   );
   dio.interceptors.add(
     GateInterceptor(

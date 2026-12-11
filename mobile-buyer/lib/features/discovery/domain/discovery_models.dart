@@ -56,6 +56,17 @@ class StoreCard {
     minOrder: (j['min_order_amount'] as num?)?.toInt() ?? 0,
   );
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'distance_m': distanceM,
+    'rating_avg': rating,
+    'rating_count': ratingCount,
+    'is_open': isOpen,
+    'estimated_fee': fee,
+    'min_order_amount': minOrder,
+  };
+
   final String id;
   final String name;
   final int distanceM;

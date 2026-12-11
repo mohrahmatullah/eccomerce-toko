@@ -1,3 +1,5 @@
+import '../../../core/platform/secure_screen.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,14 +41,19 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   var _busy = false;
   String? _error;
 
+  final _secure = const SecureScreen();
+
   @override
   void initState() {
     super.initState();
+    _secure
+        .enable(); // KTP, selfie, dan NIK tidak boleh tertangkap layar (SEC-40)
     _resume();
   }
 
   @override
   void dispose() {
+    _secure.disable();
     for (final c in [_name, _desc, _address, _lat, _lng, _radius, _nik]) {
       c.dispose();
     }
