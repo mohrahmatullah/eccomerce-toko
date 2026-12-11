@@ -1065,6 +1065,16 @@ impl AuthService {
         .bind(now)
         .execute(&mut *tx)
         .await?;
+        // PRV-03: scrub snapshot order dan data turunan dikerjakan job idempoten (satu per akun).
+        sqlx::query(
+            "INSERT INTO jobs (id, job_type, run_at, payload, dedupe_key) \
+             VALUES (gen_random_uuid(), 'ANONYMISE_USER', $1, $2, $3) ON CONFLICT (dedupe_key) DO NOTHING",
+        )
+        .bind(now)
+        .bind(serde_json::json!({ "user_id": user_id }))
+        .bind(format!("ANONYMISE_USER:{user_id}"))
+        .execute(&mut *tx)
+        .await?;
         tx.commit().await?;
         Ok(())
     }

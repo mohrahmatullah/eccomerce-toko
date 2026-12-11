@@ -17,6 +17,11 @@ pub enum Rule {
     IntList,
     /// Daftar string (boleh kosong), maks 500 item, tiap item 1-50 karakter.
     StrList,
+    /// Teks bebas dengan panjang karakter `[min, max]` (setelah trim).
+    Text {
+        min: usize,
+        max: usize,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -40,7 +45,7 @@ const fn at_least(min: i64) -> Rule {
 }
 
 /// Semua key yang disemai `9000_seed.sql` (34 + 4 login [DERIVED]) beserta aturannya.
-const RULES: [(&str, Rule); 75] = [
+const RULES: [(&str, Rule); 83] = [
     ("radius_global_min_m", int(200, 2000)),
     ("radius_global_max_m", int(2000, 25000)),
     ("buyer_radius_options_m", Rule::IntList),
@@ -130,6 +135,15 @@ const RULES: [(&str, Rule); 75] = [
     ("require_handover_photo", Rule::Bool),
     ("mask_phone", Rule::Bool),
     ("strike_expiry_days", int(1, 365)),
+    // buyer-profile-reviews-privacy 0030 [DERIVED]
+    ("tos_version", Rule::Text { min: 1, max: 20 }),
+    ("privacy_version", Rule::Text { min: 1, max: 20 }),
+    ("export_cooldown_hours", int(1, 720)),
+    ("export_file_ttl_hours", int(1, 168)),
+    ("retention_dispute_evidence_months", int(1, 120)),
+    ("retention_kyc_months", int(1, 120)),
+    ("retention_audit_years", int(5, 50)),
+    ("dpo_contact", Rule::Text { min: 0, max: 200 }),
 ];
 
 /// Daftar key (untuk tes kesesuaian dengan seed).
@@ -188,6 +202,17 @@ pub fn validate(key: &str, value: &Value) -> Result<(), SettingError> {
                 if item.as_i64().ok_or(SettingError::WrongType)? < 1 {
                     return Err(SettingError::OutOfRange);
                 }
+            }
+        }
+        Rule::Text { min, max } => {
+            let n = value
+                .as_str()
+                .ok_or(SettingError::WrongType)?
+                .trim()
+                .chars()
+                .count();
+            if n < min || n > max {
+                return Err(SettingError::OutOfRange);
             }
         }
         Rule::StrList => {

@@ -302,6 +302,29 @@ pub fn router(state: AppState) -> Router {
         .route("/buyer/location/check", post(routes::location::check))
         .route("/buyer/devices/fcm", put(notifications::buyer_fcm))
         .route(
+            "/buyer/profile",
+            get(routes::buyer_profile::get_profile).put(routes::buyer_profile::put_profile),
+        )
+        .route(
+            "/buyer/orders/{id}/review",
+            post(routes::buyer_profile::post_review),
+        )
+        .route("/admin/reviews", get(routes::admin_reviews::list))
+        .route(
+            "/admin/reviews/{id}/hide",
+            post(routes::admin_reviews::hide),
+        )
+        .route(
+            "/admin/reviews/{id}/unhide",
+            post(routes::admin_reviews::unhide),
+        )
+        .route(
+            "/me/consents",
+            get(routes::me_privacy::get_consents).post(routes::me_privacy::post_consent),
+        )
+        .route("/me/export", post(routes::me_privacy::request_export))
+        .route("/me/export/{id}", get(routes::me_privacy::get_export))
+        .route(
             "/buyer/notification-preferences",
             put(notifications::buyer_preferences),
         )

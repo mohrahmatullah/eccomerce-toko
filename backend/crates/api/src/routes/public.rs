@@ -51,6 +51,13 @@ pub async fn config(State(state): State<AppState>) -> Result<impl IntoResponse, 
             .as_bool()
             .unwrap_or(false),
         tos_url: state.config.tos_url.clone(),
+        tos_version: ver(setting(&state, "tos_version").await?),
+        privacy_version: ver(setting(&state, "privacy_version").await?),
+        dpo_contact: setting(&state, "dpo_contact")
+            .await?
+            .as_str()
+            .unwrap_or_default()
+            .to_owned(),
     }))
 }
 

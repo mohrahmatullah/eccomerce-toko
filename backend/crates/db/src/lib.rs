@@ -11,5 +11,7 @@ pub mod order_flow;
 pub mod order_notify;
 pub mod orders;
 pub mod outbox;
+pub mod privacy;
 pub mod public;
+pub mod reviews;
 pub mod settings;

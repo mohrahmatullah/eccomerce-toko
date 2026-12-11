@@ -1,10 +1,11 @@
 //! Kontrak OpenAPI (utoipa). `api openapi > openapi/openapi.json` meregenerasi berkasnya.
 
 use crate::routes::{
-    admin_categories, admin_disputes, admin_orders, admin_stores, auth_admin, auth_buyer,
-    auth_common, auth_seller, buyer_cart, buyer_checkout, buyer_discover, buyer_disputes,
-    buyer_orders, fraud, location, me, media, notifications as nt, ops, public, seller_disputes,
-    seller_orders, seller_products, seller_store, seller_workspace,
+    admin_categories, admin_disputes, admin_orders, admin_reviews, admin_stores, auth_admin,
+    auth_buyer, auth_common, auth_seller, buyer_cart, buyer_checkout, buyer_discover,
+    buyer_disputes, buyer_orders, buyer_profile, fraud, location, me, me_privacy, media,
+    notifications as nt, ops, public, seller_disputes, seller_orders, seller_products,
+    seller_store, seller_workspace,
 };
 use dto::*;
 use utoipa::OpenApi;
@@ -31,12 +32,16 @@ use utoipa::OpenApi;
         fraud::seller_strikes, fraud::reset_strikes, fraud::blacklist_add, fraud::blacklist_revoke, fraud::appeal, fraud::fraud_flags,
         seller_disputes::list, seller_disputes::get, seller_disputes::respond, seller_disputes::post_message, seller_disputes::return_picked_up, seller_disputes::mark_paid, seller_disputes::evidence_url,
         admin_disputes::list, admin_disputes::get, admin_disputes::decision, admin_disputes::request_evidence, admin_disputes::mark_defaulted, admin_disputes::force, admin_disputes::evidence_url,
+        buyer_profile::get_profile, buyer_profile::put_profile, buyer_profile::post_review,
+        admin_reviews::list, admin_reviews::hide, admin_reviews::unhide,
+        me_privacy::get_consents, me_privacy::post_consent, me_privacy::request_export, me_privacy::get_export,
         location::check,
         ops::healthz, ops::readyz, ops::metrics, ops::openapi
     ),
     components(schemas(
         buyer_cart::CartItemBody, buyer_cart::AddressBody, buyer_checkout::QuoteBody, buyer_checkout::OrderBody, buyer_orders::CancelBody, buyer_orders::MessageBody, seller_orders::AcceptBody, seller_orders::ReasonBody, seller_orders::MessageBody, admin_orders::ForceCancelBody, buyer_disputes::OpenDisputeBody, buyer_disputes::OpenDisputeItem, buyer_disputes::DisputeMessageBody, buyer_disputes::RefundConfirmBody, seller_disputes::DisputeRespondBody, seller_disputes::SellerDisputeMessageBody, seller_disputes::RefundMarkPaidBody, admin_disputes::DisputeDecisionBody, admin_disputes::DisputeEvidenceRequestBody, admin_disputes::RefundAdminNoteBody, fraud::StrikeResetBody, fraud::BlacklistBody, fraud::AppealBody,
         seller_products::ProductInput, seller_products::StockBody, seller_products::StatusBody, seller_products::BulkStatusBody, admin_categories::CategoryBody,
+        buyer_profile::ProfileBody, buyer_profile::ReviewBody, admin_reviews::ReviewHideBody, me_privacy::ConsentBody,
         GeoPoint, GpsFix, location::LocationCheckBody, location::LocationCheckResult, seller_store::DraftBody, seller_store::RadiusBody, seller_store::StaffOtpBody, seller_store::StaffAddBody, seller_store::OpenBody, seller_store::HourItem, seller_store::HoursBody, seller_store::FeeBody, admin_stores::DecisionBody, OrderStatus, Meta, ApiError, ApiErrorBody, ErrorDetail, ErrorMeta,
         PublicConfig, MinAppVersion, PublicStats, CategoryNode, Readiness,
         AuthUser, AuthSession, AdminLoginResult, AdminSessionData, AdminUserData, SettingValue, auth_admin::AdminLoginBody, auth_admin::MfaVerifyBody, auth_admin::ReauthBody, auth_admin::SettingBody, Envelope<AdminLoginResult>, Envelope<AdminSessionData>, Envelope<SettingValue>, SessionItem, Envelope<Vec<SessionItem>>, OtpRequested, auth_common::OtpRequestBody, auth_common::OtpPurposeBody,

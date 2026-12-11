@@ -91,3 +91,11 @@ path = "../../tests/settings_disputes.rs"
 [[test]]
 name = "fraud_db"
 path = "../../tests/fraud_db.rs"
+
+[[test]]
+name = "migrations_privacy"
+path = "../../tests/migrations_privacy.rs"
+
+[[test]]
+name = "privacy_jobs"
+path = "../../tests/privacy_jobs.rs"

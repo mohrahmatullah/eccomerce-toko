@@ -1164,6 +1164,189 @@
         ]
       }
     },
+    "/api/v1/admin/reviews": {
+      "get": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "store_id",
+            "in": "query",
+            "description": "filter toko",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "hidden",
+            "in": "query",
+            "description": "filter tersembunyi",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1-50",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "kursor buram",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar ulasan, terbaru dulu"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/reviews/{id}/hide": {
+      "post": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "hide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID ulasan",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewHideBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Ulasan tersembunyi; agregat toko dihitung ulang (idempoten)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/reviews/{id}/unhide": {
+      "post": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "unhide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID ulasan",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ulasan tampil kembali; agregat dihitung ulang"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/settings/{key}": {
       "put": {
         "tags": [
@@ -4754,6 +4937,83 @@
         ]
       }
     },
+    "/api/v1/buyer/orders/{id}/review": {
+      "post": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "post_review",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID pesanan milik pembeli",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Ulasan tersimpan; rating toko dihitung ulang"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INVALID_STATE_TRANSITION atau ALREADY_EXISTS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/buyer/products/{id}": {
       "get": {
         "tags": [
@@ -4797,6 +5057,78 @@
             "description": "ProductDetail + is_available"
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/buyer/profile": {
+      "get": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "get_profile",
+        "responses": {
+          "200": {
+            "description": "Profil milik sendiri: full_name, phone, wa_notify"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "put_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Nama tersimpan"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -5108,6 +5440,146 @@
           },
           "409": {
             "description": "akun tidak sedang terkena sanksi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/consents": {
+      "get": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "get_consents",
+        "responses": {
+          "200": {
+            "description": "Versi terkini dan yang disetujui; required=true bila ada yang kedaluwarsa"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "post_consent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Persetujuan tercatat"
+          },
+          "400": {
+            "description": "VALIDATION_ERROR: versi bukan yang terkini",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/export": {
+      "post": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "request_export",
+        "responses": {
+          "202": {
+            "description": "Permintaan ekspor diterima (PENDING)"
+          },
+          "429": {
+            "description": "RATE_LIMITED: dalam export_cooldown_hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/export/{id}": {
+      "get": {
+        "tags": [
+          "buyer-profile-reviews-privacy"
+        ],
+        "operationId": "get_export",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID ekspor milik sendiri",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status; READY menyertakan download_url berumur <= 60 detik"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "EXPORT_EXPIRED",
             "content": {
               "application/json": {
                 "schema": {
@@ -9010,6 +9482,24 @@
         },
         "additionalProperties": false
       },
+      "ConsentBody": {
+        "type": "object",
+        "required": [
+          "kind",
+          "version"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "`TOS` atau `PRIVACY`."
+          },
+          "version": {
+            "type": "string",
+            "description": "Harus sama dengan versi terkini."
+          }
+        },
+        "additionalProperties": false
+      },
       "DecisionBody": {
         "type": "object",
         "properties": {
@@ -9565,7 +10055,10 @@
               "buyer_radius_options_m",
               "min_app_version",
               "maintenance_mode",
-              "tos_url"
+              "tos_url",
+              "tos_version",
+              "privacy_version",
+              "dpo_contact"
             ],
             "properties": {
               "buyer_radius_options_m": {
@@ -9575,14 +10068,26 @@
                   "format": "int64"
                 }
               },
+              "dpo_contact": {
+                "type": "string",
+                "description": "Kontak DPO; string kosong bila belum diisi pemilik."
+              },
               "maintenance_mode": {
                 "type": "boolean"
               },
               "min_app_version": {
                 "$ref": "#/components/schemas/MinAppVersion"
               },
+              "privacy_version": {
+                "type": "string",
+                "description": "Versi Kebijakan Privasi terkini (PRV-01)."
+              },
               "tos_url": {
                 "type": "string"
+              },
+              "tos_version": {
+                "type": "string",
+                "description": "Versi Syarat Layanan terkini (PRV-01)."
               }
             }
           },
@@ -10861,13 +11366,29 @@
         },
         "additionalProperties": false
       },
+      "ProfileBody": {
+        "type": "object",
+        "required": [
+          "full_name"
+        ],
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "description": "2-60 karakter, tanpa karakter kontrol."
+          }
+        },
+        "additionalProperties": false
+      },
       "PublicConfig": {
         "type": "object",
         "required": [
           "buyer_radius_options_m",
           "min_app_version",
           "maintenance_mode",
-          "tos_url"
+          "tos_url",
+          "tos_version",
+          "privacy_version",
+          "dpo_contact"
         ],
         "properties": {
           "buyer_radius_options_m": {
@@ -10877,14 +11398,26 @@
               "format": "int64"
             }
           },
+          "dpo_contact": {
+            "type": "string",
+            "description": "Kontak DPO; string kosong bila belum diisi pemilik."
+          },
           "maintenance_mode": {
             "type": "boolean"
           },
           "min_app_version": {
             "$ref": "#/components/schemas/MinAppVersion"
           },
+          "privacy_version": {
+            "type": "string",
+            "description": "Versi Kebijakan Privasi terkini (PRV-01)."
+          },
           "tos_url": {
             "type": "string"
+          },
+          "tos_version": {
+            "type": "string",
+            "description": "Versi Syarat Layanan terkini (PRV-01)."
           }
         }
       },
@@ -11161,6 +11694,40 @@
             "type": "string"
           }
         }
+      },
+      "ReviewBody": {
+        "type": "object",
+        "required": [
+          "rating"
+        ],
+        "properties": {
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Opsional, maksimal 500 karakter; tag HTML dan karakter kontrol dibuang."
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int64",
+            "description": "1-5."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReviewHideBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Alasan opsional, maksimal 300 karakter."
+          }
+        },
+        "additionalProperties": false
       },
       "SellerDisputeMessageBody": {
         "type": "object",

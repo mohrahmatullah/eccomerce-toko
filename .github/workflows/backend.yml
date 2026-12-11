@@ -46,6 +46,8 @@ jobs:
         run: cargo clippy --all-targets -- -D warnings
       - name: sql-concat-lint (SEC-31)
         run: python3 scripts/sql_concat_lint.py .
+      - name: runbook insiden data (PRV-04)
+        run: bash ../scripts/check-runbooks.sh
       - name: test
         run: cargo test --workspace
       - name: sqlx prepare check (SEC-31)

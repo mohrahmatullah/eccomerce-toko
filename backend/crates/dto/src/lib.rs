@@ -91,6 +91,12 @@ pub struct PublicConfig {
     pub min_app_version: MinAppVersion,
     pub maintenance_mode: bool,
     pub tos_url: String,
+    /// Versi Syarat Layanan terkini (PRV-01).
+    pub tos_version: String,
+    /// Versi Kebijakan Privasi terkini (PRV-01).
+    pub privacy_version: String,
+    /// Kontak DPO; string kosong bila belum diisi pemilik.
+    pub dpo_contact: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]

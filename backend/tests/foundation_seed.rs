@@ -77,6 +77,15 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         ("require_handover_photo", json!(false)),
         ("mask_phone", json!(true)),
         ("strike_expiry_days", json!(90)),
+        // buyer-profile-reviews-privacy (migrasi 0030) [DERIVED]/[VERIFY]
+        ("tos_version", json!("1")),
+        ("privacy_version", json!("1")),
+        ("export_cooldown_hours", json!(24)),
+        ("export_file_ttl_hours", json!(24)),
+        ("retention_dispute_evidence_months", json!(24)),
+        ("retention_kyc_months", json!(24)),
+        ("retention_audit_years", json!(5)),
+        ("dpo_contact", json!("")),
         // disputes-refunds (migrasi 0027) [DERIVED]
         ("dispute_buyer_message_limit", json!(10)),
         // fraud-reputation (migrasi 0028) [DERIVED]/[VERIFY]
