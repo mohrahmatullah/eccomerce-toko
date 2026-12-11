@@ -22,6 +22,9 @@ import '../../features/discovery/presentation/home_page.dart';
 import '../../features/orders/presentation/handover_page.dart';
 import '../../features/orders/presentation/order_detail_page.dart';
 import '../../features/orders/presentation/orders_page.dart';
+import '../../features/profile/presentation/help_page.dart';
+import '../../features/profile/presentation/profile_page.dart';
+import '../../features/reviews/presentation/review_page.dart';
 import '../location/gps_gate_host.dart';
 
 const _publicRoutes = {'/login', '/register', '/register/otp', '/forgot'};
@@ -101,6 +104,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (_, st) =>
                 DisputeFormPage(orderId: st.pathParameters['id']!),
           ),
+          GoRoute(
+            path: '/orders/:id/review',
+            builder: (_, st) => ReviewPage(orderId: st.pathParameters['id']!),
+          ),
+          GoRoute(path: '/profile', builder: (_, _) => const ProfilePage()),
+          GoRoute(path: '/help', builder: (_, _) => const HelpPage()),
           GoRoute(path: '/disputes', builder: (_, _) => const DisputesPage()),
           GoRoute(
             path: '/disputes/:id',

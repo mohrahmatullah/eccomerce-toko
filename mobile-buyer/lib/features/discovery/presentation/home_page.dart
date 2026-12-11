@@ -207,6 +207,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ),
                   ),
                   Semantics(
+                    identifier: 'home_profile_button',
+                    child: IconButton(
+                      onPressed: () => context.push('/profile'),
+                      icon: const Icon(Icons.person_outline),
+                      tooltip: 'Profil',
+                    ),
+                  ),
+                  Semantics(
                     identifier: 'disc_filter_button',
                     child: IconButton(
                       onPressed: _openFilter,

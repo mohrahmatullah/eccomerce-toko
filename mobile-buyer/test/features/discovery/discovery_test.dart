@@ -7,12 +7,14 @@ import 'package:buyer/features/auth/presentation/auth_providers.dart';
 import 'package:buyer/features/discovery/data/discovery_api.dart';
 import 'package:buyer/features/discovery/domain/discovery_models.dart';
 import 'package:buyer/features/discovery/presentation/detail_pages.dart';
+import 'package:buyer/core/gate/gate_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/auth_fakes.dart';
 import '../../support/location_fakes.dart';
+import '../../support/gate_fakes.dart';
 
 Finder byId(String id) => find.bySemanticsIdentifier(id);
 
@@ -89,6 +91,7 @@ Future<void> pumpHome(
   await t.pumpWidget(
     ProviderScope(
       overrides: [
+        gateApiProvider.overrideWithValue(FakeGateApi()),
         locationServiceProvider.overrideWithValue(loc),
         authRepositoryProvider.overrideWithValue(repo),
         secureStoreProvider.overrideWithValue(store),

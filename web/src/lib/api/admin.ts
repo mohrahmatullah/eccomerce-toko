@@ -372,3 +372,43 @@ export const adminEvidenceUrl = async (id: string, mediaId: string): Promise<str
 /** Peran yang boleh memutus sengketa (sama dengan izin server DecideDispute). */
 export const canDecideDispute = (role: string | null): boolean =>
 	!!role && ['DISPUTE_MEDIATOR', 'SUPER_ADMIN'].includes(role);
+
+// buyer-profile-reviews-privacy: moderasi ulasan.
+export interface ReviewRow {
+	id: string;
+	store_id: string;
+	store_name: string;
+	order_id: string;
+	buyer_name: string;
+	rating: number;
+	comment: string | null;
+	is_hidden: boolean;
+	hidden_reason: string | null;
+	created_at: string;
+}
+export async function listAdminReviews(
+	f: { storeId?: string; hidden?: boolean; cursor?: string } = {}
+): Promise<{ rows: ReviewRow[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	if (f.storeId) q.set('store_id', f.storeId);
+	if (f.hidden !== undefined) q.set('hidden', String(f.hidden));
+	if (f.cursor) q.set('cursor', f.cursor);
+	const r = await request<ReviewRow[]>(`/admin/reviews${q.size ? `?${q}` : ''}`, { app });
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+export const hideReview = async (id: string, reason?: string): Promise<void> => {
+	await request(`/admin/reviews/${encodeURIComponent(id)}/hide`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: reason ? { reason } : {}
+	});
+};
+export const unhideReview = async (id: string): Promise<void> => {
+	await request(`/admin/reviews/${encodeURIComponent(id)}/unhide`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: {}
+	});
+};
