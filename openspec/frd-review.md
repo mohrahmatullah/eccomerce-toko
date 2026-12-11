@@ -87,3 +87,18 @@ Other `[DERIVED]` settings/codes/tables are listed per change in `frd-traceabili
 | A63 | SEL-LAND-02 | PWA butuh ikon PNG 192/512 untuk instalabilitas penuh | Sementara hanya SVG di `web/static/icons/` | OPEN [VERIFY] |
 | A64 | SEL-NOTIF-01 | Nada notifikasi Flutter: pilihan tersimpan lokal, belum memilih kanal/nada FCM nyata | Pilihan UI + persistensi saja | OPEN [VERIFY] |
 | A65 | SEL-LAND-03 | URL Play Store penjual (`PLAY_STORE_SELLER_URL`) belum ada | Fallback `#unduh-apk` | OPEN [VERIFY] |
+
+## Added during `buyer-profile-reviews-privacy` apply (2026-12-11)
+| # | FRD | Gap | Keputusan | Status |
+|---|---|---|---|---|
+| A66 | BUY-PRF | design menyebut `PUT /buyer/notification-settings` [DERIVED] | Memakai `PUT /buyer/notification-preferences {wa_notify}` yang sudah ada; FCM lewat `PUT /buyer/devices/fcm` | A |
+| A67 | PRV-01 | Siapa yang kena gerbang persetujuan, dan pengguna lama tanpa `consent_log` | Hanya pembeli (extractor `AuthBuyer`); `/me/*`, `/public/*`, `/auth/*` dikecualikan; tanpa baris dianggap menyetujui versi dasar "1"; penjual belum digerbang | A [ASSUMPTION] |
+| A68 | PRV-03 | `stores.closed_at` hanya kolom di design | Diisi job `ANONYMISE_USER` untuk toko milik penjual yang dihapus; retensi KYC dihitung dari kolom ini | A [DERIVED] |
+| A69 | PRV-03 | Nomor telepon anonim | Konstanta `+620000000000` (bukan acak); unik hanya untuk akun tak terhapus | A |
+| A70 | PRV-02 | Isi ekspor penjual | Hanya profil dan persetujuan; toko/produk penjual belum diekspor | OPEN [VERIFY] |
+| A71 | BUY-RVW-01 | Menu navigasi admin untuk `/admin/reviews` | Belum ada nav admin (milik `admin-console`); halaman diakses lewat URL | OPEN (admin-console) |
+| A72 | §6.1 | Skema TS `schema.d.ts` tidak diregenerasi (`openapi-typescript` butuh unduhan) | Tipe ulasan admin ditulis tangan di `web/src/lib/api/admin.ts` | OPEN |
+| A73 | PRV-04 | Guard minimisasi lokasi di `services/gps_risk.rs` | Tidak ditambah; hanya tes yang membuktikan discovery normal tidak menulis baris lokasi | A |
+| A74 | BUY-PRF | Tema gelap | Palet gelap diturunkan dari token; kontras WCAG belum diaudit | OPEN [VERIFY] |
+| A75 | PRV-04 | Kontak DPO | `dpo_contact` kosong di seed; layar Bantuan menampilkan "Kontak DPO belum tersedia." sampai pemilik mengisi | OPEN [VERIFY] |
+| A76 | PRV-02/03 | Angka kebijakan (cooldown ekspor 24 jam, TTL berkas 24 jam, retensi bukti/KYC 24 bulan, audit 5 tahun) | `system_settings` [DERIVED]/[VERIFY] di migrasi 0030 | A [VERIFY] |
