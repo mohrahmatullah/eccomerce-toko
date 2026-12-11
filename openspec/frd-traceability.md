@@ -7,13 +7,13 @@ Change order (dependencies): 1 platform-foundation → 2 auth-rbac-isolation →
 
 | FRD id | Summary | Change | Requirement | E2E scenario | Platform | Test file | Status |
 |---|---|---|---|---|---|---|---|
-| ADM-DASH-01 | Ringkasan KPI admin | admin-console | Dashboard ringkasan admin | admin-console-C01, admin-console-M05 | web | e2e/tests/admin-console/admin-console-C01.spec.ts | planned |
-| ADM-USR-01 | Manajemen pembeli: suspend/aktifkan/blacklist/perangkat | admin-console | Manajemen pembeli oleh admin | admin-console-C03, N01, E01, M04 | web | e2e/tests/admin-console/admin-console-C03.spec.ts | planned |
-| ADM-CFG-01 | Pengaturan global, riwayat, rollback | admin-console | Pengaturan global dengan validasi, riwayat, dan rollback | admin-console-C04, C05, N02, E03, E05 | web | e2e/tests/admin-console/admin-console-C04.spec.ts | planned |
-| ADM-ACC-01 | Kelola akun admin | admin-console | Kelola akun admin | admin-console-C06, N05, E02 | web | e2e/tests/admin-console/admin-console-C06.spec.ts | planned |
-| ADM-AUD-01 | Audit log read-only | admin-console | Audit log read-only dan ekspor | admin-console-C07 | web | e2e/tests/admin-console/admin-console-C07.spec.ts | planned |
-| ADM-ANN-01 | Pengumuman banner (opsional) | admin-console | Pengumuman banner | admin-console-C09, N06 | web | e2e/tests/admin-console/admin-console-C09.spec.ts | planned |
-| ADM-REP-01 | Ekspor CSV laporan | admin-console | Laporan CSV | admin-console-C08, E04 | web | e2e/tests/admin-console/admin-console-C08.spec.ts | planned |
+| ADM-DASH-01 | Ringkasan KPI admin | admin-console | Dashboard ringkasan admin | admin-console-C01, admin-console-M05 | web | e2e/tests/admin-console/web.spec.ts | done (belum deploy) |
+| ADM-USR-01 | Manajemen pembeli: suspend/aktifkan/blacklist/perangkat | admin-console | Manajemen pembeli oleh admin | admin-console-C03, N01, E01, M04 | web | e2e/tests/admin-console/web.spec.ts | done (belum deploy) |
+| ADM-CFG-01 | Pengaturan global, riwayat, rollback | admin-console | Pengaturan global dengan validasi, riwayat, dan rollback | admin-console-C04, C05, N02, E03, E05 | web | e2e/tests/admin-console/web.spec.ts | done (belum deploy) |
+| ADM-ACC-01 | Kelola akun admin | admin-console | Kelola akun admin | admin-console-C06, N05, E02 | web | e2e/tests/admin-console/web.spec.ts | done (belum deploy) |
+| ADM-AUD-01 | Audit log read-only | admin-console | Audit log read-only dan ekspor | admin-console-C07 | web | e2e/tests/admin-console/web.spec.ts | done (belum deploy) |
+| ADM-ANN-01 | Pengumuman banner (opsional) | admin-console | Pengumuman banner | admin-console-C09, N06 | web | e2e/tests/admin-console/web.spec.ts | done (belum deploy) |
+| ADM-REP-01 | Ekspor CSV laporan | admin-console | Laporan CSV | admin-console-C08, E04 | web | e2e/tests/admin-console/web.spec.ts | done (belum deploy) |
 | §2.1 | Aktor dan akun unik per role | auth-rbac-isolation | Aktor dan keunikan akun per role | auth-rbac-isolation-E03 | api | e2e/tests/auth-rbac-isolation/E03.spec.ts | planned |
 | §2.2 | Matriks akses role | auth-rbac-isolation | Matriks akses role | auth-rbac-isolation-C12, M08, M05, M07 | api, web | e2e/tests/auth-rbac-isolation/M08.spec.ts | planned |
 | §2.3 | Isolasi auth berlapis L1–L7 | auth-rbac-isolation | Isolasi autentikasi antar-aplikasi berlapis | auth-rbac-isolation-N08, M02, M04, C04 | api, web | e2e/tests/auth-rbac-isolation/N08.spec.ts | planned |
@@ -86,7 +86,7 @@ Change order (dependencies): 1 platform-foundation → 2 auth-rbac-isolation →
 | Job RELEASE_COD_BAN (SYS-01) | Pelepasan blokir COD | fraud-reputation | Pelepasan blokir COD | fraud-reputation-C02 | api | e2e/tests/fraud-reputation/C02.spec.ts | planned |
 | Job STRIKE_DECAY (SYS-01) | Peluruhan strike | fraud-reputation | Peluruhan strike | fraud-reputation-E01 | api | e2e/tests/fraud-reputation/E01.spec.ts | planned |
 | §6.6 /seller/strikes | Endpoint strike penjual | fraud-reputation | Strike penjual terlihat; Otorisasi data reputasi | fraud-reputation-C04, fraud-reputation-C06, fraud-reputation-N04 | android, api, web | e2e/tests/fraud-reputation/C04.spec.ts, .maestro/flows/fraud-reputation/fraud-reputation-C06.yaml, e2e/tests/fraud-reputation/N04.spec.ts | planned |
-| ADM-USR-01 (reset strike, aturan) | Reset strike SUPER_ADMIN | fraud-reputation | Reset strike oleh SUPER_ADMIN | fraud-reputation-E09, fraud-reputation-N01 | api | e2e/tests/fraud-reputation/E09.spec.ts, e2e/tests/fraud-reputation/N01.spec.ts | planned |
+| ADM-USR-01 (reset strike, aturan) | Reset strike SUPER_ADMIN | fraud-reputation | Reset strike oleh SUPER_ADMIN | fraud-reputation-E09, fraud-reputation-N01 | api | e2e/tests/fraud-reputation/E09.spec.ts, e2e/tests/fraud-reputation/N01.spec.ts | done (belum deploy) |
 | §1.5 dev:blocked cache | Cache blokir perangkat | fraud-reputation | Cache blokir perangkat | fraud-reputation-C05 | api | e2e/tests/fraud-reputation/C05.spec.ts | planned |
 | BUY-GPS-01 | Blocking screen izin dan GPS | gps-integrity | Blocking screen izin dan GPS di APK Pembeli | gps-integrity-C01, C03, N08, E01, E05, E06, M08 | android | .maestro/flows/gps-integrity/gps-integrity-C01.yaml | planned |
 | BUY-GPS-02 | Deteksi mock location, kebijakan, insiden berulang, VAL | gps-integrity | Validasi GpsFix; Kebijakan mock location di server; Ambang insiden mock berulang | gps-integrity-N01, C08, N06, E03, E07, E04, N07 | api, android | e2e/tests/gps-integrity/N01.spec.ts | planned |
