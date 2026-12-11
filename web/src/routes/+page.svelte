@@ -63,8 +63,6 @@
 	<meta property="og:description" content={desc} />
 	<meta property="og:type" content="website" />
 	<meta property="og:locale" content="id_ID" />
-	<meta name="theme-color" content="#047857" />
-	<link rel="manifest" href="/manifest.webmanifest" />
 </svelte:head>
 
 <header class="mx-auto flex max-w-3xl items-center justify-between p-4">
