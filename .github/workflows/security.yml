@@ -1,0 +1,78 @@
+name: security
+# SEC-39: rantai pasok dan rahasia pada PR ke main (hanya dari develop), push ke main, dan terjadwal harian.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * *"
+
+jobs:
+  guard:
+    if: github.event_name != 'pull_request' || github.head_ref == 'develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: pemindai rahasia dan berkas kunci (SEC-39, N05)
+        run: python3 scripts/scan_secrets.py
+      - name: pemindai rahasia riwayat git (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: uji pemindai (N01, N05)
+        run: |
+          bash scripts/checks/hardening-release-N01.sh
+          bash scripts/checks/hardening-release-N05.sh
+
+  rust-supply-chain:
+    if: github.event_name != 'pull_request' || github.head_ref == 'develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with: { tool: "cargo-deny,cargo-audit" }
+      - run: cargo deny check
+        working-directory: backend
+      - run: cargo audit
+        working-directory: backend
+      - name: cargo deny menolak crate terlarang (N02)
+        run: bash scripts/checks/hardening-release-N02.sh
+
+  node-supply-chain:
+    if: github.event_name != 'pull_request' || github.head_ref == 'develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm audit --audit-level=high
+      - run: npm audit --audit-level=high
+        working-directory: web
+
+  dart-supply-chain:
+    if: github.event_name != 'pull_request' || github.head_ref == 'develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: flutter pub outdated (gagal bila ada paket discontinued)
+        run: |
+          for app in mobile-buyer mobile-seller; do
+            (cd $app && flutter pub get >/dev/null && flutter pub outdated | tee /tmp/outdated.txt)
+            if grep -qi discontinued /tmp/outdated.txt; then echo "::error::$app memakai paket discontinued"; exit 1; fi
+          done
+
+  sast:
+    # TODO(verify): aturan Semgrep dan hasil pada repo ini belum dijalankan di mesin pengembangan.
+    if: github.event_name != 'pull_request' || github.head_ref == 'develop'
+    runs-on: ubuntu-latest
+    container: { image: semgrep/semgrep }
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep scan --metrics=off --error --sarif --output semgrep.sarif --config p/owasp-top-ten --config p/rust --config p/typescript --config p/secrets backend web mobile-buyer/lib mobile-seller/lib
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: semgrep-sarif, path: semgrep.sarif }

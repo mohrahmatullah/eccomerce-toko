@@ -3,7 +3,7 @@ on:
   # Alur: feature/* -> develop (tanpa CI) -> main (CI penuh). PR ke main hanya dari develop.
   pull_request:
     branches: [main]
-    paths: ["backend/**", "openapi/**", "e2e/**", "infra/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "openapi/**", "e2e/**", "infra/**", "scripts/**", "docs/runbooks/**", ".github/workflows/backend.yml"]
   push:
     branches: [main]
   schedule:
@@ -34,6 +34,7 @@ jobs:
       run: { working-directory: backend }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # check-migration-compat.sh origin/main membandingkan dengan main
       - uses: dtolnay/rust-toolchain@stable
         with: { components: "rustfmt, clippy" }
       - uses: Swatinem/rust-cache@v2
@@ -60,6 +61,20 @@ jobs:
         run: cargo deny check
       - name: cargo audit
         run: cargo audit
+      - name: katalog kode galat mutakhir (DOD-07)
+        run: |
+          cargo run -q -p api -- error-codes > ../openapi/error_codes.json
+          git diff --exit-code ../openapi/error_codes.json
+      - name: migrasi bersih dua kali, skema identik (DOD-02)
+        run: bash ../scripts/checks/hardening-release-C02.sh
+      - name: biner lama pada skema baru (guard expand/contract, NFR-02)
+        run: bash ../scripts/check-migration-compat.sh origin/main
+      - name: latihan pemulihan backup (NFR-04)
+        run: bash ../scripts/checks/hardening-release-E10.sh
+      - name: metrik dan aturan alert (NFR-05)
+        run: bash ../scripts/checks/hardening-release-E09.sh
+      - name: checklist go-live (logika; staging nyata dijalankan owner)
+        run: bash ../scripts/checks/hardening-release-C13.sh
 
   e2e:
     if: github.event_name != 'pull_request' || github.head_ref == 'develop'
@@ -76,7 +91,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm ci --prefix web
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: docker compose -f infra/docker-compose.yml up -d --wait postgres redis s3
       - run: docker compose -f infra/docker-compose.yml run --rm s3-init
       - name: Playwright dua kali (gerbang merge)
