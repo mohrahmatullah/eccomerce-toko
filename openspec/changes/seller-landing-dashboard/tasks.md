@@ -73,6 +73,7 @@
 ## 9. Deploy
 - [ ] 9.1 At the owner's go
   - Open: deploy hanya atas go pemilik.
+  - 2026-12-12: persiapan siap (`web/Dockerfile`, `infra/prod/`, `scripts/smoke-deploy.sh`, `docs/deploy-seller.md`); image web terbukti terbangun dan melayani `/` 200 secara lokal. Compose prod hanya divalidasi sintaks, belum dijalankan; belum ada server, domain, S3, dan GO pemilik.
 - [ ] 9.2 Release AAB with CI-held `seller.jks`; Play internal track at the owner's go
   - 2026-12-12 (A65): jalur v1 = APK bertanda tangan ke GitHub Releases lewat `.github/workflows/release-seller-apk.yml` (hanya divalidasi statis: YAML, scan_secrets, C12, C06; belum dijalankan). Sisa pemilik: `seller.jks` + secret + `API_BASE_URL`/`SPKI_PINS` (butuh deploy 9.1) + GO. Play internal track ditunda pasca-v1.
   - Open: butuh `seller.jks` dari CI dan go pemilik.
