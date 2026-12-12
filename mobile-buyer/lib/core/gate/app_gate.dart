@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../features/auth/presentation/auth_providers.dart';
 import '../config/env.dart';
 import '../network/error_mapper.dart';
+import 'back_blocker.dart';
 import 'gate_providers.dart';
 import 'version.dart';
 
@@ -73,8 +74,7 @@ class ForceUpdateScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
+    return BackBlocker(
       child: Scaffold(
         body: SafeArea(
           child: Semantics(
@@ -147,8 +147,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
+    return BackBlocker(
       child: Scaffold(
         body: SafeArea(
           child: Semantics(
