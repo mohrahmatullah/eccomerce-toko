@@ -71,6 +71,8 @@ jobs:
         run: bash ../scripts/check-migration-compat.sh origin/main
       - name: latihan pemulihan backup (NFR-04)
         run: bash ../scripts/checks/hardening-release-E10.sh
+      - name: tarik image promtool (E09 gagal bila promtool tidak ada)
+        run: docker pull prom/prometheus
       - name: metrik dan aturan alert (NFR-05)
         run: bash ../scripts/checks/hardening-release-E09.sh
       - name: checklist go-live (logika; staging nyata dijalankan owner)
