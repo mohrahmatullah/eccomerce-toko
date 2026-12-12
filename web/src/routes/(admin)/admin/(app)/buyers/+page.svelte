@@ -3,11 +3,12 @@
 	import { onMount } from 'svelte';
 	import { listBuyers, type BuyerRow } from '#lib/api/console.ts';
 	import { buyerStatus } from '#lib/components/admin/buyerStatus.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
+	import type { Column } from '#lib/components/ui/dataTable.ts';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import ResponsiveTable from '#lib/components/ui/ResponsiveTable.svelte';
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
-	import Table from '#lib/components/ui/Table.svelte';
 	import { messageOf } from '#lib/errors.ts';
 
 	let q = $state('');
@@ -30,6 +31,16 @@
 		}
 	}
 	onMount(() => load());
+	const stat = (b: BuyerRow) =>
+		buyerStatus[b.status] ?? { label: b.status, tone: 'neutral' as const };
+	const columns: Column<BuyerRow>[] = [
+		{ key: 'name', label: 'Nama', value: (b) => b.full_name },
+		{ key: 'phone', label: 'Nomor', value: (b) => b.phone_e164 ?? '-' },
+		{ key: 'status', label: 'Status', custom: true, value: (b) => stat(b).label },
+		{ key: 'done', label: 'Pesanan selesai', kind: 'number', value: (b) => b.completed_orders },
+		{ key: 'strikes', label: 'Strike aktif', kind: 'number', value: (b) => b.active_strikes },
+		{ key: 'open', label: 'Aksi', custom: true, value: () => '' }
+	];
 	const search = (e: SubmitEvent) => {
 		e.preventDefault();
 		return load();
@@ -38,50 +49,53 @@
 
 <svelte:head><title>Pembeli · Admin DariDanKe</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">Pembeli</h1>
+<PageHeader title="Pembeli" sub="Cari dan kelola akun pembeli" />
 <form class="flex max-w-xl items-end gap-2" onsubmit={search} role="search">
 	<div class="flex-1">
 		<Input id="buyer-q" label="Cari nama atau nomor" bind:value={q} data-testid="buyer-search" />
 	</div>
 	<Button type="submit" data-testid="buyer-search-submit">Cari</Button>
 </form>
-{#if error}<ErrorBanner message={error} />{/if}
-{#if loading && rows.length === 0}
-	<p>Memuat…</p>
-{:else if rows.length === 0}
-	<p data-testid="buyers-empty">Tidak ada pembeli yang cocok.</p>
-{:else}
-	<Table caption="Daftar pembeli" testid="admin-buyers">
-		{#snippet head()}
-			<th class="px-3">Nama</th><th class="px-3">Nomor</th><th class="px-3">Status</th>
-			<th class="px-3 text-right">Pesanan selesai</th><th class="px-3 text-right">Strike aktif</th>
-			<th class="px-3"><span class="sr-only">Aksi</span></th>
-		{/snippet}
-		{#each rows as b (b.id)}
-			{@const st = buyerStatus[b.status] ?? { label: b.status, tone: 'neutral' as const }}
-			<tr data-testid="buyer-row">
-				<td class="px-3">{b.full_name}</td>
-				<td class="px-3 tabular-nums">{b.phone_e164 ?? '-'}</td>
-				<td class="px-3"><StatusBadge label={st.label} tone={st.tone} /></td>
-				<td class="px-3 text-right tabular-nums">{b.completed_orders}</td>
-				<td class="px-3 text-right tabular-nums">{b.active_strikes}</td>
-				<td class="px-3">
-					<a
-						class="text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-						href={resolve('/(admin)/admin/(app)/buyers/[id]', { id: b.id })}
-						data-testid="buyer-open"
-					>
-						Buka
-					</a>
-				</td>
-			</tr>
-		{/each}
-	</Table>
-	{#if next}
-		<div>
-			<Button variant="secondary" {loading} onclick={() => load(true)} data-testid="buyers-more">
-				Muat lebih banyak
-			</Button>
+<ResponsiveTable
+	caption="Daftar pembeli"
+	testid="admin-buyers"
+	rowTestid="buyer-row"
+	emptyTestid="buyers-empty"
+	{columns}
+	{rows}
+	{loading}
+	{error}
+	onretry={() => load()}
+	onmore={next ? () => load(true) : undefined}
+	emptyTitle="Tidak ada pembeli yang cocok"
+	emptyMessage="Periksa ejaan nama atau nomor."
+>
+	{#snippet cell(b, c)}
+		{#if c.key === 'status'}
+			<StatusBadge label={stat(b).label} tone={stat(b).tone} />
+		{:else}
+			{@render open(b)}
+		{/if}
+	{/snippet}
+	{#snippet card(b)}
+		<div class="flex items-center justify-between gap-3">
+			<span class="font-semibold">{b.full_name}</span>
+			<StatusBadge label={stat(b).label} tone={stat(b).tone} />
 		</div>
-	{/if}
-{/if}
+		<p class="text-sm tabular-nums text-muted">{b.phone_e164 ?? '-'}</p>
+		<div class="mt-1 flex items-center justify-between gap-3 text-sm">
+			<span class="tabular-nums">{b.completed_orders} selesai · {b.active_strikes} strike</span>
+			{@render open(b)}
+		</div>
+	{/snippet}
+</ResponsiveTable>
+
+{#snippet open(b: BuyerRow)}
+	<a
+		class="inline-flex min-h-touch items-center text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+		href={resolve('/(admin)/admin/(app)/buyers/[id]', { id: b.id })}
+		data-testid="buyer-open"
+	>
+		Buka
+	</a>
+{/snippet}

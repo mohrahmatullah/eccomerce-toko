@@ -105,4 +105,18 @@ describe('ResponsiveTable keadaan', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
 		expect(onretry).toHaveBeenCalledOnce();
 	});
+	it('rowTestid menggantikan testid baris pada tabel dan kartu', () => {
+		const a = render(ResponsiveTable, { ...base, rowTestid: 'x-row' } as never);
+		expect(screen.getAllByTestId('x-row')).toHaveLength(25);
+		a.unmount();
+		at(360);
+		render(ResponsiveTable, { ...base, rowTestid: 'x-row' } as never);
+		expect(screen.getAllByTestId('x-row')).toHaveLength(25);
+	});
+	it('muat lebih banyak: tombol muncul bila onmore diberikan dan memanggilnya', async () => {
+		const onmore = vi.fn();
+		render(ResponsiveTable, { ...base, onmore } as never);
+		await fireEvent.click(screen.getByRole('button', { name: 'Muat lebih banyak' }));
+		expect(onmore).toHaveBeenCalledOnce();
+	});
 });

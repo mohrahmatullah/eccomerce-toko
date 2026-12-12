@@ -1,4 +1,4 @@
-<script lang="ts" generics="Row extends { id: string }">
+<script lang="ts" generics="Row extends { id: string | number }">
 	import type { Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import EmptyState from './EmptyState.svelte';
@@ -16,6 +16,10 @@
 		/** Sel kustom untuk kolom ber-`custom: true`. */
 		cell?: Snippet<[Row, Column<Row>]>;
 		testid?: string;
+		/** Testid tiap baris/kartu (default `dt-row`; kartu hanya bila diisi). */
+		rowTestid?: string;
+		/** Tombol "Muat lebih banyak" (paginasi kursor dari server). */
+		onmore?: () => void;
 		selectable?: boolean;
 		selected?: string[];
 		pageSize?: number;
@@ -25,6 +29,8 @@
 		error?: string;
 		onretry?: () => void;
 		emptyTitle?: string;
+		emptyTestid?: string;
+		errorTestid?: string;
 		emptyMessage?: string;
 		empty?: Snippet;
 	}
@@ -35,6 +41,8 @@
 		card,
 		cell,
 		testid,
+		rowTestid = 'dt-row',
+		onmore,
 		selectable = false,
 		selected = $bindable([]),
 		pageSize = 25,
@@ -43,6 +51,8 @@
 		error = '',
 		onretry,
 		emptyTitle = 'Tidak ada data',
+		emptyTestid = 'empty-state',
+		errorTestid = 'error-state',
 		emptyMessage,
 		empty
 	}: Props = $props();
@@ -81,11 +91,11 @@
 	}
 	const toggle = (id: string) =>
 		(selected = selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
-	const allChecked = $derived(visible.length > 0 && visible.every((r) => selected.includes(r.id)));
+	const allChecked = $derived(visible.length > 0 && visible.every((r) => selected.includes(String(r.id))));
 	const toggleAll = () =>
 		(selected = allChecked
-			? selected.filter((id) => !visible.some((r) => r.id === id))
-			: [...new Set([...selected, ...visible.map((r) => r.id)])]);
+			? selected.filter((id) => !visible.some((r) => String(r.id) === id))
+			: [...new Set([...selected, ...visible.map((r) => String(r.id))])]);
 
 	const num = (n: number) => new Intl.NumberFormat('id-ID').format(n);
 	function remaining(ts: number): string {
@@ -95,12 +105,14 @@
 		const m = Math.floor((left % 3600) / 60);
 		return h > 0 ? `${h} j ${m} m` : `${m} m`;
 	}
+	const moreBtn =
+		'inline-flex min-h-button items-center rounded-button border border-border bg-surface px-4 font-semibold hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 	const pagerBtn =
 		'inline-flex min-h-touch min-w-touch items-center justify-center rounded-button px-3 hover:bg-surface-admin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
 </script>
 
 <div class="flex flex-col gap-3" data-testid={testid}>
-	{#if error}<ErrorState message={error} {onretry} />{/if}
+	{#if error}<ErrorState message={error} {onretry} testid={errorTestid} />{/if}
 	{#if loading && rows.length === 0}
 		<Skeleton lines={5} variant={wide.current ? 'row' : 'card'} />
 	{:else if rows.length === 0}
@@ -108,6 +120,7 @@
 			{#if empty}{@render empty()}{:else}<EmptyState
 					title={emptyTitle}
 					message={emptyMessage}
+					testid={emptyTestid}
 				/>{/if}
 		{/if}
 	{:else if wide.current}
@@ -151,15 +164,15 @@
 				</thead>
 				<tbody class="[&>tr]:h-row [&>tr]:border-b [&>tr]:border-border-admin">
 					{#each visible as r (r.id)}
-						<tr data-testid="dt-row">
+						<tr data-testid={rowTestid}>
 							{#if selectable}
 								<td class="px-1">
 									<label class="inline-flex size-11 items-center justify-center">
 										<input
 											type="checkbox"
 											aria-label="Pilih baris"
-											checked={selected.includes(r.id)}
-											onchange={() => toggle(r.id)}
+											checked={selected.includes(String(r.id))}
+											onchange={() => toggle(String(r.id))}
 										/>
 									</label>
 								</td>
@@ -189,11 +202,21 @@
 	{:else}
 		<ul class="flex flex-col gap-3" data-testid="rt-cards" aria-label={caption}>
 			{#each visible as r (r.id)}
-				<li class="min-w-0 rounded-card border border-border-admin bg-surface p-3">
+				<li
+					class="min-w-0 rounded-card border border-border-admin bg-surface p-3"
+					data-testid={rowTestid}
+				>
 					{@render card(r)}
 				</li>
 			{/each}
 		</ul>
+	{/if}
+	{#if onmore}
+		<div>
+			<button type="button" class={moreBtn} onclick={onmore} data-testid="dt-more">
+				Muat lebih banyak
+			</button>
+		</div>
 	{/if}
 	{#if pages > 1 && rows.length > 0}
 		<div class="flex items-center justify-between text-sm">
