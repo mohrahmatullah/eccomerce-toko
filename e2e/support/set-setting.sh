@@ -10,5 +10,5 @@ export PASSWORD_PEPPER="${PASSWORD_PEPPER:-pepper-e2e-bukan-rahasia}"
 export KEK_KEYS="${KEK_KEYS:-1:BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU=}" KEK_CURRENT="${KEK_CURRENT:-1}"
 export JWT_SIGNING_KEYS="${JWT_SIGNING_KEYS:-e2e-1:CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk=}" JWT_CURRENT_KID="${JWT_CURRENT_KID:-e2e-1}"
 API=backend/target/debug/api
-"$API" admin:create --email e2e-admin@example.test >/dev/null 2>&1 || true
+ADMIN_PASSWORD="${ADMIN_PASSWORD:-Uji-Pass-2026!aA}" "$API" admin:create --email e2e-admin@example.test >/dev/null 2>&1 || true
 "$API" settings:set --key "$1" --value "$2" --by e2e-admin@example.test

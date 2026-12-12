@@ -1,0 +1,51 @@
+# buyer-profile-reviews-privacy-C03: pembeli mengonfirmasi pesanan diterima, mengisi ulasan 5 bintang dan mengirim; tombol ulasan hilang.
+# Pesanan DELIVERED_PAID disemai oleh scripts/e2e-reviews.sh (node e2e/support/seed-order.mjs delivered). Butuh backend E2E (:8080) dan APK dev.
+appId: com.daridanke.buyer
+tags:
+  - buyer-profile-reviews-privacy
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: home_orders_button
+- tapOn:
+    id: order_card_${ORDER_CODE}
+- extendedWaitUntil:
+    visible:
+      id: order_confirm_received_btn
+    timeout: 20000
+- tapOn:
+    id: order_confirm_received_btn
+- extendedWaitUntil:
+    visible:
+      id: review_prompt
+    timeout: 20000
+- tapOn:
+    id: review_prompt_open
+- extendedWaitUntil:
+    visible:
+      id: review_rating_star_5
+    timeout: 20000
+- tapOn:
+    id: review_rating_star_5
+- tapOn:
+    id: review_comment
+- inputText: "Barang sesuai, penjual ramah"
+- hideKeyboard
+- tapOn:
+    id: review_submit
+- assertVisible: "Ulasan terkirim"
+- extendedWaitUntil:
+    visible:
+      id: order_status
+    timeout: 20000
+- assertNotVisible:
+    id: order_review_btn

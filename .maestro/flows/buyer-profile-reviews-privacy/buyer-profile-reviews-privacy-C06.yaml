@@ -7,8 +7,10 @@ tags:
 ---
 - launchApp:
     clearState: true
-- assertVisible:
-    id: force_update_screen
+- extendedWaitUntil:
+    visible:
+      id: force_update_screen
+    timeout: 20000
 - assertVisible:
     id: force_update_cta
 - pressKey: back

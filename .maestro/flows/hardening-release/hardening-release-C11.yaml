@@ -1,0 +1,30 @@
+# hardening-release-C11 (NFR-09): pembeli membuka Beranda tanpa jaringan; offline_banner tampil.
+# Butuh backend E2E (:8080) dan APK buyer dev. Mode pesawat dikembalikan di akhir.
+appId: com.daridanke.buyer
+tags:
+  - hardening-release
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runScript:
+    file: ../../scripts/seed-account.js
+    env:
+      ROLE: buyer
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- toggleAirplaneMode
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: offline_banner
+    timeout: 30000
+- assertVisible:
+    id: disc_home
+- toggleAirplaneMode

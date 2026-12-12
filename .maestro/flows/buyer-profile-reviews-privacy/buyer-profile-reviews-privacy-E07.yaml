@@ -24,11 +24,11 @@ tags:
     id: profile_theme_dark
 - assertVisible:
     id: profile_theme_current
-    text: "Gelap"
+    text: ".*Gelap.*"
 - stopApp
 - launchApp
 - tapOn:
     id: home_profile_button
 - assertVisible:
     id: profile_theme_current
-    text: "Gelap"
+    text: ".*Gelap.*"

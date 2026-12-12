@@ -66,7 +66,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     if (mounted && _d?.status == 'COMPLETED') {
       await showDialog<void>(
         context: context,
-        builder: (_) => AlertDialog(
+        builder: (dialogContext) => AlertDialog(
           title: Semantics(
             identifier: 'review_prompt',
             child: const Text('Beri ulasan'),
@@ -74,14 +74,14 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
           content: const Text('Terima kasih! Bagikan pengalaman Anda.'),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => Navigator.of(dialogContext).pop(),
               child: const Text('Nanti'),
             ),
             Semantics(
               identifier: 'review_prompt_open',
               child: FilledButton(
                 onPressed: () {
-                  Navigator.of(context).pop();
+                  Navigator.of(dialogContext).pop();
                   _openReview(d);
                 },
                 child: const Text('Beri ulasan'),

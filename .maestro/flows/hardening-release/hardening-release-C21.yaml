@@ -1,0 +1,28 @@
+# hardening-release-C21 (SEC-39) langkah Maestro: membuka wizard KYC penjual dan membiarkannya terbuka.
+# Pemeriksaan FLAG_SECURE dilakukan skrip: bash scripts/checks/hardening-release-C21.sh (dumpsys window) segera setelah flow ini.
+appId: com.daridanke.seller
+tags:
+  - hardening-release-secure
+env:
+  ROLE: seller
+---
+- runScript: ../../scripts/seed-account.js
+- launchApp:
+    clearState: true
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- assertVisible:
+    id: seller_home
+- tapOn:
+    id: seller_open_store_button
+- assertVisible:
+    id: reg_progress
