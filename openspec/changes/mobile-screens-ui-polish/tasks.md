@@ -17,6 +17,13 @@
   - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-buyer (commit hash in PR): buyer_screens_polish_test 6 tes lulus (320x568 skala 1,3 dan tablet; menemukan overflow nyata di status pesanan yang diperbaiki dengan ListView); test/features/cart, orders, disputes lulus; flutter analyze lib dan test bersih
   - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-buyer (commit hash in PR): Maestro lama yang menyentuh layar ini lulus: cart-checkout-cod C01 dan C02, orders (seluruh runner), disputes-refunds C02 C03 N06 E07; flow checkout C02 dan disputes C02 dan N06 disesuaikan (pressKey Enter dan scrollUntilVisible karena keyboard menutup tombol)
 
-## 3. Sisa (belum dikerjakan)
-- [ ] 3.1 Layar pembeli: form sengketa, ulasan, bantuan, profil, filter, peta
-- [ ] 3.2 Layar penjual: dashboard, notifikasi, detail pesanan, serah-terima, form produk, stok, sengketa, strike, sesi, wizard toko, pengaturan toko
+## 3. Layar penjual
+- [x] 3.1 Mockup S4-S7 (detail pesanan, serah-terima, strike, notifikasi) di mockups.html
+  - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-seller (commit hash in PR): dirender dengan Playwright dan diperiksa visual
+- [x] 3.2 TEST lalu implementasi: notifikasi, strike, dashboard, detail pesanan, serah-terima, daftar dan detail sengketa, sesi (C05-C09)
+  - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-seller (commit hash in PR): screens_polish_test 10 tes lulus (320x568 skala 1,3 dan tablet; menemukan overflow nyata di kartu notifikasi, diperbaiki dengan aksi di baris bawah); tes lama dashboard, notifications, strikes, orders, disputes lulus; flutter analyze lib dan test bersih
+  - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-seller (commit hash in PR): Maestro lama yang menyentuh layar ini lulus: runner orders (seluruh), fraud C06 dan C06E, workspace C07 (dashboard), disputes (seluruh); flow fraud C06-empty disesuaikan ke regex karena teks keadaan kosong kini digabung dengan teks bantuan dalam satu simpul semantik
+
+## 4. Sisa (belum dikerjakan)
+- [ ] 4.1 Layar pembeli: form sengketa, ulasan, bantuan, profil, filter, peta
+- [ ] 4.2 Layar penjual: wizard toko (langkah 1-4), pengaturan toko, daftar produk dan form produk (sudah memakai kerangka baru dari mobile-auth-ui-polish; belum ditinjau ulang)

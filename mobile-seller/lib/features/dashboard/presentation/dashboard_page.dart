@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/error_mapper.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../../orders/domain/order_models.dart';
 import '../data/dashboard_api.dart';
 import '../domain/dashboard_models.dart';
@@ -46,16 +48,35 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     }
   }
 
-  Widget _tile(String id, String label, String value) => Semantics(
-    identifier: id,
-    container: true,
-    label: '$label: $value',
-    child: ExcludeSemantics(
-      child: Card(
-        child: ListTile(title: Text(label), trailing: Text(value)),
-      ),
-    ),
-  );
+  Widget _tile(BuildContext context, String id, String label, String value) =>
+      Semantics(
+        identifier: id,
+        container: true,
+        label: '$label: $value',
+        child: ExcludeSemantics(
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppTokens.mutedForeground),
+                    ),
+                  ),
+                  Text(
+                    value,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -66,65 +87,86 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         leading: BackButton(onPressed: () => context.go('/')),
       ),
       body: _error != null && d == null
-          ? Center(child: Text(_error!))
+          ? DdkErrorState(message: _error!, onRetry: _load)
           : d == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Semantics(
-                  identifier: 'dashboard_status_banner',
-                  child: Text('Status toko: ${d.storeStatus}'),
-                ),
-                for (final w in d.warnings)
+          ? const DdkLoadingList(count: 4, height: 64)
+          : DdkViewport(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
                   Semantics(
-                    identifier: 'dashboard_warning',
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      margin: const EdgeInsets.only(top: 8),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.errorContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(w),
+                    identifier: 'dashboard_status_banner',
+                    container: true,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: DdkStatusPill('Status toko: ${d.storeStatus}'),
                     ),
                   ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final e in dashboardPeriods.entries)
-                      Semantics(
-                        identifier: 'dashboard_period_${e.key}',
-                        child: ChoiceChip(
-                          label: Text(e.value),
-                          selected: _period == e.key,
-                          onSelected: (_) {
-                            setState(() => _period = e.key);
-                            _load();
-                          },
+                  for (final w in d.warnings)
+                    Semantics(
+                      identifier: 'dashboard_warning',
+                      container: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: DdkNotice(
+                          w,
+                          icon: Icons.warning_amber_outlined,
+                          tone: DdkTone.danger,
                         ),
                       ),
-                  ],
-                ),
-                _tile('dashboard_orders_today', 'Pesanan', '${d.ordersToday}'),
-                _tile('dashboard_cash_today', 'Kas masuk', rupiah(d.cashToday)),
-                _tile(
-                  'dashboard_accept_rate',
-                  'Tingkat terima',
-                  d.acceptRate == null ? '-' : '${d.acceptRate!.round()}%',
-                ),
-                _tile(
-                  'dashboard_rating',
-                  'Rating',
-                  d.rating == null ? '-' : d.rating!.toStringAsFixed(1),
-                ),
-                _tile(
-                  'dashboard_strikes',
-                  'Strike aktif',
-                  '${d.activeStrikes}',
-                ),
-              ],
+                    ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final e in dashboardPeriods.entries)
+                        Semantics(
+                          identifier: 'dashboard_period_${e.key}',
+                          child: ChoiceChip(
+                            label: Text(e.value),
+                            selected: _period == e.key,
+                            onSelected: (_) {
+                              setState(() => _period = e.key);
+                              _load();
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _tile(
+                    context,
+                    'dashboard_orders_today',
+                    'Pesanan',
+                    '${d.ordersToday}',
+                  ),
+                  _tile(
+                    context,
+                    'dashboard_cash_today',
+                    'Kas masuk',
+                    rupiah(d.cashToday),
+                  ),
+                  _tile(
+                    context,
+                    'dashboard_accept_rate',
+                    'Tingkat terima',
+                    d.acceptRate == null ? '-' : '${d.acceptRate!.round()}%',
+                  ),
+                  _tile(
+                    context,
+                    'dashboard_rating',
+                    'Rating',
+                    d.rating == null ? '-' : d.rating!.toStringAsFixed(1),
+                  ),
+                  _tile(
+                    context,
+                    'dashboard_strikes',
+                    'Strike aktif',
+                    '${d.activeStrikes}',
+                  ),
+                ],
+              ),
             ),
     );
   }

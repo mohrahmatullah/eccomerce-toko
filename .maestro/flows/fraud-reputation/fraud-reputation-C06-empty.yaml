@@ -23,4 +23,4 @@ tags:
     visible:
       id: strikes_empty_text
     timeout: 20000
-- assertVisible: "Belum ada strike"
+- assertVisible: ".*Belum ada strike.*"

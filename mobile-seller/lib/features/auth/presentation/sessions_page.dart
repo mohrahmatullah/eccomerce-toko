@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../domain/auth_models.dart';
 import 'auth_providers.dart';
 import 'widgets/auth_widgets.dart';
@@ -124,7 +125,7 @@ class _SessionCard extends StatelessWidget {
               ),
             ),
             if (session.current)
-              const Text('Sesi ini', style: TextStyle(color: AppTokens.success))
+              const DdkStatusPill.ok('Sesi ini')
             else
               Semantics(
                 identifier: 'session_revoke_button',
