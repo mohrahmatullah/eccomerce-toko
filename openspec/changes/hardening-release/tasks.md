@@ -1,7 +1,7 @@
 ## 0. Gate 0
 - [ ] 0.1 Gate 0 decisions complete in design.md _(OPEN: Gate 0 di design.md ada; konfirmasi pemilik belum)_
 - [ ] 0.2 Owner confirms load profile (FRD §1.4 "10 req/s puncak ×10") [VERIFY] and CI provider (workflow path) [VERIFY] _(OPEN: menunggu pemilik)_
-- [ ] 0.3 Host tools installed or CI runner prepared: `cargo`, `flutter`, `adb`, `emulator`, `maestro`, `k6`, `apksigner`, `mitmproxy` [VERIFY] _(OPEN: k6, mitmproxy, AVD API 26 belum ada di host; WebKit butuh paket sistem (sudo))_
+- [ ] 0.3 Host tools installed or CI runner prepared: `cargo`, `flutter`, `adb`, `emulator`, `maestro`, `k6`, `apksigner`, `mitmproxy` [VERIFY] _(OPEN: mitmproxy belum ada; k6 v2.4.0 (~/.local/bin) dan AVD API 26 terpasang 2026-12-12; WebKit butuh paket sistem (sudo))_
 
 ## 1. CI security (SEC-39)
 - [x] 1.1 TEST `scripts/checks/hardening-release-N01.sh` (planted secret fails): fail, then add secret-scan job _(Verified 2026-12-11 on 23d1e02: N01 menolak rahasia tertanam, bersih lulus (scan_secrets.py))_
@@ -54,8 +54,8 @@
 ## 8m. Mobile (Maestro)
 - [ ] 8m.1 Ids `offline_banner`, `discovery_list`, `insecure_connection_notice` present in both apps before flows _(OPEN: id ada, flow belum ditulis)_
 - [x] 8m.2 Debug APKs build (TODO(verify) `flutter build apk --debug --flavor dev` in each app) _(Verified 2026-12-12 on 16bbcbd: kedua APK dev dibangun ulang)_
-- [ ] 8m.3 `.maestro/flows/hardening-release/` flows C11, C18, N04, clean state each _(Sebagian, Verified 2026-12-12 on 16bbcbd: C11 (`.maestro/flows/hardening-release/hardening-release-C11.yaml`) dan langkah C21 ditulis dan lulus 2x. C18 butuh AVD API 26 (tidak ada di host, hanya API 35) dan N04 butuh proxy MITM + SPKI_PINS (milik pemilik): belum ditulis/dijalankan)_
-- [ ] 8m.4 Run twice on emulators (API 26 and latest): `maestro test --include-tags=hardening-release .maestro/` green _(OPEN: butuh emulator)_
+- [ ] 8m.3 `.maestro/flows/hardening-release/` flows C11, C18, N04, clean state each _(Sebagian, Verified 2026-12-12 on 16bbcbd: C11 (`.maestro/flows/hardening-release/hardening-release-C11.yaml`) dan langkah C21 ditulis dan lulus 2x. C18 ditulis (`hardening-release-C18.yaml`, tag `hardening-release-api26`) dan lulus 2x di AVD `daridanke_api26` (API 26, google_apis x86_64; tanpa FATAL EXCEPTION di logcat; cold start median buyer 2553 ms, seller 2607 ms). N04 butuh proxy MITM + SPKI_PINS (milik pemilik): belum ditulis/dijalankan)_
+- [ ] 8m.4 Run twice on emulators (API 26 and latest): `maestro test --include-tags=hardening-release .maestro/` green _(Sebagian: C11 lulus 2x di API 35 dan C18 lulus 2x di API 26; N04 belum ada, jadi `--include-tags=hardening-release` penuh belum hijau)_
 
 ## 9. Local gate
 - [ ] 9.1 Full backend + web + Flutter suites, all `scripts/checks/*.sh`, lint, type-check, migration check, contract check _(OPEN: run penuh lokal: cargo test 486 lulus, web 176, flutter 146+131, kecuali Maestro dan WebKit)_
