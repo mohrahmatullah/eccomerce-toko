@@ -1,0 +1,42 @@
+# mobile-ui-polish-C04: navigasi bawah penjual: Pesanan, Produk, Toko, Akun, kembali ke Beranda.
+appId: com.daridanke.seller
+tags:
+  - mobile-ui-polish
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- runFlow:
+    file: ../../subflows/login-seller.yaml
+    env:
+      PHONE: ${SELLER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: seller_nav_orders
+- extendedWaitUntil:
+    visible:
+      id: orders_new_header
+    timeout: 20000
+- tapOn:
+    id: seller_nav_products
+- extendedWaitUntil:
+    visible:
+      id: prd_add_button
+    timeout: 20000
+- tapOn:
+    id: seller_nav_store
+- extendedWaitUntil:
+    visible:
+      id: store_name
+    timeout: 20000
+- tapOn:
+    id: seller_nav_account
+- assertVisible:
+    id: auth_logout_button
+- back
+- extendedWaitUntil:
+    visible:
+      id: seller_home
+    timeout: 10000

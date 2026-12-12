@@ -1,0 +1,13 @@
+# TLS otomatis (Let's Encrypt). Satu origin: /api/* ke API, sisanya ke web, jadi fetch('/api/v1/...') dan CORS tidak bermasalah.
+{$APP_DOMAIN} {
+	encode zstd gzip
+	@api path /api/* /healthz /readyz
+	handle @api {
+		reverse_proxy api:8080
+	}
+	# /metrics tidak dipublikasikan ke internet; scrape lewat jaringan internal.
+	respond /metrics 404
+	handle {
+		reverse_proxy web:3000
+	}
+}

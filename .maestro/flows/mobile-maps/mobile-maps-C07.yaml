@@ -1,0 +1,24 @@
+# mobile-maps-C07: pesanan OUT_FOR_DELIVERY: detail pesanan menampilkan peta titik antar; PIN tidak ada di peta.
+appId: com.daridanke.buyer
+tags:
+  - mobile-maps
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: home_orders_button
+- tapOn:
+    id: order_card_${ORDER_CODE}
+- extendedWaitUntil:
+    visible:
+      id: order_map
+    timeout: 20000
+- assertVisible:
+    id: order_pin_btn

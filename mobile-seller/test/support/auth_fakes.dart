@@ -66,6 +66,27 @@ class FakeAuthRepository implements AuthRepository {
     return 60;
   }
 
+  Object? registerError;
+
+  @override
+  Future<int> requestRegisterOtp(String phone) async {
+    calls.add('requestRegisterOtp:$phone');
+    return 30;
+  }
+
+  @override
+  Future<AuthSession> register({
+    required String phone,
+    required String otpCode,
+    required String fullName,
+    required String password,
+    required bool acceptTos,
+  }) async {
+    calls.add('register:$phone:$otpCode');
+    if (registerError != null) throw registerError!;
+    return sellerSession;
+  }
+
   @override
   Future<LoginResult> login({
     required String phone,

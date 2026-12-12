@@ -8,6 +8,7 @@ Alur cabang: `feature/<change>` ke `develop` (tanpa CI), lalu `develop` ke `main
 | `.github/workflows/clients.yml` | web (lint, svelte-check, vitest, build), Flutter x2 (`analyze`, `test`, model Dart dan pemetaan galat mutakhir), cek traceability dan runbook |
 | `.github/workflows/security.yml` | pemindai rahasia (`scripts/scan_secrets.py` + gitleaks), cargo deny/audit, `npm audit`, `flutter pub outdated`, Semgrep (SAST, `TODO(verify)`) |
 | `.github/workflows/release-android.yml` | manual atau tag `v*`: AAB prod buyer dan seller dengan keystore terpisah dari secret, `--obfuscate --split-debug-info`, `SPKI_PINS`; gagal bila secret kosong; tanpa fallback kunci debug; verifikasi sertifikat berbeda (C05); smoke Maestro (`TODO(verify)`) |
+| `.github/workflows/release-seller-apk.yml` | manual (input `tag`) atau tag `seller-v*`: APK prod penjual bertanda tangan `seller.jks` dari secret, `--obfuscate --split-debug-info`, `SPKI_PINS`; gagal bila secret/variabel kosong, tanpa kunci debug; terbit ke GitHub Release sebagai `daridanke-seller.apk` + `.sha256` (jalur distribusi v1, A65); belum pernah dijalankan (butuh secret + GO pemilik) |
 
 ## Secret dan variabel untuk rilis
 

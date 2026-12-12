@@ -52,6 +52,31 @@ final authControllerProvider = NotifierProvider<AuthController, AuthState>(
   AuthController.new,
 );
 
+/// Data pendaftaran yang menunggu OTP (tidak disimpan ke disk).
+class RegisterDraft {
+  const RegisterDraft({
+    required this.fullName,
+    required this.phone,
+    required this.password,
+    required this.resendAfterSec,
+  });
+  final String fullName;
+  final String phone;
+  final String password;
+  final int resendAfterSec;
+}
+
+class RegisterDraftNotifier extends Notifier<RegisterDraft?> {
+  @override
+  RegisterDraft? build() => null;
+  void set(RegisterDraft? d) => state = d;
+}
+
+final registerDraftProvider =
+    NotifierProvider<RegisterDraftNotifier, RegisterDraft?>(
+      RegisterDraftNotifier.new,
+    );
+
 /// Pesan untuk pengguna: pesan id-ID dari server, atau pesan umum bila bukan galat API.
 String errorMessage(Object e) =>
     e is ApiException ? e.message : unknownErrorMessage;

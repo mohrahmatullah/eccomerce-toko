@@ -28,6 +28,8 @@ OrderDetail sample(
   int? waited,
   HandoverState? handover,
   DateTime? expires,
+  double? lat,
+  double? lng,
 }) => OrderDetail(
   row: row(status, expires: expires),
   recipientName: 'Budi',
@@ -37,6 +39,8 @@ OrderDetail sample(
   waitedMinutes: waited,
   minWaitMinutes: 15,
   handover: handover,
+  deliveryLat: lat,
+  deliveryLng: lng,
 );
 
 class FakeApi implements OrdersApi {
@@ -331,4 +335,17 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pumpAndSettle();
   });
+
+  testWidgets(
+    'C10 sebelum ACCEPTED hanya teks jarak, tanpa peta; sesudahnya ada pin titik antar',
+    (t) async {
+      final api = FakeApi()..value = sample('PENDING_SELLER');
+      await pump(t, api, '/orders/o1');
+      expect(byId('order_buyer_map'), findsNothing);
+      api.value = sample('ACCEPTED', lat: -6.2, lng: 106.8166);
+      await pump(t, api, '/orders/o1');
+      expect(byId('order_buyer_map'), findsOneWidget);
+      expect(find.text('Titik antar'), findsOneWidget);
+    },
+  );
 }

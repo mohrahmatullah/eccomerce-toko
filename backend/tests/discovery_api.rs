@@ -594,3 +594,108 @@ async fn batas_laju_60_per_menit(pool: PgPool) {
     let n = limited.expect("harus ada 429");
     assert!((55..=70).contains(&n), "dibatasi pada permintaan ke-{n}");
 }
+
+async fn dist_between(pool: &PgPool, a: (f64, f64), b: (f64, f64)) -> f64 {
+    sqlx::query_scalar(
+        "SELECT ST_Distance(ST_SetSRID(ST_MakePoint($2,$1),4326)::geography, ST_SetSRID(ST_MakePoint($4,$3),4326)::geography)",
+    )
+    .bind(a.0).bind(a.1).bind(b.0).bind(b.1)
+    .fetch_one(pool).await.unwrap()
+}
+
+fn point(v: &Value) -> (f64, f64) {
+    (v["lat"].as_f64().unwrap(), v["lng"].as_f64().unwrap())
+}
+
+/// mobile-maps C05, N01, N02: `map_point` dibulatkan, deterministik, tanpa koordinat persis, hanya toko eligible.
+#[sqlx::test(migrations = "../../migrations")]
+async fn mobile_maps_c05_n01_n02_map_point_dibulatkan(pool: PgPool) {
+    let r = rig(&pool);
+    let b = buyer(&r, &pool).await;
+    let a = store_at(&r, &pool, "Toko Peta", 800.0, 3000, "ACTIVE").await;
+    let _susp = store_at(&r, &pool, "Toko Skors", 300.0, 3000, "SUSPENDED").await;
+    let _far = store_at(&r, &pool, "Toko Jauh", 2000.0, 1000, "ACTIVE").await;
+    let exact: (f64, f64) = sqlx::query_as(
+        "SELECT ST_Y(location::geometry), ST_X(location::geometry) FROM stores WHERE id = $1",
+    )
+    .bind(a)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+
+    let (st, v) = bget(
+        &r,
+        &b,
+        &format!("/buyer/discover/stores?{}", here("&radius_m=5000")),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "{v}");
+    assert_eq!(
+        names(&v),
+        ["Toko Peta"],
+        "N02: suspend dan di luar radius tidak muncul"
+    );
+    let card = &v["data"][0];
+    let mp = point(&card["map_point"]);
+    assert_ne!(mp, exact, "C05: bukan titik persis");
+    assert!(
+        dist_between(&pool, exact, mp).await < 75.0,
+        "C05: dalam setengah diagonal sel 100 m"
+    );
+    let raw = card.to_string();
+    for k in ["\"lat\"", "\"lng\"", "location", "coordinates"] {
+        assert!(
+            raw.matches(k).count() <= if k.starts_with("\"l") { 2 } else { 0 },
+            "C05: bocor {k} di {raw}"
+        );
+    }
+    assert_eq!(
+        raw.matches(&format!("{:.6}", exact.0)).count(),
+        0,
+        "koordinat persis bocor"
+    );
+
+    // N01: titik pembeli lain, hasil map_point identik
+    let (_, v2) = bget(
+        &r,
+        &b,
+        &format!(
+            "/buyer/discover/stores?lat={}&lng={}&radius_m=5000",
+            LAT + 0.001,
+            LNG + 0.001
+        ),
+    )
+    .await;
+    assert_eq!(
+        v2["data"][0]["map_point"], card["map_point"],
+        "N01: tanpa jitter"
+    );
+
+    // kartu produk: pin toko pemilik
+    let cat = category(&pool, "Sayur").await;
+    product(&pool, a, cat, "Tomat", 5000, false, 0.0, "ACTIVE").await;
+    let (_, pv) = bget(
+        &r,
+        &b,
+        &format!(
+            "/buyer/discover/products?{}",
+            here("&q=tomat&radius_m=5000")
+        ),
+    )
+    .await;
+    assert_eq!(pv["data"][0]["store"]["map_point"], card["map_point"]);
+
+    // setting kisi dihormati
+    sqlx::query("UPDATE system_settings SET value = '500' WHERE key = 'store_map_precision_m'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (_, v3) = bget(
+        &r,
+        &b,
+        &format!("/buyer/discover/stores?{}", here("&radius_m=5000")),
+    )
+    .await;
+    let mp3 = point(&v3["data"][0]["map_point"]);
+    assert!(dist_between(&pool, exact, mp3).await < 375.0);
+}

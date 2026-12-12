@@ -1,0 +1,27 @@
+# mobile-ui-polish-C02: Beranda pembeli: pencarian, chip radius, mode, kartu toko; tanpa tombol Keluar.
+appId: com.daridanke.buyer
+tags:
+  - mobile-ui-polish
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: disc_search_input
+- assertVisible:
+    id: disc_radius_chip_3000
+- assertVisible:
+    id: discovery_view_toggle_map
+- extendedWaitUntil:
+    visible:
+      id: "disc_store_card_.*"
+    timeout: 20000
+- assertNotVisible:
+    id: auth_logout_button

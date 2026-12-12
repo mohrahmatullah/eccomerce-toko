@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/network/error_mapper.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../data/orders_api.dart';
 import '../data/secure_screen.dart';
 import '../domain/order_models.dart';
@@ -68,48 +70,76 @@ class _HandoverPageState extends ConsumerState<HandoverPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('PIN serah-terima')),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? DdkErrorState(message: _error!, onRetry: _load)
           : h == null
-          ? const Center(child: CircularProgressIndicator())
-          : Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          ? const DdkLoadingList(count: 2, height: 160)
+          : DdkViewport(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
                 children: [
-                  if (expired)
-                    Semantics(
-                      identifier: 'handover_expired_text',
-                      child: const Text(
-                        'PIN kedaluwarsa, minta penjual menerbitkan ulang',
-                      ),
-                    )
-                  else ...[
-                    Semantics(
-                      identifier: 'handover_pin_text',
-                      child: Text(
-                        h.pin ?? '',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.displayMedium,
-                      ),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: expired
+                          ? Semantics(
+                              identifier: 'handover_expired_text',
+                              child: const DdkNotice(
+                                'PIN kedaluwarsa, minta penjual menerbitkan ulang',
+                                icon: Icons.schedule_outlined,
+                                tone: DdkTone.danger,
+                              ),
+                            )
+                          : Column(
+                              children: [
+                                Text(
+                                  'PIN serah-terima',
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        color: AppTokens.mutedForeground,
+                                      ),
+                                ),
+                                const SizedBox(height: 8),
+                                Semantics(
+                                  identifier: 'handover_pin_text',
+                                  child: Text(
+                                    h.pin ?? '',
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .displayMedium
+                                        ?.copyWith(
+                                          color: AppTokens.primary,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 6,
+                                        ),
+                                  ),
+                                ),
+                                if (h.qrPayload != null) ...[
+                                  const SizedBox(height: 16),
+                                  Semantics(
+                                    identifier: 'handover_qr',
+                                    child: Center(
+                                      child: QrImageView(
+                                        data: h.qrPayload!,
+                                        size: 200,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                Semantics(
+                                  identifier: 'handover_countdown',
+                                  child: DdkStatusPill.warning('Berlaku $m:$s'),
+                                ),
+                              ],
+                            ),
                     ),
-                    const SizedBox(height: 16),
-                    if (h.qrPayload != null)
-                      Semantics(
-                        identifier: 'handover_qr',
-                        child: Center(
-                          child: QrImageView(data: h.qrPayload!, size: 200),
-                        ),
-                      ),
-                    const SizedBox(height: 8),
-                    Semantics(
-                      identifier: 'handover_countdown',
-                      child: Text('Berlaku $m:$s', textAlign: TextAlign.center),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
+                  ),
+                  const SizedBox(height: 12),
                   Semantics(
                     identifier: 'handover_warning',
-                    child: Text(h.warning, textAlign: TextAlign.center),
+                    container: true,
+                    child: DdkNotice(h.warning, icon: Icons.shield_outlined),
                   ),
                 ],
               ),

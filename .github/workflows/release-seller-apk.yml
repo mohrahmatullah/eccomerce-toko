@@ -1,0 +1,106 @@
+name: release-seller-apk
+# v1: APK Penjual dibagikan lewat GitHub Releases (frd-review A65), bukan Play Store.
+# Dipicu manual (input `tag`) atau tag `seller-v*`; tidak pernah pada push biasa. Menjalankannya = "GO" pemilik.
+# Aset bernama persis `daridanke-seller.apk` supaya URL .../releases/latest/download/daridanke-seller.apk stabil.
+#
+# Secret: ANDROID_SELLER_KEYSTORE_B64  ANDROID_SELLER_STORE_PASSWORD  ANDROID_SELLER_KEY_PASSWORD  ANDROID_SELLER_KEY_ALIAS
+#         FIREBASE_SELLER_GOOGLE_SERVICES_B64
+# Variabel: API_BASE_URL (https), SPKI_PINS (minimal 2 pin, dipisah koma)
+# Tanpa salah satunya job GAGAL; tidak ada fallback ke kunci debug.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag rilis, mis. seller-v0.1.0"
+        required: true
+  push:
+    tags: ["seller-v*"]
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: "3.50.2"
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: gagal bila ada keystore, profil, atau kunci API di repo (N05)
+        run: python3 scripts/scan_secrets.py
+
+  apk:
+    needs: guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+      - name: pastikan tag, secret, dan variabel lengkap
+        env:
+          KS: ${{ secrets.ANDROID_SELLER_KEYSTORE_B64 }}
+          SP: ${{ secrets.ANDROID_SELLER_STORE_PASSWORD }}
+          KP: ${{ secrets.ANDROID_SELLER_KEY_PASSWORD }}
+          KA: ${{ secrets.ANDROID_SELLER_KEY_ALIAS }}
+          GS: ${{ secrets.FIREBASE_SELLER_GOOGLE_SERVICES_B64 }}
+          API: ${{ vars.API_BASE_URL }}
+          PINS: ${{ vars.SPKI_PINS }}
+        run: |
+          case "$TAG" in seller-v*) ;; *) echo "::error::tag harus berawalan seller-v"; exit 1 ;; esac
+          for v in KS SP KP KA GS API PINS; do
+            if [ -z "${!v}" ]; then echo "::error::secret/variabel $v kosong; rilis dibatalkan"; exit 1; fi
+          done
+          case "$API" in https://*) ;; *) echo "::error::API_BASE_URL harus https"; exit 1 ;; esac
+          [ "$(echo "$PINS" | tr ',' '\n' | grep -c .)" -ge 2 ] || { echo "::error::SPKI_PINS butuh minimal 2 pin (aktif + cadangan)"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/keys"
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/keys/seller.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/keys/seller.jks"
+            echo "storePassword=$SP"
+            echo "keyPassword=$KP"
+            echo "keyAlias=$KA"
+          } > mobile-seller/android/key.properties
+          echo "$GS" | base64 -d > mobile-seller/android/app/google-services.json
+      - name: build APK rilis (obfuscate, split-debug-info)
+        working-directory: mobile-seller
+        run: |
+          flutter pub get
+          flutter build apk --release --flavor prod \
+            --obfuscate --split-debug-info=build/symbols \
+            --dart-define=API_BASE_URL=${{ vars.API_BASE_URL }} \
+            --dart-define=SPKI_PINS=${{ vars.SPKI_PINS }} \
+            --dart-define=APP_VERSION=${TAG}
+      - name: verifikasi applicationId dan tanda tangan bukan kunci debug
+        run: |
+          apk=mobile-seller/build/app/outputs/flutter-apk/app-prod-release.apk
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/apksigner" verify --print-certs "$apk" | tee /tmp/cert.txt
+          if grep -qi 'CN=Android Debug' /tmp/cert.txt; then echo "::error::APK bertanda tangan kunci debug"; exit 1; fi
+          "$bt/aapt2" dump badging "$apk" | grep -q "package: name='com.daridanke.seller'" || { echo "::error::applicationId bukan com.daridanke.seller"; exit 1; }
+          cp "$apk" daridanke-seller.apk
+          sha256sum daridanke-seller.apk | tee daridanke-seller.apk.sha256
+      - name: terbitkan ke GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" daridanke-seller.apk daridanke-seller.apk.sha256 --clobber
+          else
+            gh release create "$TAG" daridanke-seller.apk daridanke-seller.apk.sha256 \
+              --target "$GITHUB_SHA" --title "APK Penjual $TAG" \
+              --notes "APK Penjual DariDanKe. Verifikasi dengan daridanke-seller.apk.sha256."
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seller-mapping
+          path: |
+            mobile-seller/build/app/outputs/mapping/prodRelease/mapping.txt
+            mobile-seller/build/symbols
+          if-no-files-found: warn
+      - name: hapus keystore dari runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys" mobile-seller/android/key.properties mobile-seller/android/app/google-services.json

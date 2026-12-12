@@ -3,6 +3,7 @@ import 'package:buyer/core/push/push_providers.dart';
 import 'package:buyer/core/location/gps_gate_host.dart';
 import 'package:buyer/core/providers.dart';
 import 'package:buyer/features/auth/presentation/auth_providers.dart';
+import 'package:buyer/features/profile/data/profile_api.dart';
 import 'package:buyer/core/gate/gate_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,18 @@ import 'support/auth_fakes.dart';
 import 'support/discovery_fakes.dart';
 import 'support/location_fakes.dart';
 import 'support/gate_fakes.dart';
+
+class _StubProfileApi implements ProfileApi {
+  @override
+  Future<Profile> get() async => const Profile(
+    fullName: 'Budi Uji',
+    phone: '+6281234567890',
+    waNotify: false,
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
 
 Finder byId(String id) => find.bySemanticsIdentifier(id);
 Finder input(String id) =>
@@ -34,6 +47,7 @@ Future<void> pumpApp(
         discoveryApiProvider.overrideWithValue(EmptyDiscoveryApi()),
         // push tidak diuji di sini (butuh Firebase/Dio nyata)
         pushLifecycleProvider.overrideWith((ref) {}),
+        profileApiProvider.overrideWithValue(_StubProfileApi()),
       ],
       child: const App(),
     ),
@@ -280,8 +294,12 @@ void main() {
     });
 
     testWidgets('keluar kembali ke login', (tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(800, 1600);
+      addTearDown(tester.view.reset);
       final repo = FakeAuthRepository()..restored = buyerSession;
       await pumpApp(tester, repo);
+      await tapId(tester, 'home_profile_button');
       await tapId(tester, 'auth_logout_button');
       expect(repo.calls, ['logout']);
       expect(byId('home_buyer'), findsNothing);

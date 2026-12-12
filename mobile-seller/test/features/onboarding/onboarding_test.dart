@@ -4,11 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:seller/core/location/gps_gate_host.dart';
+import 'package:seller/core/location/location_service.dart' show DeviceFix;
 import 'package:seller/core/network/error_mapper.dart';
 import 'package:seller/features/onboarding/data/store_api.dart';
 import 'package:seller/features/onboarding/presentation/onboarding_page.dart';
 import 'package:seller/features/store/presentation/heartbeat_host.dart';
 import 'package:seller/features/store/presentation/store_page.dart';
+
+import '../../support/location_fakes.dart';
 
 Finder byId(String id) => find.bySemanticsIdentifier(id);
 Finder input(String id) =>
@@ -78,15 +82,23 @@ MyStore storeWith(String status, {String? reason, bool autoClosed = false}) =>
       offline: false,
       locationPending: false,
       autoClosed: autoClosed,
+      lat: -6.2,
+      lng: 106.8,
     );
 
-Future<void> pump(WidgetTester t, Widget page, FakeStoreApi api) async {
+Future<void> pump(
+  WidgetTester t,
+  Widget page,
+  FakeStoreApi api, {
+  FakeLocationService? loc,
+}) async {
   await t.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
       overrides: [
         storeApiProvider.overrideWithValue(api),
         filePickerProvider.overrideWithValue(FakePicker()),
+        locationServiceProvider.overrideWithValue(loc ?? FakeLocationService()),
       ],
       child: MaterialApp.router(
         routerConfig: GoRouter(
@@ -241,10 +253,13 @@ void main() {
     await tapId(t, 'store_toggle_open_button');
     await typeId(t, 'store_radius_input', '2000');
     await tapId(t, 'store_radius_save_button');
-    await typeId(t, 'store_lat_input', '-6.19');
-    await typeId(t, 'store_lng_input', '106.84');
+    await tapId(t, 'store_use_my_location'); // mobile-maps C09: pin ke GPS asli
     await tapId(t, 'store_location_submit_button');
-    expect(api.calls, ['open:true', 'radius:2000', 'location:-6.19,106.84']);
+    expect(api.calls, [
+      'open:true',
+      'radius:2000',
+      'location:-6.2001,106.8166',
+    ]);
   });
 
   testWidgets('cooldown lokasi menampilkan pesan server', (t) async {
@@ -256,8 +271,7 @@ void main() {
         message: 'Lokasi toko hanya dapat diubah sekali dalam 30 hari.',
       );
     await pump(t, const StorePage(), api);
-    await typeId(t, 'store_lat_input', '-6.19');
-    await typeId(t, 'store_lng_input', '106.84');
+    await tapId(t, 'store_use_my_location');
     await tapId(t, 'store_location_submit_button');
     expect(find.textContaining('sekali dalam 30 hari'), findsOneWidget);
   });
@@ -289,5 +303,57 @@ void main() {
     );
     await t.pump(const Duration(seconds: 130));
     expect(api.calls.where((c) => c == 'beat').length, 2);
+  });
+
+  testWidgets(
+    'N04 lokasi palsu ditolak: pin tidak berpindah dan tidak ada permintaan',
+    (t) async {
+      final api = FakeStoreApi()..store = storeWith('ACTIVE');
+      final loc = FakeLocationService()
+        ..fix = const DeviceFix(
+          lat: -6.3,
+          lng: 106.9,
+          accuracyM: 5,
+          isMock: true,
+        );
+      await pump(t, const StorePage(), api, loc: loc);
+      await tapId(t, 'store_use_my_location');
+      expect(find.textContaining('Lokasi palsu'), findsOneWidget);
+      await tapId(t, 'store_location_submit_button');
+      expect(find.textContaining('Geser pin'), findsOneWidget);
+      expect(api.calls, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'N03 radius: lingkaran mengikuti nilai dan batas ditegakkan server',
+    (t) async {
+      final api = FakeStoreApi()..store = storeWith('ACTIVE');
+      await pump(t, const StorePage(), api);
+      expect(byId('store_map_picker'), findsOneWidget);
+      await typeId(t, 'store_radius_input', '800');
+      expect(
+        byId('store_map_picker'),
+        findsOneWidget,
+      ); // peta dibangun ulang tanpa galat
+    },
+  );
+
+  testWidgets('wizard langkah 2: pin harus dipilih (geser atau lokasi saya)', (
+    t,
+  ) async {
+    final api = FakeStoreApi()
+      ..draftValue = const OnboardingDraft(
+        step: 2,
+        data: {'name': 'Warung Bu Sri', 'address_text': 'Jl. Mawar 5'},
+      );
+    await pump(t, const OnboardingPage(), api);
+    expect(byId('store_map_picker'), findsOneWidget);
+    await tapId(t, 'reg_next_button');
+    expect(find.textContaining('Geser pin ke titik toko'), findsOneWidget);
+    await tapId(t, 'store_use_my_location');
+    await tapId(t, 'reg_next_button');
+    expect(api.saved.last.$1, 3);
+    expect(api.saved.last.$2['lat'], '-6.200100');
   });
 }

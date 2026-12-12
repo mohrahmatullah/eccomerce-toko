@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/ddk_layout.dart';
+import '../../orders/domain/order_models.dart' show rupiah;
 import '../../../core/network/error_mapper.dart';
 import '../data/products_api.dart';
 import '../domain/product_rules.dart';
@@ -111,29 +113,40 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                   ),
                 Expanded(
                   child: _items.isEmpty
-                      ? Center(
-                          child: Semantics(
-                            identifier: 'prd_empty',
-                            child: const Text('Belum ada produk.'),
+                      ? Semantics(
+                          identifier: 'prd_empty',
+                          container: true,
+                          child: const DdkEmptyState(
+                            icon: Icons.inventory_2_outlined,
+                            title: 'Belum ada produk.',
+                            message: 'Tambah produk agar pembeli di sekitar dapat memesan.',
                           ),
                         )
                       : ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                           children: [
                             for (final p in _items)
                               Semantics(
                                 identifier: 'prd_item_${p.id}',
-                                child: ListTile(
-                                  title: Text(p.name),
-                                  subtitle: Text(
-                                    'Rp${p.price} / ${p.unit} · stok ${p.stock} · ${p.status}',
-                                  ),
-                                  onTap: () => _editStock(p),
-                                  trailing: Switch(
-                                    value: p.status == 'ACTIVE',
-                                    onChanged: (on) => _run(
-                                      (api) => api.setStatus(
-                                        p.id,
-                                        on ? 'ACTIVE' : 'INACTIVE',
+                                child: Card(
+                                  child: ListTile(
+                                    title: Text(
+                                      p.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      '${rupiah(p.price)} / ${p.unit} · stok ${p.stock}',
+                                    ),
+                                    onTap: () => _editStock(p),
+                                    trailing: Switch(
+                                      value: p.status == 'ACTIVE',
+                                      onChanged: (on) => _run(
+                                        (api) => api.setStatus(
+                                          p.id,
+                                          on ? 'ACTIVE' : 'INACTIVE',
+                                        ),
                                       ),
                                     ),
                                   ),

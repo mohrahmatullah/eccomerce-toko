@@ -108,7 +108,7 @@ describe('/admin/notifications', () => {
 	it('menampilkan pesan galat server dan keadaan kosong', async () => {
 		vi.mocked(api.listNotifications).mockResolvedValue({ rows: [], nextCursor: null });
 		render(Page);
-		expect(await screen.findByText('Belum ada notifikasi.')).toBeTruthy();
+		expect(await screen.findByText('Belum ada notifikasi')).toBeTruthy();
 	});
 
 	it('Muat lagi memakai cursor', async () => {

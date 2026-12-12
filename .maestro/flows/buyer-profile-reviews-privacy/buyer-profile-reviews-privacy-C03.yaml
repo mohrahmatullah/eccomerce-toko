@@ -39,7 +39,6 @@ tags:
 - tapOn:
     id: review_comment
 - inputText: "Barang sesuai, penjual ramah"
-- hideKeyboard
 - tapOn:
     id: review_submit
 - assertVisible: "Ulasan terkirim"

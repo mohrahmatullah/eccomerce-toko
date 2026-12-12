@@ -22,6 +22,8 @@ class MyStore {
     required this.offline,
     required this.locationPending,
     this.autoClosed = false,
+    this.lat,
+    this.lng,
   });
 
   factory MyStore.fromJson(Map<String, dynamic> j) => MyStore(
@@ -35,6 +37,8 @@ class MyStore {
     offline: j['offline'] as bool,
     locationPending: j['location_pending'] as bool,
     autoClosed: j['auto_closed'] == true,
+    lat: ((j['location'] as Map<String, dynamic>?)?['lat'] as num?)?.toDouble(),
+    lng: ((j['location'] as Map<String, dynamic>?)?['lng'] as num?)?.toDouble(),
   );
 
   final String id;
@@ -49,6 +53,10 @@ class MyStore {
 
   /// Ditutup otomatis karena pesanan terlewat beruntun (peringatan sampai dibuka lagi).
   final bool autoClosed;
+
+  /// Titik toko milik sendiri (pin di peta).
+  final double? lat;
+  final double? lng;
 }
 
 class OnboardingDraft {

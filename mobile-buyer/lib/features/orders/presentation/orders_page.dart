@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/ddk_layout.dart';
 import '../../../core/network/connectivity.dart';
 import '../../../core/network/error_mapper.dart';
 import '../../cart/domain/cart_models.dart';
@@ -106,10 +107,13 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                     ),
                   )
                 : rows.isEmpty
-                ? Center(
-                    child: Semantics(
-                      identifier: 'orders_empty',
-                      child: const Text('Belum ada pesanan.'),
+                ? Semantics(
+                    identifier: 'orders_empty',
+                    container: true,
+                    child: const DdkEmptyState(
+                      icon: Icons.receipt_long_outlined,
+                      title: 'Belum ada pesanan.',
+                      message: 'Pesanan Anda akan muncul di sini.',
                     ),
                   )
                 : RefreshIndicator(
@@ -118,21 +122,17 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                       padding: const EdgeInsets.all(16),
                       children: [
                         for (final o in rows)
-                          Semantics(
-                            identifier: 'order_card_${o.code}',
-                            child: Card(
-                              child: ListTile(
-                                title: Text(o.code),
-                                subtitle: Text(
-                                  '${o.storeName} · ${rupiah(o.total)}',
-                                ),
-                                trailing: Text(statusLabel(o.status)),
-                                onTap: () async {
-                                  await context.push('/orders/${o.id}');
-                                  if (mounted) _load();
-                                },
-                              ),
-                            ),
+                          DdkOrderTile(
+                            id: 'order_card_${o.code}',
+                            code: o.code,
+                            status: o.status,
+                            statusText: statusLabel(o.status),
+                            subtitle: o.storeName,
+                            total: rupiah(o.total),
+                            onTap: () async {
+                              await context.push('/orders/${o.id}');
+                              if (mounted) _load();
+                            },
                           ),
                       ],
                     ),

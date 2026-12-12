@@ -10,7 +10,6 @@ appId: com.daridanke.buyer
 - tapOn:
     id: auth_otp_input
 - inputText: "123456"
-- hideKeyboard
 - tapOn:
     id: auth_submit_button
 - extendedWaitUntil:

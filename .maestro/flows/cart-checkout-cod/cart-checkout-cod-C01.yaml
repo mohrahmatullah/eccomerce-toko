@@ -20,16 +20,15 @@ env:
 - tapOn:
     id: auth_otp_input
 - inputText: ${output.otp}
-- hideKeyboard
 - tapOn:
     id: auth_submit_button
 - extendedWaitUntil:
     visible:
       id: disc_home
     timeout: 30000
-- extendedWaitUntil:
-    visible: ".*Tomat Beli.*"
-    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Tomat Beli.*"
+    timeout: 30000
 - tapOn: ".*Tomat Beli.*"
 - extendedWaitUntil:
     visible:

@@ -164,6 +164,8 @@ pub async fn detail(
     out["recipient_name"] = json!(r.get::<String, _>("recipient_name"));
     out["address_text"] = json!(r.get::<String, _>("address_text"));
     out["landmark"] = json!(r.get::<Option<String>, _>("landmark"));
+    // Titik antar milik pembeli sendiri (peta detail pesanan, mobile-maps C07).
+    out["delivery_point"] = json!({"lat": r.get::<f64, _>("dlat"), "lng": r.get::<f64, _>("dlng")});
     out["buyer_note"] = json!(r.get::<Option<String>, _>("buyer_note"));
     out["reviewed"] = json!(sqlx::query_scalar::<_, bool>(
         "SELECT EXISTS (SELECT 1 FROM reviews WHERE order_id = $1)"

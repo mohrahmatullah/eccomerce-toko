@@ -59,6 +59,23 @@ pub fn speed_kmh(a: (f64, f64), at: DateTime<Utc>, b: (f64, f64), bt: DateTime<U
     haversine_m(a, b) / secs * 3.6
 }
 
+/// Titik toko untuk peta pembeli: dipetakan ke pusat sel kisi `cell_m` meter (deterministik, tanpa jitter acak
+/// agar permintaan berulang tidak dapat dirata-ratakan menjadi titik asli). Ukuran tidak valid atau di bawah 50 m
+/// dinaikkan ke 50 m; titik asli tidak pernah dikembalikan apa adanya.
+pub fn snap_to_grid(lat: f64, lng: f64, cell_m: f64) -> (f64, f64) {
+    const M_PER_DEG: f64 = 111_320.0;
+    let cell = if cell_m.is_finite() {
+        cell_m.max(50.0)
+    } else {
+        50.0
+    };
+    let dlat = cell / M_PER_DEG;
+    let lat_c = ((lat / dlat).floor() + 0.5) * dlat;
+    let dlng = cell / (M_PER_DEG * lat_c.to_radians().cos().abs().max(0.01));
+    let lng_c = ((lng / dlng).floor() + 0.5) * dlng;
+    (lat_c, lng_c)
+}
+
 /// Jarak ditampilkan dibulatkan KE ATAS ke kelipatan 10 m (mis. 1234 m menjadi 1240 m).
 pub fn round_up_10m(m: f64) -> i64 {
     ((m / 10.0).ceil() as i64) * 10
@@ -182,5 +199,38 @@ mod geohash_tests {
         assert_eq!(geohash(57.64911, 10.40744, 7), "u4pruyd");
         assert_eq!(geohash(-6.2, 106.8166, 7).len(), 7);
         assert_eq!(geohash(-6.2, 106.8166, 7), geohash(-6.20001, 106.81661, 7));
+    }
+}
+
+#[cfg(test)]
+mod snap_tests {
+    use super::*;
+
+    #[test]
+    fn snap_deterministik_dan_dekat() {
+        let (lat, lng) = (-6.2001234, 106.8165432);
+        let a = snap_to_grid(lat, lng, 100.0);
+        assert_eq!(a, snap_to_grid(lat, lng, 100.0));
+        // titik lain di sel yang sama menghasilkan titik yang sama (tanpa jitter acak)
+        assert_eq!(a, snap_to_grid(lat + 0.00001, lng + 0.00001, 100.0));
+        assert!(haversine_m((lat, lng), a) < 75.0);
+        assert_ne!((lat, lng), a);
+    }
+
+    #[test]
+    fn snap_sel_lebih_besar_bergeser_dalam_batas_diagonal() {
+        let (lat, lng) = (-6.2001234, 106.8165432);
+        let p = snap_to_grid(lat, lng, 1000.0);
+        assert!(haversine_m((lat, lng), p) < 750.0);
+    }
+
+    #[test]
+    fn snap_ukuran_tidak_valid_tidak_membocorkan_titik_asli() {
+        let (lat, lng) = (-6.2001234, 106.8165432);
+        for bad in [0.0, -5.0, f64::NAN] {
+            let p = snap_to_grid(lat, lng, bad);
+            assert_ne!((lat, lng), p, "cell_m={bad}");
+            assert!(haversine_m((lat, lng), p) < 75.0);
+        }
     }
 }

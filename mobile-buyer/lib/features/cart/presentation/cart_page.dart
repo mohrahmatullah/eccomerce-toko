@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../../../core/network/error_mapper.dart';
 import '../data/cart_api.dart';
 import '../domain/cart_models.dart';
@@ -105,60 +107,105 @@ class _CartPageState extends ConsumerState<CartPage> {
   @override
   Widget build(BuildContext context) {
     final c = _cart;
+    final t = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Keranjang')),
       body: _error != null
-          ? Center(child: Text(_error!))
+          ? DdkErrorState(message: _error!)
           : c == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const DdkLoadingList(count: 3)
           : Semantics(
               identifier: 'cart_screen',
               child: c.isEmpty
-                  ? const Center(child: Text('Keranjang masih kosong.'))
+                  ? const DdkEmptyState(
+                      icon: Icons.shopping_cart_outlined,
+                      title: 'Keranjang masih kosong.',
+                      message: 'Pilih produk dari toko di sekitar Anda.',
+                    )
                   : Column(
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              c.storeName ?? '',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                          ),
-                        ),
                         Expanded(
                           child: ListView(
-                            children: [for (final l in c.lines) _tile(l)],
+                            padding: const EdgeInsets.all(16),
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.storefront_outlined,
+                                    size: 20,
+                                    color: AppTokens.mutedForeground,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      c.storeName ?? '',
+                                      style: t.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              for (final l in c.lines) _tile(l),
+                            ],
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Semantics(
-                                identifier: 'cart_subtotal',
-                                child: Text(
-                                  'Subtotal ${rupiah(c.subtotal)}',
-                                  style: Theme.of(context).textTheme.titleLarge,
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppTokens.surface,
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppTokens.foreground.withValues(
+                                  alpha: 0.08,
                                 ),
-                              ),
-                              if (!c.allAvailable)
-                                const Text(
-                                  'Ada produk yang tidak tersedia. Hapus untuk lanjut.',
-                                ),
-                              const SizedBox(height: 8),
-                              Semantics(
-                                identifier: 'cart_checkout',
-                                child: FilledButton(
-                                  onPressed: c.allAvailable && !_busy
-                                      ? () => context.push('/checkout')
-                                      : null,
-                                  child: const Text('Checkout'),
-                                ),
+                                blurRadius: 12,
+                                offset: Offset(0, -2),
                               ),
                             ],
+                          ),
+                          child: SafeArea(
+                            top: false,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Semantics(
+                                    identifier: 'cart_subtotal',
+                                    child: Text(
+                                      'Subtotal ${rupiah(c.subtotal)}',
+                                      style: t.titleLarge?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  if (!c.allAvailable) ...[
+                                    const SizedBox(height: 8),
+                                    const DdkNotice(
+                                      'Ada produk yang tidak tersedia. Hapus untuk lanjut.',
+                                      tone: DdkTone.danger,
+                                    ),
+                                  ],
+                                  const SizedBox(height: 12),
+                                  Semantics(
+                                    identifier: 'cart_checkout',
+                                    child: FilledButton(
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: AppTokens.accent,
+                                        foregroundColor: AppTokens.onAccent,
+                                        minimumSize: const Size.fromHeight(52),
+                                      ),
+                                      onPressed: c.allAvailable && !_busy
+                                          ? () => context.push('/checkout')
+                                          : null,
+                                      child: const Text('Checkout'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -167,35 +214,58 @@ class _CartPageState extends ConsumerState<CartPage> {
     );
   }
 
-  Widget _tile(CartLine l) => Semantics(
-    identifier: 'cart_item_${l.productId}',
-    child: ListTile(
-      title: Text(l.name),
-      subtitle: Text(
-        '${rupiah(l.unitPrice)} / ${l.unit} · ${formatQty(l.qty)} ${l.unit}'
-        '${l.available ? '' : ' · Tidak tersedia'}',
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            identifier: 'cart_qty_minus_${l.productId}',
-            child: IconButton(
-              icon: const Icon(Icons.remove),
-              tooltip: 'Kurangi',
-              onPressed: _busy ? null : () => _bump(l, -1),
-            ),
+  Widget _tile(CartLine l) {
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      identifier: 'cart_item_${l.productId}',
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.name,
+                      style: t.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${rupiah(l.unitPrice)} / ${l.unit} · ${formatQty(l.qty)} ${l.unit}'
+                      '${l.available ? '' : ' · Tidak tersedia'}',
+                      style: t.bodySmall?.copyWith(
+                        color: l.available
+                            ? AppTokens.mutedForeground
+                            : AppTokens.danger,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Semantics(
+                identifier: 'cart_qty_minus_${l.productId}',
+                child: IconButton(
+                  icon: const Icon(Icons.remove),
+                  tooltip: 'Kurangi',
+                  onPressed: _busy ? null : () => _bump(l, -1),
+                ),
+              ),
+              Semantics(
+                identifier: 'cart_qty_plus_${l.productId}',
+                child: IconButton(
+                  icon: const Icon(Icons.add),
+                  tooltip: 'Tambah',
+                  onPressed: _busy ? null : () => _bump(l, 1),
+                ),
+              ),
+            ],
           ),
-          Semantics(
-            identifier: 'cart_qty_plus_${l.productId}',
-            child: IconButton(
-              icon: const Icon(Icons.add),
-              tooltip: 'Tambah',
-              onPressed: _busy ? null : () => _bump(l, 1),
-            ),
-          ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

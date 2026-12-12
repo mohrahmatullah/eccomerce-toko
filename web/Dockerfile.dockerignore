@@ -1,0 +1,9 @@
+**/node_modules
+**/.svelte-kit
+web/build
+**/.env*
+backend
+mobile-buyer
+mobile-seller
+e2e
+.git

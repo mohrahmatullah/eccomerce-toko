@@ -318,7 +318,8 @@ macro_rules! store_cols {
     () => {
         "s.id AS store_id, s.name AS store_name, s.timezone, s.is_open_manual, s.closed_until, \
          s.fee_mode::text AS fee_mode, s.fee_flat, s.fee_tiers, s.min_order_amount, s.rating_avg::float8 AS rating_avg, \
-         s.rating_count, s.last_seen_at, s.delivery_radius_m, s.est_prep_minutes"
+         s.rating_count, s.last_seen_at, s.delivery_radius_m, s.est_prep_minutes, \
+         ST_Y(s.location::geometry) AS store_lat, ST_X(s.location::geometry) AS store_lng"
     };
 }
 
@@ -419,8 +420,22 @@ async fn candidates(state: &AppState, c: &Ctx) -> Option<Vec<Uuid>> {
     Some(ids)
 }
 
-fn store_card(r: &sqlx::postgres::PgRow, m: &StoreMeta, distance_m: i64) -> Value {
+/// Titik toko untuk peta: dibulatkan ke kisi `store_map_precision_m`; koordinat persis tidak pernah dikirim.
+async fn map_cell(state: &AppState) -> Result<f64, AppError> {
+    Ok(setting(state, "store_map_precision_m")
+        .await?
+        .as_f64()
+        .unwrap_or(100.0))
+}
+
+fn map_point(r: &sqlx::postgres::PgRow, cell_m: f64) -> Value {
+    let (lat, lng) = domain::geo::snap_to_grid(r.get("store_lat"), r.get("store_lng"), cell_m);
+    json!({ "lat": lat, "lng": lng })
+}
+
+fn store_card(r: &sqlx::postgres::PgRow, m: &StoreMeta, distance_m: i64, cell_m: f64) -> Value {
     json!({
+        "map_point": map_point(r, cell_m),
         "id": r.get::<Uuid, _>("store_id"),
         "name": r.get::<String, _>("store_name"),
         "distance_m": distance_m,
@@ -464,6 +479,7 @@ pub async fn discover_stores(
     } else {
         stores_sql!("(ceil(ST_Distance(s.location, me.p) / 10) * 10)::bigint + CASE WHEN s.demoted THEN 1000000000000 ELSE 0 END")
     };
+    let cell = map_cell(&state).await?;
     let cands = candidates(&state, &c).await;
     let mut items = vec![];
     let mut cursor = f.cursor;
@@ -503,7 +519,7 @@ pub async fn discover_stores(
                     .map(|(k, id, _): &(i64, Uuid, Value)| format!("{k}_{id}"));
                 break 'fill;
             }
-            items.push((k, id, store_card(r, &m, dist)));
+            items.push((k, id, store_card(r, &m, dist, cell)));
         }
         if exhausted {
             break;
@@ -552,6 +568,7 @@ async fn page_products(
     only_store: Option<Uuid>,
     offline_after: i64,
 ) -> Result<axum::Json<dto::Envelope<Vec<Value>>>, AppError> {
+    let cell = map_cell(state).await?;
     let cands = candidates(state, c).await;
     let mut items: Vec<(i64, Uuid, Value)> = vec![];
     let mut cursor = f.cursor;
@@ -604,7 +621,8 @@ async fn page_products(
                     "photo_media_id": r.get::<Option<Uuid>, _>("photo"),
                     "stock_hint": stock_hint(track, stock),
                     "store": { "id": r.get::<Uuid, _>("store_id"), "name": r.get::<String, _>("store_name"),
-                               "is_open": m.open, "estimated_fee": m.fee },
+                               "is_open": m.open, "estimated_fee": m.fee,
+                               "map_point": map_point(r, cell) },
                     "distance_m": dist,
                 }),
             ));
@@ -690,12 +708,13 @@ pub async fn store_detail(
         .as_i64()
         .unwrap_or(5);
     let m = meta_of(&state, &row, offline_after, dist).await?;
+    let cell = map_cell(&state).await?;
     let slots = slots_of(&state, id).await?;
     let hours: Vec<Value> = slots
         .iter()
         .map(|s| json!({ "weekday": s.weekday, "open_minute": s.open, "close_minute": s.close }))
         .collect();
-    let mut card = store_card(&row, &m, dist);
+    let mut card = store_card(&row, &m, dist, cell);
     card["description"] = json!(row.get::<Option<String>, _>("description"));
     card["address_text"] = json!(row.get::<String, _>("address_text"));
     card["delivery_radius_m"] = json!(row.get::<i32, _>("delivery_radius_m"));
@@ -764,6 +783,7 @@ pub async fn product_detail(
         .as_i64()
         .unwrap_or(5);
     let m = meta_of(&state, &srow, offline_after, dist).await?;
+    let cell = map_cell(&state).await?;
     let track: bool = r.get("track_stock");
     let stock: f64 = r.get("stock");
     let status: String = r.get("status");
@@ -788,7 +808,7 @@ pub async fn product_detail(
         "images": images,
         "is_available": available,
         "stock_hint": stock_hint(track, stock),
-        "store": store_card(&srow, &m, dist),
+        "store": store_card(&srow, &m, dist, cell),
     })))
 }
 

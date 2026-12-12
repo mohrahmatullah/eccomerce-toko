@@ -42,8 +42,13 @@ export default {
 			borderRadius: { button: v('button-radius'), card: v('card-radius'), chip: v('chip-radius') },
 			boxShadow: { card: v('card-shadow') },
 			minHeight: { touch: v('touch-min'), button: v('button-height') },
+			height: {
+				row: v('table-row-height'),
+				'row-compact': v('table-row-height-compact'),
+				'table-head': v('table-header-height')
+			},
 			minWidth: { touch: v('touch-min') },
-			width: { sidebar: v('sidebar-width') }
+			width: { sidebar: v('sidebar-width'), rail: '4.5rem' }
 		}
 	}
 } satisfies Config;

@@ -20,7 +20,6 @@ env:
 - tapOn:
     id: auth_otp_input
 - inputText: ${output.otp}
-- hideKeyboard
 - tapOn:
     id: auth_submit_button
 - assertVisible:
@@ -45,11 +44,9 @@ env:
 - tapOn:
     id: prd_name_input
 - inputText: "Tomat Segar"
-- hideKeyboard
 - tapOn:
     id: prd_price_input
 - inputText: "12000"
-- hideKeyboard
 - scrollUntilVisible:
     element:
       id: prd_save_button

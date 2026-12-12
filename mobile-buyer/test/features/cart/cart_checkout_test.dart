@@ -268,9 +268,15 @@ void main() {
     final api = FakeCartApi()..addressRows = const [];
     await pump(t, api, at: '/checkout');
     expect(byId('chk_addr_save'), findsOneWidget);
+    expect(
+      byId('address_map_picker'),
+      findsOneWidget,
+    ); // mobile-maps C06: pin alamat
     await t.enterText(find.byType(TextField).at(0), 'Budi');
     await t.enterText(find.byType(TextField).at(1), '+628123456789');
     await t.enterText(find.byType(TextField).at(2), 'Jl. Melati 12');
+    await t.ensureVisible(byId('chk_addr_save'));
+    await t.pumpAndSettle();
     await t.tap(byId('chk_addr_save'));
     await t.pumpAndSettle();
     expect(api.quoteCalls, ['new']);

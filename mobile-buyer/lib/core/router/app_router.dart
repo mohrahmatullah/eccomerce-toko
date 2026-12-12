@@ -26,6 +26,7 @@ import '../../features/profile/presentation/help_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/reviews/presentation/review_page.dart';
 import '../location/gps_gate_host.dart';
+import 'buyer_shell.dart';
 
 const _publicRoutes = {'/login', '/register', '/register/otp', '/forgot'};
 
@@ -68,7 +69,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               body: Center(child: CircularProgressIndicator()),
             ),
           ),
-          GoRoute(path: '/', builder: (_, _) => const HomePage()),
+          // Tab akar dengan navigasi bawah; layar detail dan checkout di luar shell.
+          ShellRoute(
+            builder: (_, st, child) =>
+                BuyerShell(location: st.matchedLocation, child: child),
+            routes: [
+              GoRoute(path: '/', builder: (_, _) => const HomePage()),
+              GoRoute(path: '/orders', builder: (_, _) => const OrdersPage()),
+              GoRoute(path: '/cart', builder: (_, _) => const CartPage()),
+              GoRoute(path: '/profile', builder: (_, _) => const ProfilePage()),
+            ],
+          ),
           GoRoute(
             path: '/stores/:id',
             builder: (_, st) => StoreDetailPage(
@@ -83,13 +94,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               spot: st.extra as Spot,
             ),
           ),
-          GoRoute(path: '/cart', builder: (_, _) => const CartPage()),
           GoRoute(path: '/checkout', builder: (_, _) => const CheckoutPage()),
           GoRoute(
             path: '/orders/pending',
             builder: (_, st) => OrderStatusPage(order: st.extra as PlacedOrder),
           ),
-          GoRoute(path: '/orders', builder: (_, _) => const OrdersPage()),
           GoRoute(
             path: '/orders/:id',
             builder: (_, st) =>
@@ -108,7 +117,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/orders/:id/review',
             builder: (_, st) => ReviewPage(orderId: st.pathParameters['id']!),
           ),
-          GoRoute(path: '/profile', builder: (_, _) => const ProfilePage()),
           GoRoute(path: '/help', builder: (_, _) => const HelpPage()),
           GoRoute(path: '/disputes', builder: (_, _) => const DisputesPage()),
           GoRoute(

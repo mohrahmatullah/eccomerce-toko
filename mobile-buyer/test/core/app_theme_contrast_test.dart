@@ -25,7 +25,10 @@ void main() {
     'onPrimary di primary (tombol)': (scheme.onPrimary, scheme.primary),
     'primary sebagai teks di surface': (scheme.primary, scheme.surface),
     'primary sebagai teks di background': (scheme.primary, bg),
-    'onSecondary di secondary (aksi utama)': (scheme.onSecondary, scheme.secondary),
+    'onSecondary di secondary (aksi utama)': (
+      scheme.onSecondary,
+      scheme.secondary,
+    ),
     'secondary sebagai teks di surface': (scheme.secondary, scheme.surface),
     'error sebagai teks di surface': (scheme.error, scheme.surface),
     'error sebagai teks di background': (scheme.error, bg),

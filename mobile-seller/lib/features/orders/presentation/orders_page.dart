@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/ddk_layout.dart';
 import '../../../core/network/error_mapper.dart';
 import '../data/orders_api.dart';
 import '../domain/order_models.dart';
@@ -110,10 +111,13 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
               ),
             )
           : _rows.isEmpty
-          ? Center(
-              child: Semantics(
-                identifier: 'orders_empty',
-                child: const Text('Belum ada pesanan.'),
+          ? Semantics(
+              identifier: 'orders_empty',
+              container: true,
+              child: const DdkEmptyState(
+                icon: Icons.receipt_long_outlined,
+                title: 'Belum ada pesanan.',
+                message: 'Pesanan baru muncul di sini dan berbunyi.',
               ),
             )
           : RefreshIndicator(
@@ -147,18 +151,16 @@ class _Card extends StatelessWidget {
   final Future<void> Function() onBack;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    identifier: 'order_card_${o.code}',
-    child: Card(
-      child: ListTile(
-        title: Text(o.code),
-        subtitle: Text('${o.itemsCount} item · ${rupiah(o.total)}'),
-        trailing: Text(statusLabel(o.status)),
-        onTap: () async {
-          await context.push('/orders/${o.id}');
-          await onBack();
-        },
-      ),
-    ),
+  Widget build(BuildContext context) => DdkOrderTile(
+    id: 'order_card_${o.code}',
+    code: o.code,
+    status: o.status,
+    statusText: statusLabel(o.status),
+    subtitle: '${o.itemsCount} item',
+    total: rupiah(o.total),
+    onTap: () async {
+      await context.push('/orders/${o.id}');
+      await onBack();
+    },
   );
 }

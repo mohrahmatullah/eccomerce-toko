@@ -1,0 +1,30 @@
+# mobile-maps-C03: mengganti radius pada mode Peta; peta tetap tampil dan toko di titik pembeli tetap berpin pada 1 km.
+appId: com.daridanke.buyer
+tags:
+  - mobile-maps
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: discovery_view_toggle_map
+- extendedWaitUntil:
+    visible:
+      id: "map_store_pin_.*"
+    timeout: 20000
+- tapOn:
+    id: disc_radius_chip_1000
+- extendedWaitUntil:
+    visible:
+      id: discovery_map
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: "map_store_pin_.*"
+    timeout: 20000

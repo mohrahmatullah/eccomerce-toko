@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../data/discovery_api.dart';
 import '../domain/discovery_models.dart';
 
@@ -71,9 +73,16 @@ class _FilterSheetState extends State<_FilterSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text(
+              'Filter',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
             Semantics(
               identifier: 'disc_filter_category',
               child: DropdownButtonFormField<String?>(
+                isExpanded: true,
                 initialValue: _category,
                 decoration: const InputDecoration(labelText: 'Kategori'),
                 items: [
@@ -87,23 +96,40 @@ class _FilterSheetState extends State<_FilterSheet> {
                 onChanged: (v) => setState(() => _category = v),
               ),
             ),
-            Semantics(
-              identifier: 'disc_filter_price_min',
-              child: TextField(
-                controller: _min,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Harga minimum'),
-              ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Semantics(
+                    identifier: 'disc_filter_price_min',
+                    child: TextField(
+                      controller: _min,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Harga minimum',
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Semantics(
+                    identifier: 'disc_filter_price_max',
+                    child: TextField(
+                      controller: _max,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Harga maksimum',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Semantics(
-              identifier: 'disc_filter_price_max',
-              child: TextField(
-                controller: _max,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Harga maksimum'),
-              ),
-            ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _sort,
               decoration: const InputDecoration(labelText: 'Urutkan produk'),
               items: const [
@@ -131,15 +157,22 @@ class _FilterSheetState extends State<_FilterSheet> {
             if (_error != null)
               Semantics(
                 identifier: 'disc_filter_error',
-                child: Text(
+                container: true,
+                child: DdkNotice(
                   _error!,
-                  style: const TextStyle(color: Color(0xFFDC2626)),
+                  icon: Icons.error_outline,
+                  tone: DdkTone.danger,
                 ),
               ),
             const SizedBox(height: 8),
             Semantics(
               identifier: 'disc_filter_apply',
               child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTokens.accent,
+                  foregroundColor: AppTokens.onAccent,
+                  minimumSize: const Size.fromHeight(52),
+                ),
                 onPressed: _apply,
                 child: const Text('Terapkan'),
               ),

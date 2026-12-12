@@ -14,7 +14,7 @@
 	{#if data.kind === 'error'}<ErrorBanner message={data.message} testid="deep-link-error" />{/if}
 	<a
 		class="text-sm text-primary underline focus-visible:ring-2 focus-visible:ring-ring"
-		href={resolve('/(seller)/seller/dashboard')}
+		href={resolve('/(seller)/seller/(app)/dashboard')}
 	>
 		Ke dasbor penjual
 	</a>

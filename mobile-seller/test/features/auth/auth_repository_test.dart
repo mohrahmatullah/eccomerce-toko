@@ -62,6 +62,43 @@ const sessionJson = {
 }
 
 void main() {
+  test(
+    'daftar penjual: OTP REGISTER lalu /auth/seller/register menyimpan token',
+    () async {
+      final (repo, adapter, store) = build((o) {
+        if (o.path == '/auth/seller/otp/request') {
+          return json(200, {
+            'data': {'expires_in_sec': 300, 'resend_after_sec': 45},
+            'meta': {'request_id': 'r'},
+          });
+        }
+        return json(201, sessionJson);
+      });
+      expect(await repo.requestRegisterOtp('0812'), 45);
+      expect(adapter.requests.first.data, {
+        'phone': '0812',
+        'purpose': 'REGISTER',
+      });
+      final session = await repo.register(
+        phone: '0812',
+        otpCode: '123456',
+        fullName: 'Eko Uji',
+        password: 'Uji-Pass-2026!',
+        acceptTos: true,
+      );
+      expect(session.user.role, 'SELLER');
+      expect(adapter.requests.last.path, '/auth/seller/register');
+      expect(adapter.requests.last.data, {
+        'phone': '0812',
+        'otp_code': '123456',
+        'full_name': 'Eko Uji',
+        'password': 'Uji-Pass-2026!',
+        'accept_tos': true,
+      });
+      expect(store.m.values, contains('a-1'));
+    },
+  );
+
   test('login 200 memakai /auth/seller/login dan menyimpan token', () async {
     final (repo, adapter, store) = build((_) => json(200, sessionJson));
     final r = await repo.login(phone: '0812', password: 'pw');

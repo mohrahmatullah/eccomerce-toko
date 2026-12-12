@@ -1,0 +1,23 @@
+# hardening-release-C18 (NFR-06): kedua APK debug dibuka di AVD API 26 dan layar utama tampil tanpa crash.
+# Jalankan di emulator `daridanke_api26` (system-images;android-26;google_apis;x86_64) dengan backend E2E (:8080) dan kedua APK dev terpasang.
+appId: com.daridanke.buyer
+tags:
+  - hardening-release-api26
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- extendedWaitUntil:
+    visible:
+      id: auth_submit_button
+    timeout: 60000
+- launchApp:
+    appId: com.daridanke.seller
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: landing_hero
+    timeout: 60000
+- assertVisible:
+    id: landing_cta_login

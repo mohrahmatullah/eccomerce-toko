@@ -1,10 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/map/ddk_map.dart';
 import '../../../core/network/error_mapper.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../../onboarding/data/store_api.dart';
 import '../../onboarding/presentation/onboarding_page.dart'
     show filePickerProvider;
@@ -140,43 +145,137 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     await _load();
   }
 
+  /// Titik antar pembeli di peta, hanya sejak ACCEPTED (server tidak mengirimnya sebelum itu).
+  Widget _buyerMap(OrderDetail d) {
+    final at = LatLng(d.deliveryLat!, d.deliveryLng!);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: SizedBox(
+        height: 180,
+        child: DdkMap(
+          semanticsId: 'order_buyer_map',
+          label: 'Peta titik antar pembeli',
+          center: at,
+          initialZoom: 16,
+          showCenterDot: false,
+          markers: [
+            Marker(
+              point: at,
+              width: 120,
+              height: 76,
+              child: const Column(
+                children: [
+                  Icon(Icons.home, size: 36, color: AppTokens.accent),
+                  Text(
+                    'Titik antar',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
       appBar: AppBar(title: Text(d?.row.code ?? 'Pesanan')),
       body: _error != null && d == null
-          ? Center(child: Text(_error!))
+          ? DdkErrorState(message: _error!, onRetry: _load)
           : d == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Semantics(
-                  identifier: 'order_status',
-                  child: Text(
-                    statusLabel(d.status),
-                    style: Theme.of(context).textTheme.titleLarge,
+          ? const DdkLoadingList(count: 3, height: 110)
+          : DdkViewport(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            identifier: 'order_status',
+                            container: true,
+                            child: DdkStatusPill(
+                              statusLabel(d.status),
+                              tone: toneForOrderStatus(d.status),
+                            ),
+                          ),
+                          if (d.status == 'PENDING_SELLER') ...[
+                            const SizedBox(height: 12),
+                            _countdown(d),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-                if (d.status == 'PENDING_SELLER') _countdown(d),
-                const SizedBox(height: 8),
-                Text(d.recipientName),
-                Semantics(
-                  identifier: 'order_buyer_phone',
-                  child: Text(d.phone),
-                ),
-                Text(d.address),
-                const SizedBox(height: 8),
-                for (final i in d.items)
-                  Text('${formatQty(i.qty)} ${i.unit} ${i.name}'),
-                Semantics(
-                  identifier: 'deliver_cash_text',
-                  child: Text('Terima tunai ${rupiah(d.row.total)}'),
-                ),
-                const SizedBox(height: 16),
-                ..._actions(d),
-              ],
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            d.recipientName,
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 4),
+                          Semantics(
+                            identifier: 'order_buyer_phone',
+                            child: Text(d.phone),
+                          ),
+                          Text(d.address),
+                          if (d.hasDeliveryPoint) _buyerMap(d),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final i in d.items)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Text(
+                                '${formatQty(i.qty)} ${i.unit} ${i.name}',
+                              ),
+                            ),
+                          const Divider(height: 24),
+                          Semantics(
+                            identifier: 'deliver_cash_text',
+                            child: Text(
+                              'Terima tunai ${rupiah(d.row.total)}',
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    DdkNotice(
+                      _error!,
+                      icon: Icons.error_outline,
+                      tone: DdkTone.danger,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  ..._actions(d),
+                ],
+              ),
             ),
     );
   }
@@ -191,7 +290,8 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
       identifier: 'new_order_countdown',
       child: Text(
         secs == 0 ? 'Waktu respons habis' : 'Sisa waktu $m:$s',
-        style: Theme.of(context).textTheme.headlineSmall,
+        style: Theme.of(context).textTheme.headlineSmall
+            ?.copyWith(fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -209,7 +309,15 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
         identifier: id,
         enabled: onTap != null,
         child: primary
-            ? FilledButton(onPressed: onTap, child: Text(label))
+            ? FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTokens.accent,
+                  foregroundColor: AppTokens.onAccent,
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                onPressed: onTap,
+                child: Text(label),
+              )
             : OutlinedButton(onPressed: onTap, child: Text(label)),
       ),
     );

@@ -1,3 +1,5 @@
+import 'package:buyer/features/discovery/domain/discovery_models.dart'
+    show MapPoint;
 import 'package:buyer/features/orders/data/orders_api.dart';
 import 'package:buyer/features/orders/presentation/handover_page.dart';
 import 'package:buyer/features/orders/presentation/order_detail_page.dart';
@@ -141,5 +143,30 @@ void main() {
     await pump(t, api, '/orders/o1/pin', secure: RecordingSecureScreen());
     expect(byId('handover_expired_text'), findsOneWidget);
     expect(byId('handover_pin_text'), findsNothing);
+  });
+
+  testWidgets(
+    'C07 peta titik antar tampil saat pesanan berjalan dan tanpa PIN',
+    (t) async {
+      final api = FakeOrdersApi()
+        ..detailValue = sampleDetail(
+          'OUT_FOR_DELIVERY',
+          point: const MapPoint(-6.2, 106.8166),
+        );
+      await pump(t, api, '/orders/o1');
+      expect(byId('order_map'), findsOneWidget);
+      expect(find.text('Titik antar'), findsOneWidget);
+      expect(find.textContaining('482913'), findsNothing);
+    },
+  );
+
+  testWidgets('peta titik antar tidak tampil pada pesanan selesai', (t) async {
+    final api = FakeOrdersApi()
+      ..detailValue = sampleDetail(
+        'COMPLETED',
+        point: const MapPoint(-6.2, 106.8166),
+      );
+    await pump(t, api, '/orders/o1');
+    expect(byId('order_map'), findsNothing);
   });
 }

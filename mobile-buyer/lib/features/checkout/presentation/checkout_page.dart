@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/location/gps_gate_host.dart';
+import '../../../core/map/map_pin_picker.dart';
 import '../../../core/network/error_mapper.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../../cart/data/cart_api.dart';
 import '../../cart/domain/cart_models.dart';
 import '../../discovery/data/discovery_api.dart';
@@ -31,6 +35,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _text = TextEditingController();
+  LatLng? _pin;
 
   @override
   void initState() {
@@ -106,13 +111,22 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     }
     setState(() => _busy = true);
     try {
+      final pin = _pin;
       final a = await ref
           .read(cartApiProvider)
           .createAddress(
             name: _name.text.trim(),
             phone: _phone.text.trim(),
             text: _text.text.trim(),
-            at: spot,
+            // titik antar = pin di peta (bila digeser); GPS saat ini tetap dikirim terpisah saat quote
+            at: pin == null
+                ? spot
+                : Spot(
+                    pin.latitude,
+                    pin.longitude,
+                    accuracyM: spot.accuracyM,
+                    isMock: spot.isMock,
+                  ),
           );
       if (!mounted) return;
       setState(() {
@@ -171,11 +185,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Checkout')),
       body: list == null
-          ? Center(
-              child: _error != null
-                  ? Text(_error!)
-                  : const CircularProgressIndicator(),
-            )
+          ? (_error != null
+                ? DdkErrorState(message: _error!)
+                : const DdkLoadingList(count: 3, height: 96))
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -186,11 +198,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     padding: const EdgeInsets.only(top: 8),
                     child: Semantics(
                       identifier: 'chk_eligibility_error',
-                      child: Text(
+                      container: true,
+                      child: DdkNotice(
                         _error!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
+                        icon: Icons.error_outline,
+                        tone: DdkTone.danger,
                       ),
                     ),
                   ),
@@ -250,6 +262,25 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         ),
       ),
       const SizedBox(height: 8),
+      if (_spot != null)
+        MapPinPicker(
+          semanticsId: 'address_map_picker',
+          label: 'Pilih titik antar di peta',
+          initial: LatLng(_spot!.lat, _spot!.lng),
+          onChanged: (p) => _pin = p,
+          onUseMyLocation: () async {
+            final f = await _fix();
+            if (f == null || f.isMock) {
+              if (mounted) {
+                setState(() => _error = 'Lokasi belum tersedia. Coba lagi.');
+              }
+              return null;
+            }
+            return LatLng(f.lat, f.lng);
+          },
+          useMyLocationId: 'address_use_my_location',
+        ),
+      const SizedBox(height: 8),
       Semantics(
         identifier: 'chk_addr_save',
         child: FilledButton(
@@ -262,38 +293,62 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
   List<Widget> _summary(Quote q) => [
     const SizedBox(height: 16),
-    Semantics(
-      identifier: 'chk_total',
-      child: Text(
-        'Total ${rupiah(q.total)} (barang ${rupiah(q.subtotal)} + ongkir ${rupiah(q.deliveryFee)})',
-        style: Theme.of(context).textTheme.titleMedium,
+    Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Semantics(
+          identifier: 'chk_total',
+          child: Text(
+            'Total ${rupiah(q.total)} (barang ${rupiah(q.subtotal)} + ongkir ${rupiah(q.deliveryFee)})',
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
       ),
     ),
-    const SizedBox(height: 8),
+    const SizedBox(height: 12),
     Semantics(
       identifier: 'chk_cod_hint',
-      child: Text(
+      container: true,
+      child: DdkNotice(
         'Siapkan uang pas ${rupiah(q.total)}\n'
         'Bayar tunai saat barang tiba dan sudah Anda periksa. PIN serah-terima '
         'hanya diberikan setelah barang diperiksa dan dibayar.',
+        icon: Icons.payments_outlined,
       ),
     ),
-    const SizedBox(height: 8),
+    const SizedBox(height: 12),
     Semantics(
       identifier: 'cod_safety_text',
-      child: const Text('Bertemu penjual di tempat ramai bila memungkinkan'),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.shield_outlined,
+            size: 18,
+            color: AppTokens.mutedForeground,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Bertemu penjual di tempat ramai bila memungkinkan',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppTokens.mutedForeground),
+            ),
+          ),
+        ],
+      ),
     ),
     if (q.codBlockedUntil != null)
       Semantics(
         identifier: 'cod_blocked_banner',
-        child: Container(
-          margin: const EdgeInsets.only(top: 8),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.errorContainer,
-            borderRadius: BorderRadius.circular(12),
+        container: true,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: DdkNotice(
+            'COD Anda diblokir sampai ${idDate(q.codBlockedUntil!)}',
+            icon: Icons.block_outlined,
+            tone: DdkTone.danger,
           ),
-          child: Text('COD Anda diblokir sampai ${idDate(q.codBlockedUntil!)}'),
         ),
       ),
     if (!q.eligible)
@@ -302,9 +357,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       ))
         Semantics(
           identifier: 'chk_eligibility_error',
-          child: Text(
-            eligibilityTexts[r] ?? 'Pesanan belum dapat dibuat.',
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          container: true,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: DdkNotice(
+              eligibilityTexts[r] ?? 'Pesanan belum dapat dibuat.',
+              icon: Icons.error_outline,
+              tone: DdkTone.danger,
+            ),
           ),
         ),
     if (q.mismatch)
@@ -318,6 +378,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           ),
         ),
       ),
+    const SizedBox(height: 12),
     Semantics(
       identifier: 'chk_note',
       child: TextField(
@@ -326,9 +387,15 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         decoration: const InputDecoration(labelText: 'Catatan untuk penjual'),
       ),
     ),
+    const SizedBox(height: 8),
     Semantics(
       identifier: 'chk_place_order',
       child: FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppTokens.accent,
+          foregroundColor: AppTokens.onAccent,
+          minimumSize: const Size.fromHeight(52),
+        ),
         onPressed: q.eligible && (!q.mismatch || _confirmed) && !_busy
             ? _place
             : null,

@@ -1,8 +1,8 @@
 ## 0. Gate 0
 - [x] 0.1 Gate 0 decisions complete in design.md
   - Verified 2026-12-11 on e22a4be: design.md memuat aktor, API, galat, halaman, skenario; bagian Open questions: None
-- [ ] 0.2 `PLAY_STORE_SELLER_URL` supplied by owner [VERIFY]
-  - Open 2026-12-11: nilai dari pemilik (B1); web jatuh ke `#unduh-apk` tanpa nilai.
+- [x] 0.2 `PLAY_STORE_SELLER_URL` supplied by owner
+  - Decided 2026-12-12 (A65): v1 memakai GitHub Releases (repo publik), bukan Play Store; URL di `docs/seller-workspace.md`. Aset APK bertanda tangan baru ada setelah rilis (9.2); sebelum itu tautan belum menyala.
 
 ## 1. Data model and migration
 - [x] 1.1 TEST `notification_reads` migration on fresh DB in `backend/tests/migrations_notif_reads.rs`: fail, then implement migration
@@ -73,7 +73,9 @@
 ## 9. Deploy
 - [ ] 9.1 At the owner's go
   - Open: deploy hanya atas go pemilik.
+  - 2026-12-12: persiapan siap (`web/Dockerfile`, `infra/prod/`, `scripts/smoke-deploy.sh`, `docs/deploy-seller.md`); image web terbukti terbangun dan melayani `/` 200 secara lokal. Compose prod hanya divalidasi sintaks, belum dijalankan; belum ada server, domain, S3, dan GO pemilik.
 - [ ] 9.2 Release AAB with CI-held `seller.jks`; Play internal track at the owner's go
+  - 2026-12-12 (A65): jalur v1 = APK bertanda tangan ke GitHub Releases lewat `.github/workflows/release-seller-apk.yml` (hanya divalidasi statis: YAML, scan_secrets, C12, C06; belum dijalankan). Sisa pemilik: `seller.jks` + secret + `API_BASE_URL`/`SPKI_PINS` (butuh deploy 9.1) + GO. Play internal track ditunda pasca-v1.
   - Open: butuh `seller.jks` dari CI dan go pemilik.
 
 ## 10. Definition of Done

@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/connectivity.dart';
 import '../../../core/network/error_mapper.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../../cart/domain/cart_models.dart';
 import '../data/disputes_api.dart';
 import '../domain/dispute_models.dart';
@@ -78,105 +80,178 @@ class _DisputeDetailPageState extends ConsumerState<DisputeDetailPage> {
     return Scaffold(
       appBar: AppBar(title: Text(d?.orderCode ?? 'Sengketa')),
       body: d == null
-          ? Center(
-              child: _error != null
-                  ? Text(_error!)
-                  : const CircularProgressIndicator(),
-            )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Semantics(
-                  identifier: 'dispute_status',
-                  child: Text(
-                    disputeStatusLabel(d.status),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                Text(
-                  '${disputeReasons[d.reason] ?? d.reason} · diminta ${rupiah(d.requestedAmount)}',
-                ),
-                const SizedBox(height: 8),
-                Text(d.description),
-                if (d.decisionNote != null)
-                  Semantics(
-                    identifier: 'dispute_decision_note',
-                    child: Text('Keputusan mediator: ${d.decisionNote}'),
-                  ),
-                if (d.refund != null) ...[
-                  const SizedBox(height: 12),
-                  Semantics(
-                    identifier: 'refund_status',
-                    child: Text(
-                      '${refundStatusLabels[d.refund!.status] ?? d.refund!.status} · ${rupiah(d.refund!.amount)}',
+          ? (_error != null
+                ? DdkErrorState(message: _error!, onRetry: _load)
+                : const DdkLoadingList(count: 3, height: 110))
+          : DdkViewport(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            identifier: 'dispute_status',
+                            container: true,
+                            child: DdkStatusPill(disputeStatusLabel(d.status)),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            '${disputeReasons[d.reason] ?? d.reason} · diminta ${rupiah(d.requestedAmount)}',
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(d.description),
+                        ],
+                      ),
                     ),
                   ),
-                  if (d.refund!.awaitingBuyer)
-                    Row(
+                  if (d.decisionNote != null) ...[
+                    const SizedBox(height: 12),
+                    Semantics(
+                      identifier: 'dispute_decision_note',
+                      container: true,
+                      child: DdkNotice(
+                        'Keputusan mediator: ${d.decisionNote}',
+                        icon: Icons.gavel_outlined,
+                      ),
+                    ),
+                  ],
+                  if (d.refund != null) ...[
+                    const SizedBox(height: 12),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Semantics(
+                              identifier: 'refund_status',
+                              child: Text(
+                                '${refundStatusLabels[d.refund!.status] ?? d.refund!.status} · ${rupiah(d.refund!.amount)}',
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            if (d.refund!.awaitingBuyer) ...[
+                              const SizedBox(height: 12),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  Semantics(
+                                    identifier: 'refund_confirm_yes_btn',
+                                    child: FilledButton(
+                                      onPressed: enabled
+                                          ? () => _act(
+                                              () => ref
+                                                  .read(disputesApiProvider)
+                                                  .confirmRefund(
+                                                    d.id,
+                                                    received: true,
+                                                  ),
+                                            )
+                                          : null,
+                                      child: const Text(
+                                        'Uang sudah saya terima',
+                                      ),
+                                    ),
+                                  ),
+                                  Semantics(
+                                    identifier: 'refund_confirm_no_btn',
+                                    child: OutlinedButton(
+                                      onPressed: enabled
+                                          ? () => _act(
+                                              () => ref
+                                                  .read(disputesApiProvider)
+                                                  .confirmRefund(
+                                                    d.id,
+                                                    received: false,
+                                                  ),
+                                            )
+                                          : null,
+                                      child: const Text('Belum menerima'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  const DdkSectionHeader('Percakapan'),
+                  Semantics(
+                    identifier: 'dispute_timeline',
+                    container: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Semantics(
-                          identifier: 'refund_confirm_yes_btn',
-                          child: FilledButton(
-                            onPressed: enabled
-                                ? () => _act(
-                                    () => ref
-                                        .read(disputesApiProvider)
-                                        .confirmRefund(d.id, received: true),
-                                  )
-                                : null,
-                            child: const Text('Uang sudah saya terima'),
+                        _bubble(context, 'Diajukan · ${_clock(d.createdAt)}'),
+                        for (final m in d.messages)
+                          _bubble(
+                            context,
+                            '${m.mine ? 'Anda' : m.role}: ${m.body}',
+                            mine: m.mine,
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Semantics(
-                          identifier: 'refund_confirm_no_btn',
-                          child: OutlinedButton(
-                            onPressed: enabled
-                                ? () => _act(
-                                    () => ref
-                                        .read(disputesApiProvider)
-                                        .confirmRefund(d.id, received: false),
-                                  )
-                                : null,
-                            child: const Text('Belum menerima'),
-                          ),
-                        ),
                       ],
                     ),
-                ],
-                const SizedBox(height: 12),
-                Semantics(
-                  identifier: 'dispute_timeline',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Diajukan · ${_clock(d.createdAt)}'),
-                      for (final m in d.messages)
-                        Text('${m.mine ? 'Anda' : m.role}: ${m.body}'),
-                    ],
                   ),
-                ),
-                if (_error != null)
-                  Semantics(identifier: 'dispute_error', child: Text(_error!)),
-                if (active) ...[
-                  Semantics(
-                    identifier: 'dispute_message_input',
-                    child: TextField(
-                      controller: _message,
-                      maxLength: 500,
-                      decoration: const InputDecoration(labelText: 'Pesan'),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Semantics(
+                      identifier: 'dispute_error',
+                      container: true,
+                      child: DdkNotice(
+                        _error!,
+                        icon: Icons.error_outline,
+                        tone: DdkTone.danger,
+                      ),
                     ),
-                  ),
-                  Semantics(
-                    identifier: 'dispute_send_btn',
-                    child: FilledButton(
-                      onPressed: enabled ? _send : null,
-                      child: const Text('Kirim pesan'),
+                  ],
+                  if (active) ...[
+                    const SizedBox(height: 12),
+                    Semantics(
+                      identifier: 'dispute_message_input',
+                      child: TextField(
+                        controller: _message,
+                        maxLength: 500,
+                        decoration: const InputDecoration(labelText: 'Pesan'),
+                      ),
                     ),
-                  ),
+                    Semantics(
+                      identifier: 'dispute_send_btn',
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        onPressed: enabled ? _send : null,
+                        child: const Text('Kirim pesan'),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
     );
   }
+
+  Widget _bubble(BuildContext context, String text, {bool mine = false}) =>
+      Align(
+        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: mine ? AppTokens.primarySoft : AppTokens.surface,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(text),
+        ),
+      );
 }

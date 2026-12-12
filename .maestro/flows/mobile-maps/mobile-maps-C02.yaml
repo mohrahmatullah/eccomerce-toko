@@ -1,0 +1,24 @@
+# mobile-maps-C02: pencarian produk lalu Peta: pin toko pemilik produk yang cocok.
+appId: com.daridanke.buyer
+tags:
+  - mobile-maps
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: disc_search_input
+- inputText: "Tomat Pesanan"
+- pressKey: Enter
+- tapOn:
+    id: discovery_view_toggle_map
+- extendedWaitUntil:
+    visible:
+      id: "map_store_pin_.*"
+    timeout: 20000

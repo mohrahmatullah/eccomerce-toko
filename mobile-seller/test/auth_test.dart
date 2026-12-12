@@ -191,6 +191,7 @@ void main() {
     testWidgets('keluar kembali ke login', (tester) async {
       final repo = FakeAuthRepository()..restored = sellerSession;
       await pumpApp(tester, repo);
+      await tapId(tester, 'seller_nav_account');
       await tapId(tester, 'auth_logout_button');
       expect(repo.calls, ['logout']);
       expect(byId('seller_home'), findsNothing);
@@ -205,6 +206,7 @@ void main() {
     ) async {
       repo.restored = sellerSession;
       await pumpApp(tester, repo);
+      await tapId(tester, 'seller_nav_account');
       await tapId(tester, 'auth_go_sessions_button');
     }
 

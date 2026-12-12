@@ -92,16 +92,12 @@ class _RegisterOtpPageState extends ConsumerState<RegisterOtpPage> {
   @override
   Widget build(BuildContext context) {
     final phone = ref.watch(registerDraftProvider)?.phone ?? '';
-    return AuthScaffold(
+    return AuthShell(
       title: 'Verifikasi nomor',
       subtitle: 'Masukkan 6 digit kode yang dikirim ke $phone.',
-      children: [
-        AuthTextField(
-          id: 'auth_otp_input',
-          label: 'Kode OTP',
-          controller: _otp,
-          keyboard: TextInputType.number,
-        ),
+      step: (2, 2),
+      body: [
+        AuthOtpField(id: 'auth_otp_input', controller: _otp),
         AuthErrorText(_error),
         AuthPrimaryButton(
           id: 'auth_submit_button',
@@ -109,9 +105,10 @@ class _RegisterOtpPageState extends ConsumerState<RegisterOtpPage> {
           onPressed: _submit,
           loading: _loading,
         ),
+        const SizedBox(height: 8),
         Semantics(
           identifier: 'auth_resend_button',
-          child: TextButton(
+          child: OutlinedButton(
             onPressed: _cooldown > 0 || isOffline(ref) ? null : _resend,
             child: Text(
               _cooldown > 0
@@ -120,6 +117,8 @@ class _RegisterOtpPageState extends ConsumerState<RegisterOtpPage> {
             ),
           ),
         ),
+      ],
+      footer: [
         AuthLinkButton(
           id: 'auth_back_button',
           label: 'Ubah data pendaftaran',

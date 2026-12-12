@@ -6,6 +6,9 @@ import '../../../core/config/env.dart';
 import '../../../core/network/connectivity.dart';
 import '../../../core/network/error_mapper.dart';
 import '../../../core/theme/theme_controller.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
+import '../../auth/presentation/auth_providers.dart';
 import '../data/profile_api.dart';
 
 /// Validasi nama sama dengan server (2-60 karakter, tanpa karakter kontrol).
@@ -114,108 +117,186 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Profil')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (_error != null)
-                  Semantics(
-                    identifier: 'profile_error',
-                    child: Text(
-                      _error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+          ? const DdkLoadingList(count: 3, height: 110)
+          : DdkViewport(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (_error != null)
+                    Semantics(
+                      identifier: 'profile_error',
+                      container: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: DdkNotice(
+                          _error!,
+                          icon: Icons.error_outline,
+                          tone: DdkTone.danger,
+                        ),
                       ),
                     ),
-                  ),
-                if (_notice != null)
-                  Semantics(
-                    identifier: 'profile_notice',
-                    child: Text(_notice!),
-                  ),
-                if (p != null) ...[
-                  Semantics(
-                    identifier: 'profile_name_input',
-                    child: TextField(
-                      controller: _name,
-                      maxLength: 60,
-                      decoration: InputDecoration(
-                        labelText: 'Nama lengkap',
-                        errorText: _nameError,
+                  if (_notice != null)
+                    Semantics(
+                      identifier: 'profile_notice',
+                      container: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: DdkNotice(
+                          _notice!,
+                          icon: Icons.check_circle_outline,
+                          tone: DdkTone.ok,
+                        ),
                       ),
                     ),
+                  if (p != null) ...[
+                    const DdkSectionHeader('Akun'),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Semantics(
+                              identifier: 'profile_name_input',
+                              child: TextField(
+                                controller: _name,
+                                maxLength: 60,
+                                decoration: InputDecoration(
+                                  labelText: 'Nama lengkap',
+                                  errorText: _nameError,
+                                ),
+                              ),
+                            ),
+                            Semantics(
+                              identifier: 'profile_save',
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(48),
+                                ),
+                                onPressed: enabled ? _save : null,
+                                child: const Text('Simpan'),
+                              ),
+                            ),
+                            if (offline)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 12),
+                                child: DdkNotice(
+                                  'Perubahan memerlukan koneksi internet.',
+                                  icon: Icons.wifi_off_outlined,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  const DdkSectionHeader('Preferensi'),
+                  Card(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (p != null)
+                          Semantics(
+                            identifier: 'profile_notif_wa_toggle',
+                            toggled: p.waNotify,
+                            child: SwitchListTile(
+                              title: const Text('Notifikasi WhatsApp'),
+                              value: p.waNotify,
+                              onChanged: enabled ? _toggleWa : null,
+                            ),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Tema',
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final m in ThemeMode.values)
+                                    Semantics(
+                                      identifier: 'profile_theme_${m.name}',
+                                      selected: mode == m,
+                                      child: ChoiceChip(
+                                        label: Text(_themeLabels[m]!),
+                                        selected: mode == m,
+                                        onSelected: (_) => ref
+                                            .read(themeModeProvider.notifier)
+                                            .set(m),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Semantics(
+                                identifier: 'profile_theme_current',
+                                child: Text(
+                                  'Tema aktif: ${_themeLabels[mode]}',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: AppTokens.mutedForeground,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const DdkSectionHeader('Bantuan dan data'),
                   Semantics(
-                    identifier: 'profile_save',
-                    child: FilledButton(
-                      onPressed: enabled ? _save : null,
-                      child: const Text('Simpan'),
+                    identifier: 'profile_help',
+                    child: OutlinedButton(
+                      onPressed: () => context.push('/help'),
+                      child: const Text('Pusat bantuan'),
                     ),
                   ),
-                  if (offline)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: Text('Perubahan memerlukan koneksi internet.'),
+                  const SizedBox(height: 8),
+                  Semantics(
+                    identifier: 'profile_export_request',
+                    child: OutlinedButton(
+                      onPressed: enabled
+                          ? () => _run(
+                              ref.read(profileApiProvider).requestExport,
+                              done: 'Permintaan diterima. Anda akan diberi tahu saat data siap.',
+                            )
+                          : null,
+                      child: const Text('Minta salinan data saya'),
                     ),
+                  ),
                   const SizedBox(height: 16),
                   Semantics(
-                    identifier: 'profile_notif_wa_toggle',
-                    toggled: p.waNotify,
-                    child: SwitchListTile(
-                      title: const Text('Notifikasi WhatsApp'),
-                      value: p.waNotify,
-                      onChanged: enabled ? _toggleWa : null,
+                    identifier: 'profile_version',
+                    child: Text(
+                      'Versi aplikasi ${Env.appVersion}',
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: AppTokens.mutedForeground),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Semantics(
+                    identifier: 'auth_logout_button',
+                    button: true,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTokens.danger,
+                      ),
+                      onPressed: () =>
+                          ref.read(authControllerProvider.notifier).signOut(),
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Keluar'),
                     ),
                   ),
                 ],
-                const SizedBox(height: 8),
-                Text('Tema', style: Theme.of(context).textTheme.titleMedium),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final m in ThemeMode.values)
-                      Semantics(
-                        identifier: 'profile_theme_${m.name}',
-                        selected: mode == m,
-                        child: ChoiceChip(
-                          label: Text(_themeLabels[m]!),
-                          selected: mode == m,
-                          onSelected: (_) =>
-                              ref.read(themeModeProvider.notifier).set(m),
-                        ),
-                      ),
-                  ],
-                ),
-                Semantics(
-                  identifier: 'profile_theme_current',
-                  child: Text('Tema aktif: ${_themeLabels[mode]}'),
-                ),
-                const SizedBox(height: 16),
-                Semantics(
-                  identifier: 'profile_help',
-                  child: OutlinedButton(
-                    onPressed: () => context.push('/help'),
-                    child: const Text('Pusat bantuan'),
-                  ),
-                ),
-                Semantics(
-                  identifier: 'profile_export_request',
-                  child: OutlinedButton(
-                    onPressed: enabled
-                        ? () => _run(
-                            ref.read(profileApiProvider).requestExport,
-                            done: 'Permintaan diterima. Anda akan diberi tahu saat data siap.',
-                          )
-                        : null,
-                    child: const Text('Minta salinan data saya'),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Semantics(
-                  identifier: 'profile_version',
-                  child: Text('Versi aplikasi ${Env.appVersion}'),
-                ),
-              ],
+              ),
             ),
     );
   }

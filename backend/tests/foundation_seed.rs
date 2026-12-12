@@ -107,6 +107,8 @@ fn expected_settings() -> Vec<(&'static str, Value)> {
         ("mock_gps_strike_incidents", json!(3)),
         // hardening-release (migrasi 0032) [DERIVED]
         ("auth_min_iat", json!(0)),
+        // mobile-maps (migrasi 0033) [DERIVED]
+        ("store_map_precision_m", json!(100)),
     ]
 }
 

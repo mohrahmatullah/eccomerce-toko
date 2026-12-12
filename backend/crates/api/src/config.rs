@@ -161,6 +161,25 @@ fn flag(name: &str) -> bool {
     matches!(var(name).as_deref(), Some("true" | "1"))
 }
 
+/// Flag khusus E2E tidak boleh menyala di produksi: rute `/_test/*` dan jam yang bisa digeser
+/// adalah pintu belakang bila bocor lewat environment.
+fn reject_test_flags_in_prod(
+    app_env: &str,
+    e2e_test_hooks: bool,
+    enable_test_routes: bool,
+) -> Result<(), String> {
+    if app_env != "prod" {
+        return Ok(());
+    }
+    if e2e_test_hooks {
+        return Err("E2E_TEST_HOOKS tidak boleh aktif bila APP_ENV=prod".into());
+    }
+    if enable_test_routes {
+        return Err("ENABLE_TEST_ROUTES tidak boleh aktif bila APP_ENV=prod".into());
+    }
+    Ok(())
+}
+
 impl Config {
     /// Konfigurasi penuh untuk proses yang melayani HTTP (rahasia auth wajib).
     pub fn from_env() -> Result<Self, String> {
@@ -250,10 +269,37 @@ impl Config {
         };
         if require_auth {
             config.auth.validate()?;
-            if config.notify.e2e_test_hooks && config.auth.app_env == "prod" {
-                return Err("E2E_TEST_HOOKS tidak boleh aktif bila APP_ENV=prod".into());
-            }
+            reject_test_flags_in_prod(
+                &config.auth.app_env,
+                config.notify.e2e_test_hooks,
+                config.enable_test_routes,
+            )?;
         }
         Ok(config)
+    }
+}
+
+#[cfg(test)]
+mod prod_guard_tests {
+    use super::reject_test_flags_in_prod;
+
+    #[test]
+    fn prod_rejects_each_test_flag() {
+        let hooks = reject_test_flags_in_prod("prod", true, false).unwrap_err();
+        assert!(hooks.contains("E2E_TEST_HOOKS"), "{hooks}");
+        let routes = reject_test_flags_in_prod("prod", false, true).unwrap_err();
+        assert!(routes.contains("ENABLE_TEST_ROUTES"), "{routes}");
+    }
+
+    #[test]
+    fn prod_without_test_flags_is_ok() {
+        assert!(reject_test_flags_in_prod("prod", false, false).is_ok());
+    }
+
+    #[test]
+    fn non_prod_allows_test_flags() {
+        for env in ["dev", "test", "staging"] {
+            assert!(reject_test_flags_in_prod(env, true, true).is_ok(), "{env}");
+        }
     }
 }

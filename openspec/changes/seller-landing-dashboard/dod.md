@@ -18,7 +18,7 @@
 - A8 PASS: `docs/seller-workspace.md` ada.
 
 ## Chapter B
-- B1 NEEDS-HUMAN: `PLAY_STORE_SELLER_URL` (0.2).
+- B1 DECIDED 2026-12-12: distribusi APK via GitHub Releases (A65); sisa: isi `VITE_PLAY_STORE_SELLER_URL` saat build rilis dan unggah aset (9.2).
 - B2 NEEDS-HUMAN: layar dibaca sebagai penjual nyata.
 - B3 NEEDS-HUMAN: review, merge, deploy (9.1).
 - B4 NEEDS-HUMAN: AAB bertanda tangan `seller.jks` CI, Play internal (9.2).

@@ -1,0 +1,25 @@
+# hardening-release-C21 (SEC-39), sisi pembeli: membuka layar PIN serah-terima dan membiarkannya terbuka.
+# Jalankan lewat scripts/e2e-secure-screens.sh (menyemai pesanan OUT_FOR_DELIVERY; lalu PKG=com.daridanke.buyer hardening-release-C21.sh).
+appId: com.daridanke.buyer
+tags:
+  - hardening-release-secure
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: home_orders_button
+- tapOn:
+    id: order_card_${ORDER_CODE}
+- tapOn:
+    id: order_pin_btn
+- extendedWaitUntil:
+    visible:
+      id: handover_pin_text
+    timeout: 20000

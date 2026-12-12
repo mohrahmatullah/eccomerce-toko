@@ -82,13 +82,13 @@ void main() {
     expect(byId('discovery_list'), findsOneWidget);
     expect(find.text('Toko Cache'), findsOneWidget);
     expect(byId('disc_error'), findsNothing);
-    final cart = t.widget<IconButton>(
-      find.descendant(
+    final cart = t.widget<NavigationDestination>(
+      find.ancestor(
         of: byId('home_cart_button'),
-        matching: find.byType(IconButton),
+        matching: find.byType(NavigationDestination),
       ),
     );
-    expect(cart.onPressed, isNull);
+    expect(cart.enabled, isFalse); // NFR-09 + mobile-ui-polish-E02
   });
 
   test('cache rusak dibuang dan tidak melempar', () async {

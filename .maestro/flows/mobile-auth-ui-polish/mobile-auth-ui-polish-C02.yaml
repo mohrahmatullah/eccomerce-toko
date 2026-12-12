@@ -1,0 +1,48 @@
+# mobile-auth-ui-polish-C02 (seller): landing bermerek, daftar akun penjual, OTP, lalu beranda penjual.
+appId: com.daridanke.seller
+tags:
+  - mobile-auth-ui-polish
+---
+- runScript: ../../scripts/unique-phone.js
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- extendedWaitUntil:
+    visible:
+      id: landing_hero
+    timeout: 20000
+- tapOn:
+    id: landing_cta_register
+- assertVisible:
+    id: auth_brand
+- assertVisible: "Langkah 1 dari 2"
+- tapOn:
+    id: auth_name_input
+- inputText: "Eko Maestro"
+- tapOn:
+    id: auth_phone_input
+- inputText: ${output.phone}
+- tapOn:
+    id: auth_password_input
+- inputText: ${output.password}
+- hideKeyboard
+- tapOn:
+    id: auth_tos_checkbox
+- tapOn:
+    id: auth_request_otp_button
+- extendedWaitUntil:
+    visible:
+      id: auth_otp_input
+    timeout: 15000
+- assertVisible: "Langkah 2 dari 2"
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- tapOn:
+    id: auth_submit_button
+- extendedWaitUntil:
+    visible:
+      id: seller_home
+    timeout: 30000

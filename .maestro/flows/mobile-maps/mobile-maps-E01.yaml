@@ -1,0 +1,23 @@
+# mobile-maps-E01: tidak ada toko di radius: peta tetap tampil dengan pesan. Runner memindahkan lokasi emulator ke area tanpa toko.
+appId: com.daridanke.buyer
+tags:
+  - mobile-maps
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: discovery_view_toggle_map
+- extendedWaitUntil:
+    visible:
+      id: discovery_map
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Belum ada toko di radius ini"
+    timeout: 20000

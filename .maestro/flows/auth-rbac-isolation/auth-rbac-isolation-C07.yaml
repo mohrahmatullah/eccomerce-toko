@@ -19,7 +19,6 @@ env:
 - tapOn:
     id: auth_otp_input
 - inputText: ${output.otp}
-- hideKeyboard
 - tapOn:
     id: auth_submit_button
 - assertVisible:

@@ -1,6 +1,8 @@
 /// Model pesanan pembeli (order-lifecycle-handover). Semua angka dan status hasil server.
 library;
 
+import '../../discovery/domain/discovery_models.dart' show MapPoint;
+
 const statusLabels = <String, String>{
   'PENDING_SELLER': 'Menunggu penjual',
   'ACCEPTED': 'Diterima',
@@ -98,6 +100,7 @@ class OrderDetail {
     this.freeCancelUntil,
     this.complaintDeadline,
     this.reviewed = false,
+    this.deliveryPoint,
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) => OrderDetail(
@@ -113,6 +116,7 @@ class OrderDetail {
     cancelImpact: (j['cancel_impact'] as String?) ?? 'NONE',
     sellerPhone: j['seller_phone'] as String?,
     reviewed: j['reviewed'] == true,
+    deliveryPoint: MapPoint.fromJson(j['delivery_point']),
     freeCancelUntil: j['free_cancel_until'] == null
         ? null
         : DateTime.parse(j['free_cancel_until'] as String),
@@ -131,6 +135,14 @@ class OrderDetail {
 
   /// Sudah diulas (tombol ulasan disembunyikan).
   final bool reviewed;
+
+  /// Titik antar milik pembeli sendiri (peta detail pesanan).
+  final MapPoint? deliveryPoint;
+
+  /// Peta titik antar tampil selama pesanan berjalan sejak ACCEPTED; PIN tidak pernah ada di peta.
+  bool get showsMap =>
+      deliveryPoint != null &&
+      const {'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY'}.contains(status);
 
   String get status => summary.status;
   bool get canCancel =>
