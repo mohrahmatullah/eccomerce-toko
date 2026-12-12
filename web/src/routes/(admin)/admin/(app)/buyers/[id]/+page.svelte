@@ -17,10 +17,12 @@
 	import { ApiError } from '#lib/api/client.ts';
 	import { buyerStatus } from '#lib/components/admin/buyerStatus.ts';
 	import ReasonDialog from '#lib/components/admin/ReasonDialog.svelte';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
-	import Table from '#lib/components/ui/Table.svelte';
+	import type { Column } from '#lib/components/ui/dataTable.ts';
+	import ResponsiveTable from '#lib/components/ui/ResponsiveTable.svelte';
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import { messageOf } from '#lib/errors.ts';
 	import { canManageUsers, isSuper } from '#lib/nav.ts';
 
@@ -37,6 +39,7 @@
 	let dialog = $state<Dialog | null>(null);
 
 	async function load() {
+		error = '';
 		try {
 			b = await getBuyer(id);
 		} catch (e) {
@@ -87,6 +90,27 @@
 		dialogError = '';
 		dialog = d;
 	};
+
+	type Device = BuyerDetail['devices'][number];
+	type BuyerOrder = BuyerDetail['orders'][number];
+	const deviceCols: Column<Device>[] = [
+		{ key: 'platform', label: 'Platform', value: (d) => d.platform },
+		{ key: 'app', label: 'Aplikasi', value: (d) => d.app_pkg },
+		{ key: 'seen', label: 'Terakhir aktif', value: (d) => dateTime(d.last_seen_at) },
+		{
+			key: 'status',
+			label: 'Status',
+			custom: true,
+			value: (d) => (d.is_blocked ? 'Diblokir' : 'Normal')
+		},
+		{ key: 'action', label: 'Aksi', custom: true, value: () => '' }
+	];
+	const orderCols: Column<BuyerOrder>[] = [
+		{ key: 'code', label: 'Kode', value: (o) => o.order_code },
+		{ key: 'status', label: 'Status', value: (o) => o.status },
+		{ key: 'total', label: 'Total', kind: 'number', value: (o) => o.total_amount },
+		{ key: 'created', label: 'Dibuat', value: (o) => dateTime(o.created_at) }
+	];
 </script>
 
 <svelte:head><title>Detail pembeli · Admin DariDanKe</title></svelte:head>
@@ -99,7 +123,7 @@
 		Anda tidak memiliki izin untuk tindakan ini.
 	</div>
 {:else}
-	{#if error}<ErrorBanner message={error} />{/if}
+	{#if error}<ErrorState message={error} onretry={load} />{/if}
 	{#if b}
 		{@const st = buyerStatus[b.status] ?? { label: b.status, tone: 'neutral' as const }}
 		<div class="flex flex-wrap items-center gap-3">
@@ -184,58 +208,50 @@
 		{/if}
 
 		<h2 class="text-lg font-semibold">Perangkat</h2>
-		<Table caption="Perangkat pembeli" testid="buyer-devices">
-			{#snippet head()}
-				<th class="px-3">Platform</th><th class="px-3">Aplikasi</th><th class="px-3">
-					Terakhir aktif
-				</th>
-				<th class="px-3">Status</th><th class="px-3"><span class="sr-only">Aksi</span></th>
+		<ResponsiveTable
+			caption="Perangkat pembeli"
+			testid="buyer-devices"
+			rowTestid="device-row"
+			columns={deviceCols}
+			rows={b.devices}
+			emptyTitle="Belum ada perangkat"
+		>
+			{#snippet cell(d, c)}
+				{#if c.key === 'status'}
+					{@render devBadge(d)}
+				{:else}
+					{@render devAction(d)}
+				{/if}
 			{/snippet}
-			{#each b.devices as d (d.id)}
-				<tr data-testid="device-row">
-					<td class="px-3">{d.platform}</td>
-					<td class="px-3">{d.app_pkg}</td>
-					<td class="px-3">{dateTime(d.last_seen_at)}</td>
-					<td class="px-3">
-						<StatusBadge
-							label={d.is_blocked ? 'Diblokir' : 'Normal'}
-							tone={d.is_blocked ? 'danger' : 'success'}
-						/>
-					</td>
-					<td class="px-3">
-						{#if canManageUsers(role) && !d.is_blocked}
-							<Button
-								variant="secondary"
-								onclick={() => open({ kind: 'device', deviceId: d.id })}
-								data-testid="device-block"
-							>
-								Blokir
-							</Button>
-						{/if}
-					</td>
-				</tr>
-			{/each}
-		</Table>
+			{#snippet card(d)}
+				<div class="flex items-center justify-between gap-3">
+					<span class="font-medium">{d.platform} · {d.app_pkg}</span>
+					{@render devBadge(d)}
+				</div>
+				<p class="text-sm tabular-nums text-muted">Terakhir aktif {dateTime(d.last_seen_at)}</p>
+				<div class="mt-2">{@render devAction(d)}</div>
+			{/snippet}
+		</ResponsiveTable>
 
 		<h2 class="text-lg font-semibold">Pesanan terakhir</h2>
 		{#if b.orders.length === 0}
 			<p>Belum ada pesanan.</p>
 		{:else}
-			<Table caption="Pesanan terakhir" testid="buyer-orders">
-				{#snippet head()}
-					<th class="px-3">Kode</th><th class="px-3">Status</th><th class="px-3 text-right">
-						Total
-					</th><th class="px-3">Dibuat</th>
+			<ResponsiveTable
+				caption="Pesanan terakhir"
+				testid="buyer-orders"
+				columns={orderCols}
+				rows={b.orders}
+			>
+				{#snippet card(o)}
+					<div class="flex items-center justify-between gap-3">
+						<span class="font-medium tabular-nums">{o.order_code}</span>
+						<span class="text-sm">{o.status}</span>
+					</div>
+					<p class="text-sm tabular-nums">{rupiah(o.total_amount)}</p>
+					<p class="text-sm tabular-nums text-muted">{dateTime(o.created_at)}</p>
 				{/snippet}
-				{#each b.orders as o (o.id)}
-					<tr>
-						<td class="px-3 tabular-nums">{o.order_code}</td>
-						<td class="px-3">{o.status}</td>
-						<td class="px-3 text-right tabular-nums">{rupiah(o.total_amount)}</td>
-						<td class="px-3">{dateTime(o.created_at)}</td>
-					</tr>
-				{/each}
-			</Table>
+			</ResponsiveTable>
 		{/if}
 
 		<h2 class="text-lg font-semibold">Strike dan sengketa</h2>
@@ -244,7 +260,7 @@
 				.length}
 		</p>
 	{:else if !error}
-		<p>Memuat…</p>
+		<Skeleton variant="card" lines={3} />
 	{/if}
 {/if}
 
@@ -260,3 +276,22 @@
 		oncancel={() => (dialog = null)}
 	/>
 {/if}
+
+{#snippet devBadge(d: BuyerDetail['devices'][number])}
+	<StatusBadge
+		label={d.is_blocked ? 'Diblokir' : 'Normal'}
+		tone={d.is_blocked ? 'danger' : 'success'}
+	/>
+{/snippet}
+
+{#snippet devAction(d: BuyerDetail['devices'][number])}
+	{#if canManageUsers(role) && !d.is_blocked}
+		<Button
+			variant="secondary"
+			onclick={() => open({ kind: 'device', deviceId: d.id })}
+			data-testid="device-block"
+		>
+			Blokir
+		</Button>
+	{/if}
+{/snippet}

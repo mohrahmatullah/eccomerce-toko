@@ -15,10 +15,11 @@
 	} from '#lib/api/console.ts';
 	import { ApiError } from '#lib/api/client.ts';
 	import ReauthModal from '#lib/components/admin/ReauthModal.svelte';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
-	import Table from '#lib/components/ui/Table.svelte';
+	import type { Column } from '#lib/components/ui/dataTable.ts';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import ResponsiveTable from '#lib/components/ui/ResponsiveTable.svelte';
 	import { messageOf } from '#lib/errors.ts';
 
 	let items = $state<SettingItem[]>([]);
@@ -40,6 +41,7 @@
 	);
 
 	async function load() {
+		error = '';
 		try {
 			items = await listSettings();
 		} catch (e) {
@@ -50,6 +52,13 @@
 		}
 	}
 	onMount(load);
+
+	const columns: Column<SettingItem & { id: string }>[] = [
+		{ key: 'key', label: 'Kunci', custom: true, value: (i) => i.key },
+		{ key: 'value', label: 'Nilai', custom: true, value: (i) => formatSettingValue(i.value) },
+		{ key: 'updated', label: 'Diubah', custom: true, value: (i) => i.updated_at },
+		{ key: 'action', label: 'Aksi', custom: true, value: () => '' }
+	];
 
 	const hint = (r: SettingRule | null) =>
 		r?.type === 'int'
@@ -137,7 +146,10 @@
 
 <svelte:head><title>Pengaturan · Admin DariDanKe</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">Pengaturan global</h1>
+<PageHeader
+	title="Pengaturan global"
+	sub="Batas dan ambang sistem; setiap ubahan tercatat di riwayat"
+/>
 {#if denied}
 	<div role="alert" class="rounded-card border border-border-admin bg-surface p-4">
 		Anda tidak memiliki izin untuk tindakan ini.
@@ -151,96 +163,110 @@
 			data-testid="setting-filter"
 		/>
 	</div>
-	{#if error}<ErrorBanner message={error} />{/if}
-	{#if loading}
-		<p>Memuat…</p>
-	{:else}
-		<Table caption="Pengaturan global" testid="admin-settings">
-			{#snippet head()}
-				<th class="px-3">Kunci</th><th class="px-3">Nilai</th><th class="px-3">Diubah</th>
-				<th class="px-3"><span class="sr-only">Aksi</span></th>
-			{/snippet}
-			{#each shown as i (i.key)}
-				<tr data-testid="setting-row" data-key={i.key}>
-					<td class="px-3">
-						<span class="font-medium">{i.key}</span>
-						{#if i.description}<span class="block text-xs text-muted">{i.description}</span>{/if}
-					</td>
-					<td class="px-3 tabular-nums">
-						{#if editing === i.key}
-							<div class="flex flex-col gap-1">
-								<Input
-									id="edit-{i.key}"
-									label="Nilai {i.key}"
-									bind:value={draft}
-									error={fieldError || undefined}
-									data-testid="setting-input"
-								/>
-								<span class="text-xs text-muted">{hint(i.rule)}</span>
-							</div>
-						{:else}
-							<span data-testid="setting-value">{formatSettingValue(i.value)}</span>
-						{/if}
-					</td>
-					<td class="px-3 text-sm text-muted">{dateTime(i.updated_at)}</td>
-					<td class="px-3">
-						<div class="flex flex-wrap gap-2">
-							{#if editing === i.key}
-								<Button loading={busy} onclick={() => save(i)} data-testid="setting-save">
-									Simpan
-								</Button>
-								<Button variant="secondary" onclick={() => (editing = null)}>Batal</Button>
-							{:else}
-								<Button variant="secondary" onclick={() => edit(i)} data-testid="setting-edit">
-									Ubah
-								</Button>
-								<Button
-									variant="secondary"
-									onclick={() => showHistory(i.key)}
-									data-testid="setting-history"
-								>
-									Riwayat
-								</Button>
-							{/if}
-						</div>
-					</td>
-				</tr>
-				{#if history?.key === i.key}
-					<tr data-testid="history-panel">
-						<td colspan="4" class="px-3 py-3">
-							<div class="flex flex-col gap-2">
-								<div class="flex items-center justify-between">
-									<h2 class="text-sm font-semibold">Riwayat {i.key}</h2>
-									<Button
-										variant="secondary"
-										disabled={busy || history.rows.length === 0}
-										onclick={() => rollback(i.key)}
-										data-testid="setting-rollback"
-									>
-										Rollback
-									</Button>
-								</div>
-								{#if history.rows.length === 0}
-									<p class="text-sm text-muted" data-testid="history-empty">Belum pernah diubah.</p>
-								{:else}
-									<ul class="text-sm">
-										{#each history.rows as h (h.id)}
-											<li data-testid="history-row" class="tabular-nums">
-												{dateTime(h.changed_at)}: {formatSettingValue(h.old_value)} → {formatSettingValue(
-													h.new_value
-												)}
-											</li>
-										{/each}
-									</ul>
-								{/if}
-							</div>
-						</td>
-					</tr>
-				{/if}
-			{/each}
-		</Table>
+	<ResponsiveTable
+		caption="Pengaturan global"
+		testid="admin-settings"
+		rowTestid="setting-row"
+		rowAttrs={(i) => ({ 'data-key': i.key })}
+		{columns}
+		rows={shown.map((i) => ({ ...i, id: i.key }))}
+		{loading}
+		{error}
+		onretry={load}
+		emptyTitle="Tidak ada pengaturan yang cocok"
+		emptyMessage="Periksa kata kunci pencarian."
+		pageSize={50}
+	>
+		{#snippet cell(i, c)}
+			{#if c.key === 'key'}
+				{@render keyCell(i)}
+			{:else if c.key === 'value'}
+				{@render valueCell(i)}
+			{:else if c.key === 'updated'}
+				<span class="text-sm tabular-nums text-muted">{dateTime(i.updated_at)}</span>
+			{:else}
+				{@render actions(i)}
+			{/if}
+		{/snippet}
+		{#snippet card(i)}
+			{@render keyCell(i)}
+			<div class="mt-1 tabular-nums">{@render valueCell(i)}</div>
+			<p class="text-xs tabular-nums text-muted">Diubah {dateTime(i.updated_at)}</p>
+			<div class="mt-2">{@render actions(i)}</div>
+		{/snippet}
+	</ResponsiveTable>
+
+	{#if history}
+		<section
+			class="flex flex-col gap-2 rounded-card border border-border-admin bg-surface p-4"
+			aria-label="Riwayat {history.key}"
+			data-testid="history-panel"
+		>
+			<div class="flex items-center justify-between gap-2">
+				<h2 class="text-sm font-semibold">Riwayat {history.key}</h2>
+				<Button
+					variant="secondary"
+					disabled={busy || history.rows.length === 0}
+					onclick={() => rollback(history!.key)}
+					data-testid="setting-rollback"
+				>
+					Rollback
+				</Button>
+			</div>
+			{#if history.rows.length === 0}
+				<p class="text-sm text-muted" data-testid="history-empty">Belum pernah diubah.</p>
+			{:else}
+				<ul class="text-sm">
+					{#each history.rows as h (h.id)}
+						<li data-testid="history-row" class="tabular-nums">
+							{dateTime(h.changed_at)}: {formatSettingValue(h.old_value)} → {formatSettingValue(
+								h.new_value
+							)}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
 	{/if}
 {/if}
+
+{#snippet keyCell(i: SettingItem)}
+	<span>
+		<span class="font-medium [overflow-wrap:anywhere]">{i.key}</span>
+		{#if i.description}<span class="block text-xs text-muted">{i.description}</span>{/if}
+	</span>
+{/snippet}
+
+{#snippet valueCell(i: SettingItem)}
+	{#if editing === i.key}
+		<div class="flex flex-col gap-1">
+			<Input
+				id="edit-{i.key}"
+				label="Nilai {i.key}"
+				bind:value={draft}
+				error={fieldError || undefined}
+				data-testid="setting-input"
+			/>
+			<span class="text-xs text-muted">{hint(i.rule)}</span>
+		</div>
+	{:else}
+		<span data-testid="setting-value">{formatSettingValue(i.value)}</span>
+	{/if}
+{/snippet}
+
+{#snippet actions(i: SettingItem)}
+	<div class="flex flex-wrap gap-2">
+		{#if editing === i.key}
+			<Button loading={busy} onclick={() => save(i)} data-testid="setting-save">Simpan</Button>
+			<Button variant="secondary" onclick={() => (editing = null)}>Batal</Button>
+		{:else}
+			<Button variant="secondary" onclick={() => edit(i)} data-testid="setting-edit">Ubah</Button>
+			<Button variant="secondary" onclick={() => showHistory(i.key)} data-testid="setting-history">
+				Riwayat
+			</Button>
+		{/if}
+	</div>
+{/snippet}
 
 {#if reauthFor}
 	<ReauthModal onverified={afterVerified} oncancel={() => (reauthFor = null)} />

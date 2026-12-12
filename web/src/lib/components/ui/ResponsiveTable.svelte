@@ -18,8 +18,11 @@
 		testid?: string;
 		/** Testid tiap baris/kartu (default `dt-row`; kartu hanya bila diisi). */
 		rowTestid?: string;
+		/** Atribut tambahan tiap baris/kartu, mis. `data-email` untuk E2E. */
+		rowAttrs?: (row: Row) => Record<string, string>;
 		/** Tombol "Muat lebih banyak" (paginasi kursor dari server). */
 		onmore?: () => void;
+		moreLabel?: string;
 		selectable?: boolean;
 		selected?: string[];
 		pageSize?: number;
@@ -42,7 +45,9 @@
 		cell,
 		testid,
 		rowTestid = 'dt-row',
+		rowAttrs,
 		onmore,
+		moreLabel = 'Muat lebih banyak',
 		selectable = false,
 		selected = $bindable([]),
 		pageSize = 25,
@@ -91,7 +96,9 @@
 	}
 	const toggle = (id: string) =>
 		(selected = selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
-	const allChecked = $derived(visible.length > 0 && visible.every((r) => selected.includes(String(r.id))));
+	const allChecked = $derived(
+		visible.length > 0 && visible.every((r) => selected.includes(String(r.id)))
+	);
 	const toggleAll = () =>
 		(selected = allChecked
 			? selected.filter((id) => !visible.some((r) => String(r.id) === id))
@@ -164,7 +171,7 @@
 				</thead>
 				<tbody class="[&>tr]:h-row [&>tr]:border-b [&>tr]:border-border-admin">
 					{#each visible as r (r.id)}
-						<tr data-testid={rowTestid}>
+						<tr data-testid={rowTestid} {...rowAttrs?.(r)}>
 							{#if selectable}
 								<td class="px-1">
 									<label class="inline-flex size-11 items-center justify-center">
@@ -205,6 +212,7 @@
 				<li
 					class="min-w-0 rounded-card border border-border-admin bg-surface p-3"
 					data-testid={rowTestid}
+					{...rowAttrs?.(r)}
 				>
 					{@render card(r)}
 				</li>
@@ -214,7 +222,7 @@
 	{#if onmore}
 		<div>
 			<button type="button" class={moreBtn} onclick={onmore} data-testid="dt-more">
-				Muat lebih banyak
+				{moreLabel}
 			</button>
 		</div>
 	{/if}

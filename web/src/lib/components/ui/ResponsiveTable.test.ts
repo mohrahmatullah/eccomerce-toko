@@ -119,4 +119,13 @@ describe('ResponsiveTable keadaan', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Muat lebih banyak' }));
 		expect(onmore).toHaveBeenCalledOnce();
 	});
+	it('rowAttrs menambah atribut pada baris dan kartu', () => {
+		const rowAttrs = (r: Row) => ({ 'data-name': r.name });
+		const a = render(ResponsiveTable, { ...base, rowAttrs } as never);
+		expect(document.querySelector('tr[data-name="Toko 00"]')).toBeTruthy();
+		a.unmount();
+		at(360);
+		render(ResponsiveTable, { ...base, rowAttrs } as never);
+		expect(document.querySelector('li[data-name="Toko 00"]')).toBeTruthy();
+	});
 });
