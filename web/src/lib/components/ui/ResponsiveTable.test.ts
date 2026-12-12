@@ -88,7 +88,12 @@ describe('ResponsiveTable keadaan', () => {
 		expect(screen.getAllByTestId('dt-row')).toHaveLength(25);
 	});
 	it('kosong: keadaan kosong dengan saran', () => {
-		render(ResponsiveTable, { ...base, rows: [], emptyTitle: 'Belum ada pesanan', emptyMessage: 'Coba ubah filter.' } as never);
+		render(ResponsiveTable, {
+			...base,
+			rows: [],
+			emptyTitle: 'Belum ada pesanan',
+			emptyMessage: 'Coba ubah filter.'
+		} as never);
 		expect(screen.getByText('Belum ada pesanan')).toBeTruthy();
 		expect(screen.getByText('Coba ubah filter.')).toBeTruthy();
 	});

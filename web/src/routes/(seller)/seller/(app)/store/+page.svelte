@@ -64,7 +64,7 @@
 			radius = String(store.delivery_radius_m);
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 404)
-				await goto(resolve('/(seller)/seller/register'));
+				await goto(resolve('/(seller)/seller/(auth)/register'));
 			else error = messageOf(e);
 		} finally {
 			loading = false;
@@ -234,7 +234,7 @@
 		</section>
 	{:else if store.status === 'REJECTED'}
 		<a
-			href={resolve('/(seller)/seller/register')}
+			href={resolve('/(seller)/seller/(auth)/register')}
 			class="inline-flex min-h-button items-center justify-center rounded-button bg-primary px-4 font-medium text-primary-fg hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			data-testid="store-resubmit"
 		>

@@ -46,7 +46,8 @@
 		try {
 			d = await getDispute(id);
 		} catch (e) {
-			if (e instanceof ApiError && e.status === 401) await goto(resolve('/(seller)/seller/login'));
+			if (e instanceof ApiError && e.status === 401)
+				await goto(resolve('/(seller)/seller/(auth)/login'));
 			else if (e instanceof ApiError && e.status === 404) notFound = true;
 			else error = messageOf(e);
 		}

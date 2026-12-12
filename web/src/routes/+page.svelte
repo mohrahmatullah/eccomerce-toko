@@ -69,7 +69,7 @@
 	<Logo />
 	<a
 		class="font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-		href={resolve('/(seller)/seller/login')}
+		href={resolve('/(seller)/seller/(auth)/login')}
 	>
 		Masuk
 	</a>
@@ -133,7 +133,7 @@
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		<a
 			class="text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-			href={resolve('/(seller)/seller/login')}
+			href={resolve('/(seller)/seller/(auth)/login')}
 			data-testid="landing-web-link"
 		>
 			Gunakan versi web
@@ -148,14 +148,14 @@
 >
 	<a
 		class="inline-flex min-h-button flex-1 items-center justify-center rounded-button bg-accent px-4 font-semibold text-accent-fg hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-		href={resolve('/(seller)/seller/register')}
+		href={resolve('/(seller)/seller/(auth)/register')}
 		data-testid="landing-cta-register"
 	>
 		Daftar Sekarang
 	</a>
 	<a
 		class="inline-flex min-h-button flex-1 items-center justify-center rounded-button border border-border bg-surface px-4 font-semibold text-foreground hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-		href={resolve('/(seller)/seller/login')}
+		href={resolve('/(seller)/seller/(auth)/login')}
 		data-testid="landing-cta-login"
 	>
 		Masuk

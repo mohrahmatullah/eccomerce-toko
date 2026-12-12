@@ -33,7 +33,7 @@
 				forbidden = true;
 				clearInterval(timer);
 			} else if (e instanceof ApiError && e.status === 401)
-				await goto(resolve('/(seller)/seller/login'));
+				await goto(resolve('/(seller)/seller/(auth)/login'));
 			else if (!silent) error = messageOf(e);
 		} finally {
 			loading = false;

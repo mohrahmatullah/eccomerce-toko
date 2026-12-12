@@ -17,7 +17,7 @@
 			sessions = await listSessions();
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401)
-				await goto(resolve('/(seller)/seller/login'));
+				await goto(resolve('/(seller)/seller/(auth)/login'));
 			else error = messageOf(err);
 		} finally {
 			loading = false;

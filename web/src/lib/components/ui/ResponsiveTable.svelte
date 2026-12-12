@@ -105,7 +105,10 @@
 		<Skeleton lines={5} variant={wide.current ? 'row' : 'card'} />
 	{:else if rows.length === 0}
 		{#if !error}
-			{#if empty}{@render empty()}{:else}<EmptyState title={emptyTitle} message={emptyMessage} />{/if}
+			{#if empty}{@render empty()}{:else}<EmptyState
+					title={emptyTitle}
+					message={emptyMessage}
+				/>{/if}
 		{/if}
 	{:else if wide.current}
 		<div class="overflow-x-auto rounded-card border border-border-admin bg-surface">

@@ -69,7 +69,7 @@
 	<Button type="submit" variant="cta" {loading} data-testid="login-submit">Masuk</Button>
 	<a
 		class="text-sm text-primary underline focus-visible:ring-2 focus-visible:ring-ring"
-		href={resolve('/(seller)/seller/forgot')}
+		href={resolve('/(seller)/seller/(auth)/forgot')}
 	>
 		Lupa password?
 	</a>

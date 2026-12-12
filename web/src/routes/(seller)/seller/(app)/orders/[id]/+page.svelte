@@ -77,7 +77,8 @@
 			order = await getOrder(id);
 			if (chatOpen) chat = await orderMessages(id);
 		} catch (e) {
-			if (e instanceof ApiError && e.status === 401) await goto(resolve('/(seller)/seller/login'));
+			if (e instanceof ApiError && e.status === 401)
+				await goto(resolve('/(seller)/seller/(auth)/login'));
 			else error = messageOf(e);
 		}
 	}

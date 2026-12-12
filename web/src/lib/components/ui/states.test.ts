@@ -7,7 +7,8 @@ import PageHeader from './PageHeader.svelte';
 import Skeleton from './Skeleton.svelte';
 import StatCard from './StatCard.svelte';
 
-const snip = (text: string) => createRawSnippet(() => ({ render: () => `<button>${text}</button>` }));
+const snip = (text: string) =>
+	createRawSnippet(() => ({ render: () => `<button>${text}</button>` }));
 
 describe('Skeleton', () => {
 	it('role=status, aria-busy, teks Memuat… untuk pembaca layar, kerangka disembunyikan', () => {
@@ -21,7 +22,11 @@ describe('Skeleton', () => {
 
 describe('EmptyState', () => {
 	it('judul, saran, dan aksi opsional', () => {
-		render(EmptyState, { title: 'Belum ada pesanan', message: 'Pesanan baru muncul di sini.', action: snip('Muat ulang') });
+		render(EmptyState, {
+			title: 'Belum ada pesanan',
+			message: 'Pesanan baru muncul di sini.',
+			action: snip('Muat ulang')
+		});
 		expect(screen.getByText('Belum ada pesanan')).toBeTruthy();
 		expect(screen.getByText('Pesanan baru muncul di sini.')).toBeTruthy();
 		expect(screen.getByRole('button', { name: 'Muat ulang' })).toBeTruthy();
@@ -53,7 +58,13 @@ describe('PageHeader', () => {
 
 describe('StatCard', () => {
 	it('nilai tabular, petunjuk, dan peringatan titik + teks', () => {
-		render(StatCard, { label: 'Macet', value: '3', alert: 'Perlu tindakan', testid: 'kpi-stuck', variant: 'admin' });
+		render(StatCard, {
+			label: 'Macet',
+			value: '3',
+			alert: 'Perlu tindakan',
+			testid: 'kpi-stuck',
+			variant: 'admin'
+		});
 		expect(screen.getByTestId('kpi-stuck-value').className).toContain('tabular-nums');
 		expect(screen.getByTestId('kpi-stuck-alert').textContent).toContain('Perlu tindakan');
 	});
@@ -65,7 +76,12 @@ describe('StatCard', () => {
 		expect(screen.getByTestId('b').className).toContain('border-border-admin');
 	});
 	it('valueTestid menimpa testid nilai', () => {
-		render(StatCard, { label: 'Pesanan', value: '12', testid: 'card', valueTestid: 'metric-orders' });
+		render(StatCard, {
+			label: 'Pesanan',
+			value: '12',
+			testid: 'card',
+			valueTestid: 'metric-orders'
+		});
 		expect(screen.getByTestId('metric-orders').textContent).toBe('12');
 	});
 });

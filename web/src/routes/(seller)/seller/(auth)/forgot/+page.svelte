@@ -25,7 +25,7 @@
 				sent = true;
 			} else {
 				await resetPassword(phone, otp, newPassword);
-				await goto(resolve('/(seller)/seller/login'));
+				await goto(resolve('/(seller)/seller/(auth)/login'));
 			}
 		} catch (err) {
 			error = messageOf(err);
@@ -69,7 +69,7 @@
 	</Button>
 	<a
 		class="text-sm text-primary underline focus-visible:ring-2 focus-visible:ring-ring"
-		href={resolve('/(seller)/seller/login')}
+		href={resolve('/(seller)/seller/(auth)/login')}
 	>
 		Kembali ke login
 	</a>
