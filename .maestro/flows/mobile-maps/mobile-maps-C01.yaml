@@ -1,0 +1,40 @@
+# mobile-maps-C01: pembeli membuka mode Peta di Beranda: titik pembeli, lingkaran, pin toko; mengetuk pin membuka kartu toko
+# dan kartu membuka detail toko. Jalankan lewat scripts/e2e-maps.sh C01 (semai toko di titik emulator).
+appId: com.daridanke.buyer
+tags:
+  - mobile-maps
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: discovery_view_toggle_map
+- extendedWaitUntil:
+    visible:
+      id: discovery_map
+    timeout: 20000
+- assertVisible:
+    id: map_user_dot
+- extendedWaitUntil:
+    visible:
+      id: "map_store_pin_.*"
+    timeout: 20000
+- assertVisible: ".*OpenStreetMap.*"
+- tapOn:
+    id: "map_store_pin_.*"
+- extendedWaitUntil:
+    visible:
+      id: map_store_sheet
+    timeout: 10000
+- tapOn:
+    id: map_store_sheet
+- extendedWaitUntil:
+    visible:
+      id: store_detail
+    timeout: 20000

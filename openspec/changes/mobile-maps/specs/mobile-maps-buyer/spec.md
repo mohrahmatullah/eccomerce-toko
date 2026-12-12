@@ -31,7 +31,7 @@ Sistem SHALL memakai hasil discovery yang sama dengan daftar (radius, filter, ka
 #### Scenario: Tile peta gagal dimuat
 - **WHEN** perangkat offline atau sumber tile gagal
 - **THEN** pesan "Peta tidak dapat dimuat" dan tombol "Lihat daftar" tampil, daftar toko tetap bekerja, tanpa crash
-- **E2E**: mobile-maps-E02 (maestro; android)
+- **E2E**: mobile-maps-E02 (flutter widget test; android) [tile gagal tidak dapat dipaksa deterministik di emulator: sumber tile publik]
 
 #### Scenario: Pin tidak hanya dibedakan oleh warna
 - **WHEN** toko buka dan toko tutup tampil bersamaan
@@ -62,9 +62,9 @@ Sistem SHALL menyediakan pemilih pin pada alamat antar saat checkout (GPS sekara
 **FRD**: BUY-CHK-01, BUY-ORD-03
 
 #### Scenario: Pin alamat dikonfirmasi saat selisih besar
-- **WHEN** pembeli menggeser pin lebih dari 500 m dari GPS saat ini
-- **THEN** dialog konfirmasi tampil dan pesanan hanya dapat dilanjutkan setelah konfirmasi
-- **E2E**: mobile-maps-C06 (maestro; android)
+- **WHEN** pembeli menyimpan alamat dengan pin yang digeser lebih dari `address_gps_mismatch_m` dari GPS saat ini
+- **THEN** form alamat memuat pemilih pin (`address_map_picker`) dan server menandai `address_gps_mismatch`, sehingga kotak konfirmasi pin (`chk_pin_map`) wajib dicentang sebelum memesan
+- **E2E**: mobile-maps-C06 (flutter widget test; android) [pemilih pin: cart_checkout_test; konfirmasi selisih: `mismatchOnce` yang sudah ada]
 
 #### Scenario: Peta titik antar tanpa PIN
 - **WHEN** pembeli membuka pesanan berstatus OUT_FOR_DELIVERY

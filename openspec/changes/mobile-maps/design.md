@@ -16,10 +16,12 @@ Tidak ada tabel baru. Setting baru `store_map_precision_m` (int, default 100, re
 ### API / contract table
 | Route | Operation | Permission | Notes |
 |---|---|---|---|
-| `GET /buyer/discovery/stores` | tambah `map_point {lat,lng}` per kartu | AuthBuyer | aditif; hanya toko ACTIVE dalam radius efektif |
-| `GET /buyer/discovery/products` | kartu produk memuat `store_map_point` | AuthBuyer | sama; pin toko pemilik produk |
+| `GET /buyer/discover/stores` | tambah `map_point {lat,lng}` per kartu | AuthBuyer | aditif; hanya toko ACTIVE dalam radius efektif |
+| `GET /buyer/discover/products` | kartu produk memuat `store.map_point` | AuthBuyer | sama; pin toko pemilik produk |
+| `GET /buyer/orders/{id}` | tambah `delivery_point` | AuthBuyer | titik antar milik pembeli sendiri |
+| `GET /seller/store` | tambah `location {lat,lng}` | AuthSeller | titik toko milik sendiri (pin picker) |
 | `PUT /seller/store/location` (sudah ada) | pin dari peta | AuthSeller | validasi server tidak berubah; di APK GPS wajib dan mock ditolak |
-| `GET /seller/orders/{id}` (sudah ada) | `buyer_point` | AuthSeller | null sebelum ACCEPTED, titik persis setelahnya |
+| `GET /seller/orders/{id}` (sudah ada) | `delivery_point` | AuthSeller | tidak ada sebelum ACCEPTED, titik persis setelahnya (perilaku lama, kini dijaga tes C10) |
 
 ### Errors
 | Status | Code | Message | Rule |

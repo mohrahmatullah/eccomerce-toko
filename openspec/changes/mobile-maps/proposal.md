@@ -15,7 +15,7 @@ APK Pembeli dan APK Penjual tidak punya peta sama sekali (diperiksa 2026-12-12: 
 
 ## Impact
 - Pages per role: BUYER: Beranda (mode peta), Checkout (pin alamat), Detail pesanan (peta); SELLER: Wizard toko langkah 3, Toko, Detail pesanan.
-- APIs / events / data: `GET /buyer/discovery/stores` dan `/products` mendapat `map_point` (aditif); setting `store_map_precision_m`; tanpa tabel baru. `openapi/openapi.json` dan model Dart diregenerasi.
+- APIs / events / data: `GET /buyer/discover/stores` dan `/products` mendapat `map_point` (aditif), `GET /buyer/orders/{id}` mendapat `delivery_point`, `GET /seller/store` mendapat `location`; setting `store_map_precision_m`; tanpa tabel baru. Respons bertipe `json!` tidak ada di skema OpenAPI, sehingga `openapi.json` tidak berubah (diverifikasi); model Dart ditulis tangan.
 - Modules called: discovery-radius, store-onboarding-kyc, cart-checkout-cod, order-lifecycle-handover, gps-integrity (mock location).
 - Builds on: `discovery-radius`, `store-onboarding-kyc`, `order-lifecycle-handover`.
 - Platforms: android; screens per role: BUYER 3, SELLER 3.
