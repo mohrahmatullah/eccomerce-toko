@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import { ApiError } from '#lib/api/client.ts';
 
 vi.mock('$app/state', () => ({ page: { params: { id: '0b7e0c52-1111-4222-8333-444455556666' } } }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
@@ -69,5 +70,34 @@ describe('detail pesanan penjual', () => {
 		expect(await screen.findByTestId('pin-input')).toBeTruthy();
 		expect(screen.getByTestId('attempts-left').textContent).toContain('4');
 		expect(screen.getByTestId('order-chat')).toBeTruthy();
+	});
+	it('pesanan menunggu: bilah aksi lengket berisi Tolak dan Terima oranye', async () => {
+		vi.mocked(api.getOrder).mockResolvedValue(base);
+		render(Page);
+		const bar = await screen.findByTestId('order-action-bar');
+		expect(bar.className).toContain('sticky');
+		expect(bar.contains(screen.getByTestId('accept'))).toBe(true);
+		expect(bar.contains(screen.getByTestId('reject'))).toBe(true);
+		expect(screen.getByTestId('accept').className).toContain('bg-accent');
+	});
+	it('memuat: kerangka role=status', () => {
+		vi.mocked(api.getOrder).mockReturnValue(new Promise(() => undefined));
+		render(Page);
+		expect(screen.getByRole('status').textContent).toContain('Memuat…');
+	});
+	it('galat muat: pesan server dan Coba lagi', async () => {
+		vi.mocked(api.getOrder).mockRejectedValueOnce(
+			new ApiError(503, 'UNAVAILABLE', 'Server sibuk (503).')
+		);
+		render(Page);
+		expect((await screen.findByRole('alert')).textContent).toContain('Server sibuk (503).');
+		vi.mocked(api.getOrder).mockResolvedValue(base);
+		await fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
+		expect(await screen.findByTestId('order-code')).toBeTruthy();
+	});
+	it('total memakai angka tabular', async () => {
+		vi.mocked(api.getOrder).mockResolvedValue(base);
+		render(Page);
+		expect((await screen.findByTestId('order-total')).className).toContain('tabular-nums');
 	});
 });

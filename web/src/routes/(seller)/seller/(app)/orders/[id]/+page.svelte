@@ -19,13 +19,15 @@
 		type SellerOrder
 	} from '#lib/api/seller.ts';
 	import { ApiError } from '#lib/api/client.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
 	import PinInput from '#lib/components/orders/PinInput.svelte';
 	import Timeline from '#lib/components/orders/Timeline.svelte';
 	import { rupiah, statusLabel, statusTone } from '#lib/components/orders/status.ts';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
 	import { messageOf } from '#lib/errors.ts';
 
@@ -73,6 +75,7 @@
 		);
 
 	async function load() {
+		if (!id) return retry();
 		try {
 			order = await getOrder(id);
 			if (chatOpen) chat = await orderMessages(id);
@@ -81,6 +84,18 @@
 				await goto(resolve('/(seller)/seller/(auth)/login'));
 			else error = messageOf(e);
 		}
+	}
+	// Coba lagi: id belum terselesaikan (resolveOrder gagal) maka ulangi dari awal.
+	async function retry() {
+		error = '';
+		const p = page.params.id ?? '';
+		try {
+			id = UUID.test(p) ? p : (await resolveOrder(p)).order_id;
+		} catch (e) {
+			error = messageOf(e);
+			return;
+		}
+		await load();
 	}
 	async function act(fn: () => Promise<unknown>) {
 		busy = true;
@@ -117,17 +132,8 @@
 	}
 
 	onMount(() => {
-		void (async () => {
-			const p = page.params.id ?? '';
-			try {
-				// Tautan WhatsApp memakai short_code; ubah ke id pesanan.
-				id = UUID.test(p) ? p : (await resolveOrder(p)).order_id;
-			} catch (e) {
-				error = messageOf(e);
-				return;
-			}
-			await load();
-		})();
+		// Tautan WhatsApp memakai short_code; retry() mengubahnya ke id pesanan.
+		void retry();
 		const t = setInterval(() => id && load(), 15000);
 		return () => clearInterval(t);
 	});
@@ -136,8 +142,9 @@
 <svelte:head><title>Detail pesanan · DariDanKe</title></svelte:head>
 
 <div data-testid="seller-order-detail" class="flex flex-col gap-4">
-	<h1 class="text-2xl font-semibold">Detail pesanan</h1>
-	{#if error}<ErrorBanner message={error} />{/if}
+	<PageHeader title="Detail pesanan" />
+	{#if error}<ErrorState message={error} onretry={retry} />{/if}
+	{#if !order && !error}<Skeleton variant="card" lines={3} />{/if}
 	{#if stockShort}
 		<div role="alert" class="flex flex-wrap items-center gap-3" data-testid="stock-short">
 			<a
@@ -151,7 +158,7 @@
 	{/if}
 	{#if order}
 		<div class="flex items-center gap-3">
-			<span class="font-semibold" data-testid="order-code">{order.order_code}</span>
+			<span class="font-semibold tabular-nums" data-testid="order-code">{order.order_code}</span>
 			<StatusBadge
 				label={statusLabel(order.status)}
 				tone={statusTone(order.status)}
@@ -180,23 +187,21 @@
 				{#each order.items as it, i (i)}
 					<li class="flex justify-between">
 						<span>{it.qty} {it.unit} {it.product_name}</span>
-						<span>{rupiah(it.line_total)}</span>
+						<span class="tabular-nums">{rupiah(it.line_total)}</span>
 					</li>
 				{/each}
 			</ul>
-			<p class="mt-2 font-semibold">Total {rupiah(order.total_amount)} · bayar tunai (COD)</p>
+			<p class="mt-2 font-semibold tabular-nums" data-testid="order-total">
+				Total {rupiah(order.total_amount)} · bayar tunai (COD)
+			</p>
 		</section>
 
 		{#if order.status === 'PENDING_SELLER'}
-			<div class="flex flex-wrap items-end gap-3">
-				<Button
-					variant="cta"
-					disabled={busy}
-					onclick={() => act(() => acceptOrder(id, order!.version))}
-					data-testid="accept"
-				>
-					Terima
-				</Button>
+			<!-- Lengket di atas bilah tab (ponsel) agar Tolak dan Terima terlihat tanpa menggulir. -->
+			<div
+				class="sticky bottom-20 z-10 flex flex-wrap items-end gap-3 rounded-card bg-surface p-3 shadow-card md:bottom-0"
+				data-testid="order-action-bar"
+			>
 				<Select id="reject-reason" label="Alasan tolak" options={REJECT} bind:value={reason} />
 				<Button
 					variant="danger"
@@ -205,6 +210,14 @@
 					data-testid="reject"
 				>
 					Tolak
+				</Button>
+				<Button
+					variant="cta"
+					disabled={busy}
+					onclick={() => act(() => acceptOrder(id, order!.version))}
+					data-testid="accept"
+				>
+					Terima
 				</Button>
 			</div>
 		{/if}
