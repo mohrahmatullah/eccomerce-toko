@@ -1,0 +1,73 @@
+# Stack produksi satu host (API+worker, web, Postgres/PostGIS, Redis, Caddy). Semua nilai dari environment (infra/prod/.env.example);
+# tidak ada rahasia di berkas ini. Object storage = S3 eksternal (R2/S3), bukan kontainer.
+#   docker compose -f infra/prod/docker-compose.yml --env-file infra/prod/.env up -d --build
+name: daridanke-prod
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # allkeys-lru + AOF everysec: diperiksa scripts/check-golive.sh
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "${REDIS_MAXMEMORY:-256mb}", "--maxmemory-policy", "allkeys-lru"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  api:
+    build: { context: ../../backend }
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
+      APP_ENV: prod
+      TRUST_PROXY: "true"
+      ENABLE_TEST_ROUTES: "false"
+    command: ["--mode", "all"]
+  web:
+    build:
+      context: ../..
+      dockerfile: web/Dockerfile
+      args:
+        VITE_PLAY_STORE_SELLER_URL: ${VITE_PLAY_STORE_SELLER_URL:-}
+        VITE_VAPID_PUBLIC_KEY: ${VITE_VAPID_PUBLIC_KEY:-}
+    restart: unless-stopped
+    environment:
+      # adapter-node: tanpa ini SvelteKit menolak POST form karena origin tidak cocok di belakang proxy
+      ORIGIN: https://${APP_DOMAIN:?}
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: x-forwarded-host
+    depends_on: [api]
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api, web]
+volumes:
+  pgdata:
+  redisdata:
+  caddy_data:
+  caddy_config:

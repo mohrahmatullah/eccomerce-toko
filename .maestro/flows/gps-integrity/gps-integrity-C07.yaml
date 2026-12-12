@@ -28,6 +28,8 @@ env:
 - assertVisible:
     id: seller_home
 - tapOn:
+    id: seller_nav_account
+- tapOn:
     id: seller_gps_probe_open_button
 - tapOn:
     id: seller_gps_probe_run_button

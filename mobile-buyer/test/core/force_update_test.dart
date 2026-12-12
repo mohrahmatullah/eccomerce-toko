@@ -7,6 +7,7 @@ import 'package:buyer/core/network/gate_interceptor.dart';
 import 'package:buyer/core/providers.dart';
 import 'package:buyer/features/auth/presentation/auth_providers.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -114,4 +115,49 @@ void main() {
     expect(byId('force_update_screen'), findsOneWidget);
     expect(find.text('beranda'), findsNothing);
   });
+
+  testWidgets(
+    'Back Android tidak menutup aplikasi saat force-update (gate di MaterialApp.builder)',
+    (t) async {
+      final container = ProviderContainer(
+        overrides: [
+          gateApiProvider.overrideWithValue(FakeGateApi()..min = '9.9.9'),
+          secureStoreProvider.overrideWithValue(MemStore()),
+          authRepositoryProvider.overrideWithValue(
+            FakeAuthRepository()..restored = buyerSession,
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      var systemPops = 0;
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'SystemNavigator.pop') systemPops++;
+          return null;
+        },
+      );
+      addTearDown(
+        () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await t.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            builder: (context, child) => AppGate(child: child!),
+            home: const Text('beranda'),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(byId('force_update_screen'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(systemPops, 0, reason: 'Back tidak boleh diteruskan ke sistem');
+      expect(byId('force_update_screen'), findsOneWidget);
+    },
+  );
 }

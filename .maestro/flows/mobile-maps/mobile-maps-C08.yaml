@@ -1,0 +1,32 @@
+# mobile-maps-C08: penjual menggeser pin di halaman Toko lalu mengajukan lokasi baru.
+appId: com.daridanke.seller
+tags:
+  - mobile-maps
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- runFlow:
+    file: ../../subflows/login-seller.yaml
+    env:
+      PHONE: ${SELLER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: seller_open_store_button
+- extendedWaitUntil:
+    visible:
+      id: store_map_picker
+    timeout: 20000
+- swipe:
+    from:
+      id: store_map_picker
+    direction: LEFT
+- tapOn:
+    id: store_location_submit_button
+- extendedWaitUntil:
+    visible:
+      id: store_notice
+    timeout: 20000
+- assertVisible: "Permintaan lokasi dikirim."

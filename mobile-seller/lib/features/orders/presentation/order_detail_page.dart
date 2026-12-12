@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/map/ddk_map.dart';
 import '../../../core/network/error_mapper.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../onboarding/data/store_api.dart';
 import '../../onboarding/presentation/onboarding_page.dart'
     show filePickerProvider;
@@ -140,6 +144,40 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     await _load();
   }
 
+  /// Titik antar pembeli di peta, hanya sejak ACCEPTED (server tidak mengirimnya sebelum itu).
+  Widget _buyerMap(OrderDetail d) {
+    final at = LatLng(d.deliveryLat!, d.deliveryLng!);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: SizedBox(
+        height: 180,
+        child: DdkMap(
+          semanticsId: 'order_buyer_map',
+          label: 'Peta titik antar pembeli',
+          center: at,
+          initialZoom: 16,
+          showCenterDot: false,
+          markers: [
+            Marker(
+              point: at,
+              width: 120,
+              height: 76,
+              child: const Column(
+                children: [
+                  Icon(Icons.home, size: 36, color: AppTokens.accent),
+                  Text(
+                    'Titik antar',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = _d;
@@ -167,6 +205,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                   child: Text(d.phone),
                 ),
                 Text(d.address),
+                if (d.hasDeliveryPoint) _buyerMap(d),
                 const SizedBox(height: 8),
                 for (final i in d.items)
                   Text('${formatQty(i.qty)} ${i.unit} ${i.name}'),

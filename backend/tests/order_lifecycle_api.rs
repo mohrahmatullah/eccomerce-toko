@@ -313,6 +313,8 @@ async fn t2_accept_mengurangi_stok_membuka_nomor_dan_menjadwalkan_job(pool: PgPo
         "{v}"
     );
     assert!(v["data"]["address_summary"].is_string());
+    // mobile-maps C10: titik antar tidak keluar sebelum ACCEPTED (peta penjual hanya menampilkan jarak)
+    assert!(v["data"].get("delivery_point").is_none(), "{v}");
     assert!(v["data"]["recipient_phone_masked"]
         .as_str()
         .unwrap()
@@ -340,6 +342,15 @@ async fn t2_accept_mengurangi_stok_membuka_nomor_dan_menjadwalkan_job(pool: PgPo
     let (_, v) = s(&r, &w.seller, "GET", &format!("/seller/orders/{id}"), None).await;
     assert_eq!(v["data"]["recipient_phone"], "+628123456789");
     assert_eq!(v["data"]["address_text"], "Jl. Melati 12");
+    let dp = &v["data"]["delivery_point"];
+    assert!(
+        dp["lat"].is_f64() && dp["lng"].is_f64(),
+        "mobile-maps C10: titik antar sejak ACCEPTED: {dp}"
+    );
+    // mobile-maps C07: pembeli melihat titik antar miliknya sendiri
+    let (st, bv) = b(&r, &bu, "GET", &format!("/buyer/orders/{id}"), None).await;
+    assert_eq!(st, StatusCode::OK, "{bv}");
+    assert!(bv["data"]["delivery_point"]["lat"].is_f64(), "{bv}");
     // pembeli diberi tahu lewat outbox
     assert!(n(&pool, "SELECT count(*) FROM notification_outbox WHERE order_id = $1 AND template = 'status_pesanan_pembeli'", id).await >= 1);
 }

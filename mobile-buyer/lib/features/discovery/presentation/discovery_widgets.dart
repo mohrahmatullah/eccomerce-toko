@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../domain/discovery_models.dart';
 
-/// Kartu toko: nama, jarak, rating, status buka, ongkir, min order. Kartu berbayangan lembut tanpa garis.
+/// Kartu toko: nama, jarak, rating, status buka (titik + teks), ongkir, min order. Bayangan lembut tanpa garis.
 class StoreCardTile extends StatelessWidget {
   const StoreCardTile({super.key, required this.store, required this.onTap});
   final StoreCard store;
@@ -11,31 +13,72 @@ class StoreCardTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final muted = t.bodySmall?.copyWith(color: AppTokens.mutedForeground);
     return Semantics(
       identifier: 'disc_store_card_${store.id}',
       child: Card(
-        elevation: 2,
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Column(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  store.name,
-                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: store.isOpen
+                        ? AppTokens.primarySoft
+                        : AppTokens.border,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.storefront_outlined,
+                    color: store.isOpen
+                        ? AppTokens.primary
+                        : AppTokens.mutedForeground,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${formatKm(store.distanceM)} · ${store.isOpen ? 'Buka' : 'Tutup'}'
-                  '${store.rating != null ? ' · ★ ${store.rating!.toStringAsFixed(1)}' : ''}',
-                  style: t.bodySmall,
-                ),
-                Text(
-                  'Ongkir ${store.fee == 0 ? 'Gratis' : formatRupiah(store.fee)}'
-                  '${store.minOrder > 0 ? ' · Min ${formatRupiah(store.minOrder)}' : ''}',
-                  style: t.bodySmall,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        store.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          store.isOpen
+                              ? const DdkStatusPill.ok('Buka')
+                              : const DdkStatusPill('Tutup'),
+                          Text(formatKm(store.distanceM), style: muted),
+                          if (store.rating != null)
+                            Text(
+                              '★ ${store.rating!.toStringAsFixed(1)}',
+                              style: muted,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Ongkir ${store.fee == 0 ? 'Gratis' : formatRupiah(store.fee)}'
+                        '${store.minOrder > 0 ? ' · Min ${formatRupiah(store.minOrder)}' : ''}',
+                        style: muted,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -61,7 +104,6 @@ class ProductCardTile extends StatelessWidget {
     return Semantics(
       identifier: 'disc_product_card_${product.id}',
       child: Card(
-        elevation: 2,
         child: ListTile(
           onTap: onTap,
           title: Text(product.name),
@@ -83,12 +125,11 @@ class DiscoveryEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     identifier: 'disc_empty_state',
-    child: const Padding(
-      padding: EdgeInsets.all(24),
-      child: Text(
-        'Belum ada toko di sekitar Anda. Coba perbesar radius pencarian.',
-        textAlign: TextAlign.center,
-      ),
+    container: true,
+    child: const DdkEmptyState(
+      icon: Icons.storefront_outlined,
+      title: 'Belum ada toko di sekitar Anda',
+      message: 'Coba perbesar radius pencarian.',
     ),
   );
 }

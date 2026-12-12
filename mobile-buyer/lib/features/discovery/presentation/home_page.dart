@@ -2,17 +2,19 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/location/gps_gate_host.dart';
-import '../../../core/network/connectivity.dart';
 import '../../../core/network/error_mapper.dart';
 import '../../../core/providers.dart';
 import '../../auth/presentation/auth_providers.dart';
-import '../../auth/presentation/widgets/auth_widgets.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../data/discovery_api.dart';
 import '../data/discovery_cache.dart';
 import '../domain/discovery_models.dart';
+import 'discovery_map_view.dart';
 import 'discovery_widgets.dart';
 import 'filter_sheet.dart';
 
@@ -42,6 +44,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   List<CategoryOption> _categories = const [];
   String? _error;
   var _loading = true;
+  var _mapMode = false;
   Timer? _poll;
   var _seq = 0;
 
@@ -171,141 +174,177 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final user = ref.watch(authControllerProvider).user;
     final t = Theme.of(context).textTheme;
-    final offline = isOffline(ref);
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Semantics(
-              identifier: 'home_buyer',
-              child: Text(
-                'Halo, ${user?.fullName ?? ''}',
-                style: t.headlineSmall,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Semantics(
-              identifier: 'disc_home',
-              child: Row(
+        child: DdkPage(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            children: [
+              Row(
                 children: [
                   Expanded(
-                    child: Semantics(
-                      identifier: 'disc_search_input',
-                      child: TextField(
-                        controller: _q,
-                        textInputAction: TextInputAction.search,
-                        decoration: const InputDecoration(
-                          hintText: 'Cari produk atau toko',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Dekat Anda',
+                          style: t.bodySmall?.copyWith(
+                            color: AppTokens.mutedForeground,
+                          ),
                         ),
-                        onSubmitted: (_) => _load(),
+                        Semantics(
+                          identifier: 'home_buyer',
+                          child: Text(
+                            'Halo, ${user?.fullName ?? ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Semantics(
+                identifier: 'disc_home',
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        identifier: 'disc_search_input',
+                        child: TextField(
+                          controller: _q,
+                          textInputAction: TextInputAction.search,
+                          decoration: const InputDecoration(
+                            hintText: 'Cari produk atau toko',
+                            prefixIcon: Icon(Icons.search),
+                          ),
+                          onSubmitted: (_) => _load(),
+                        ),
                       ),
                     ),
-                  ),
-                  Semantics(
-                    identifier: 'home_cart_button',
-                    child: IconButton(
-                      // aksi mutasi (keranjang/checkout) dinonaktifkan saat offline (NFR-09)
-                      onPressed: offline ? null : () => context.push('/cart'),
-                      icon: const Icon(Icons.shopping_cart_outlined),
-                      tooltip: 'Keranjang',
+                    const SizedBox(width: 8),
+                    Semantics(
+                      identifier: 'disc_filter_button',
+                      child: IconButton.filledTonal(
+                        onPressed: _openFilter,
+                        icon: const Icon(Icons.tune),
+                        tooltip: 'Filter',
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          backgroundColor: AppTokens.primarySoft,
+                          foregroundColor: AppTokens.primary,
+                        ),
+                      ),
                     ),
-                  ),
-                  Semantics(
-                    identifier: 'home_orders_button',
-                    child: IconButton(
-                      onPressed: () => context.push('/orders'),
-                      icon: const Icon(Icons.receipt_long_outlined),
-                      tooltip: 'Pesanan saya',
-                    ),
-                  ),
-                  Semantics(
-                    identifier: 'home_profile_button',
-                    child: IconButton(
-                      onPressed: () => context.push('/profile'),
-                      icon: const Icon(Icons.person_outline),
-                      tooltip: 'Profil',
-                    ),
-                  ),
-                  Semantics(
-                    identifier: 'disc_filter_button',
-                    child: IconButton(
-                      onPressed: _openFilter,
-                      icon: const Icon(Icons.tune),
-                      tooltip: 'Filter',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final r in radiusOptions)
-                  Semantics(
-                    identifier: 'disc_radius_chip_$r',
-                    child: ChoiceChip(
-                      label: Text('${r ~/ 1000} km'),
-                      selected: _radius == r,
-                      onSelected: (_) => _setRadius(r),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (_loading)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: CircularProgressIndicator(),
+                  ],
                 ),
               ),
-            if (_error != null)
-              Semantics(
-                identifier: 'disc_error',
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Text(_error!),
-                ),
-              ),
-            if (!_loading &&
-                _error == null &&
-                _stores.isEmpty &&
-                _products.isEmpty)
-              const DiscoveryEmpty(),
-            Semantics(
-              identifier: 'discovery_list',
-              container: true,
-              child: Column(
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
                 children: [
-                  for (final s in _stores)
-                    StoreCardTile(
-                      store: s,
-                      onTap: () =>
-                          context.push('/stores/${s.id}', extra: _spot),
+                  for (final r in radiusOptions)
+                    Semantics(
+                      identifier: 'disc_radius_chip_$r',
+                      child: ChoiceChip(
+                        label: Text('${r ~/ 1000} km'),
+                        selected: _radius == r,
+                        showCheckmark: false,
+                        onSelected: (_) => _setRadius(r),
+                      ),
                     ),
                 ],
               ),
-            ),
-            if (_products.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 12, bottom: 4),
-                child: Text('Produk di sekitar', style: t.titleMedium),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  Semantics(
+                    identifier: 'discovery_view_toggle_list',
+                    child: ChoiceChip(
+                      avatar: const Icon(Icons.list, size: 18),
+                      label: const Text('Daftar'),
+                      selected: !_mapMode,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _mapMode = false),
+                    ),
+                  ),
+                  Semantics(
+                    identifier: 'discovery_view_toggle_map',
+                    child: ChoiceChip(
+                      avatar: const Icon(Icons.place_outlined, size: 18),
+                      label: const Text('Peta'),
+                      selected: _mapMode,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _mapMode = true),
+                    ),
+                  ),
+                ],
               ),
-            for (final p in _products)
-              ProductCardTile(
-                product: p,
-                onTap: () => context.push('/products/${p.id}', extra: _spot),
+              const SizedBox(height: 12),
+              if (_mapMode && _spot != null)
+                DiscoveryMapView(
+                  me: LatLng(_spot!.lat, _spot!.lng),
+                  radiusM: _radius,
+                  pins: pinsFor(_stores, _products),
+                  onOpenStore: (id) =>
+                      context.push('/stores/$id', extra: _spot),
+                  onShowList: () => setState(() => _mapMode = false),
+                ),
+              if (_loading)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: CircularProgressIndicator(),
+                  ),
+                ),
+              if (_error != null)
+                Semantics(
+                  identifier: 'disc_error',
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(_error!),
+                  ),
+                ),
+              if (!_loading &&
+                  _error == null &&
+                  _stores.isEmpty &&
+                  _products.isEmpty)
+                const DiscoveryEmpty(),
+              if (_stores.isNotEmpty) const DdkSectionHeader('Toko di sekitar'),
+              Semantics(
+                identifier: 'discovery_list',
+                container: true,
+                child: Column(
+                  children: [
+                    for (final s in _stores)
+                      StoreCardTile(
+                        store: s,
+                        onTap: () =>
+                            context.push('/stores/${s.id}', extra: _spot),
+                      ),
+                  ],
+                ),
               ),
-            const SizedBox(height: 16),
-            AuthLinkButton(
-              id: 'auth_logout_button',
-              label: 'Keluar',
-              onPressed: () =>
-                  ref.read(authControllerProvider.notifier).signOut(),
-            ),
-          ],
+              if (_products.isNotEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: DdkSectionHeader('Produk di sekitar'),
+                ),
+              for (final p in _products)
+                ProductCardTile(
+                  product: p,
+                  onTap: () => context.push('/products/${p.id}', extra: _spot),
+                ),
+            ],
+          ),
         ),
       ),
     );
