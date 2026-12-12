@@ -108,7 +108,7 @@
 			}
 			throw e;
 		}
-		await goto(resolve('/(seller)/seller/store'));
+		await goto(resolve('/(seller)/seller/(app)/store'));
 	}
 
 	const pick = (key: 'ktp' | 'selfie' | 'front') => (e: Event) => {

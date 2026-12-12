@@ -61,7 +61,7 @@
 <h1 class="text-2xl font-semibold">Produk</h1>
 
 <a
-	href={resolve('/(seller)/seller/products/new')}
+	href={resolve('/(seller)/seller/(app)/products/new')}
 	class="inline-flex min-h-button items-center justify-center rounded-button bg-accent px-4 font-semibold text-accent-fg hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 	data-testid="prd-add"
 >
@@ -123,7 +123,7 @@
 			>
 				<label class="flex items-center gap-2 font-semibold" for="sel-{p.id}">
 					<input id="sel-{p.id}" type="checkbox" bind:group={selected} value={p.id} />
-					<a href={resolve('/(seller)/seller/products/[id]', { id: p.id })}>{p.name}</a>
+					<a href={resolve('/(seller)/seller/(app)/products/[id]', { id: p.id })}>{p.name}</a>
 				</label>
 				<div class="flex items-center justify-between text-sm">
 					<span>Rp {p.price.toLocaleString('id-ID')} / {p.unit}</span>

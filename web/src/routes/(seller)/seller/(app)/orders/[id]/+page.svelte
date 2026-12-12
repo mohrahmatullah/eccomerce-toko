@@ -141,7 +141,7 @@
 		<div role="alert" class="flex flex-wrap items-center gap-3" data-testid="stock-short">
 			<a
 				class="font-semibold text-primary hover:underline"
-				href={resolve('/(seller)/seller/products')}
+				href={resolve('/(seller)/seller/(app)/products')}
 			>
 				Sesuaikan stok
 			</a>

@@ -77,7 +77,7 @@
 	<ul class="flex flex-col gap-3" data-testid="orders-list">
 		{#each rows as o (o.id)}
 			<li class="flex flex-col gap-2">
-				<OrderCard order={o} href={resolve('/(seller)/seller/orders/[id]', { id: o.id })} />
+				<OrderCard order={o} href={resolve('/(seller)/seller/(app)/orders/[id]', { id: o.id })} />
 				{#if o.status === 'PENDING_SELLER'}
 					<div class="flex gap-2">
 						<Button variant="cta" onclick={() => accept(o)} data-testid="order-accept">
@@ -85,7 +85,7 @@
 						</Button>
 						<a
 							class="inline-flex min-h-button items-center rounded-button border border-border px-4 font-semibold hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-							href={resolve('/(seller)/seller/orders/[id]', { id: o.id })}
+							href={resolve('/(seller)/seller/(app)/orders/[id]', { id: o.id })}
 						>
 							Tolak / detail
 						</a>

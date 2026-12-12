@@ -48,7 +48,7 @@
 			<li>
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href dari resolve() -->
 				<a
-					href={resolve('/(seller)/seller/disputes/[id]', { id: d.id })}
+					href={resolve('/(seller)/seller/(app)/disputes/[id]', { id: d.id })}
 					class="flex flex-col gap-1 rounded-card bg-surface p-4 shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					data-testid="dispute-row"
 				>

@@ -54,10 +54,10 @@
 
 <h1 class="text-2xl font-semibold" data-testid="seller-dashboard">Dasbor penjual</h1>
 <nav class="flex flex-wrap gap-3" aria-label="Menu penjual">
-	<a class="text-primary underline" href={resolve('/(seller)/seller/orders')}>Pesanan</a>
-	<a class="text-primary underline" href={resolve('/(seller)/seller/notifications')}>Notifikasi</a>
-	<a class="text-primary underline" href={resolve('/(seller)/seller/strikes')}>Strike</a>
-	<a class="text-primary underline" href={resolve('/(seller)/seller/account')}>Akun › Sesi</a>
+	<a class="text-primary underline" href={resolve('/(seller)/seller/(app)/orders')}>Pesanan</a>
+	<a class="text-primary underline" href={resolve('/(seller)/seller/(app)/notifications')}>Notifikasi</a>
+	<a class="text-primary underline" href={resolve('/(seller)/seller/(app)/strikes')}>Strike</a>
+	<a class="text-primary underline" href={resolve('/(seller)/seller/(app)/account')}>Akun › Sesi</a>
 	<Button variant="secondary" onclick={signOut} data-testid="seller-logout">Keluar</Button>
 </nav>
 {#if error}<ErrorBanner message={error} />{/if}

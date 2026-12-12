@@ -29,7 +29,7 @@
 				const next = safeNext(page.url.searchParams.get('next'));
 				// eslint-disable-next-line svelte/no-navigation-without-resolve -- path sudah divalidasi safeNext (internal /seller/...)
 				if (next) await goto(next);
-				else await goto(resolve('/(seller)/seller/dashboard'));
+				else await goto(resolve('/(seller)/seller/(app)/dashboard'));
 			}
 		} catch (err) {
 			error = messageOf(err);

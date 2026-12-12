@@ -118,7 +118,7 @@
 <svelte:head><title>Notifikasi · Penjual DariDanKe</title></svelte:head>
 
 <h1 class="text-2xl font-semibold">Notifikasi</h1>
-<a class="text-primary underline" href={resolve('/(seller)/seller/dashboard')}>← Dasbor</a>
+<a class="text-primary underline" href={resolve('/(seller)/seller/(app)/dashboard')}>← Dasbor</a>
 {#if error}<ErrorBanner message={error} />{/if}
 {#if forbidden}
 	<p role="alert" data-testid="notifications-forbidden">Sesi tidak berlaku untuk aplikasi ini.</p>

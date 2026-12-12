@@ -60,7 +60,7 @@
 </ul>
 <a
 	class="text-primary underline focus-visible:ring-2 focus-visible:ring-ring"
-	href={resolve('/(seller)/seller/dashboard')}
+	href={resolve('/(seller)/seller/(app)/dashboard')}
 >
 	Kembali
 </a>
