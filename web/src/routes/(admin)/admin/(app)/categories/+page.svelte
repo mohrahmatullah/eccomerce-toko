@@ -10,7 +10,8 @@
 		type CategoryRow
 	} from '#lib/api/admin.ts';
 	import { ApiError } from '#lib/api/client.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
@@ -33,6 +34,7 @@
 	]);
 
 	async function load() {
+		error = '';
 		try {
 			rows = await listCategories();
 		} catch (e) {
@@ -68,7 +70,7 @@
 {#if denied}
 	<p role="alert" data-testid="denied">Anda tidak berhak mengakses halaman ini.</p>
 {:else if loading}
-	<p>Memuat…</p>
+	<Skeleton variant="card" lines={3} />
 {:else}
 	{#if canEdit}
 		<form
@@ -148,4 +150,4 @@
 {#if notice}<p role="status" class="rounded-button bg-primary-tint px-3 py-2 text-sm">
 		{notice}
 	</p>{/if}
-{#if error}<ErrorBanner message={error} />{/if}
+{#if error}<ErrorState message={error} onretry={load} testid="error-banner" />{/if}

@@ -13,7 +13,7 @@
 		type DisputeDetail
 	} from '#lib/api/seller.ts';
 	import { ApiError } from '#lib/api/client.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import EvidenceGallery from '#lib/components/disputes/EvidenceGallery.svelte';
 	import {
 		disputeLabel,
@@ -43,6 +43,7 @@
 	const id = page.params.id ?? '';
 
 	async function load() {
+		error = '';
 		try {
 			d = await getDispute(id);
 		} catch (e) {
@@ -90,7 +91,7 @@
 	</div>
 {:else}
 	<h1 class="text-2xl font-semibold">Detail komplain</h1>
-	{#if error}<ErrorBanner message={error} />{/if}
+	{#if error}<ErrorState message={error} onretry={load} testid="error-banner" />{/if}
 	{#if d}
 		<div class="flex flex-col gap-4" data-testid="seller-dispute-detail">
 			<section class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
