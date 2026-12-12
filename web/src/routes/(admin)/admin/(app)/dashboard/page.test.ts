@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 
 vi.mock('#lib/api/console.ts', async (orig) => ({
 	...(await orig<typeof import('#lib/api/console.ts')>()),
@@ -46,5 +46,25 @@ describe('dasbor admin', () => {
 		expect((await screen.findByRole('alert')).textContent).toContain(
 			'Terjadi kesalahan pada server.'
 		);
+	});
+	it('memuat: kerangka; galat: Coba lagi memuat ulang', async () => {
+		vi.mocked(api.getSummary).mockReturnValue(new Promise(() => undefined));
+		const first = render(Page);
+		expect(screen.getByRole('status').textContent).toContain('Memuat…');
+		first.unmount();
+		vi.mocked(api.getSummary).mockRejectedValueOnce(new ApiError(503, 'X', 'Server sibuk (503).'));
+		render(Page);
+		expect((await screen.findByRole('alert')).textContent).toContain('Server sibuk (503).');
+		vi.mocked(api.getSummary).mockResolvedValue(summary);
+		await fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
+		expect(await screen.findByText('Pesanan hari ini')).toBeTruthy();
+		expect(screen.queryByRole('alert')).toBeNull();
+	});
+	it('kartu admin memakai garis tipis, tanpa bayangan', async () => {
+		vi.mocked(api.getSummary).mockResolvedValue(summary);
+		render(Page);
+		const card = await screen.findByTestId('kpi-orders-today');
+		expect(card.className).toContain('border-border-admin');
+		expect(card.className).not.toContain('shadow-card');
 	});
 });

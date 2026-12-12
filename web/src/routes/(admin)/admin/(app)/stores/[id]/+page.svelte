@@ -16,7 +16,8 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import { messageOf } from '#lib/errors.ts';
 
 	const id = $derived(page.params.id ?? '');
@@ -51,6 +52,7 @@
 	const mayDecide = $derived(canManageStores(adminRole()));
 
 	async function load() {
+		error = '';
 		try {
 			store = await getStore(id);
 		} catch (err) {
@@ -121,7 +123,7 @@
 </a>
 
 {#if loading}
-	<p>Memuat…</p>
+	<Skeleton variant="card" lines={3} />
 {:else if store}
 	<div class="flex items-center justify-between gap-4">
 		<h1 class="text-2xl font-semibold" data-testid="store-name">{store.name}</h1>
@@ -214,4 +216,4 @@
 {#if notice}<p role="status" class="rounded-button bg-primary-tint px-3 py-2 text-sm">
 		{notice}
 	</p>{/if}
-{#if error}<ErrorBanner message={error} />{/if}
+{#if error}<ErrorState message={error} onretry={load} testid="error-banner" />{/if}

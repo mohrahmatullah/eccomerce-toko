@@ -8,10 +8,11 @@
 		type AuditRow
 	} from '#lib/api/console.ts';
 	import { ApiError } from '#lib/api/client.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
-	import Table from '#lib/components/ui/Table.svelte';
+	import type { Column } from '#lib/components/ui/dataTable.ts';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import ResponsiveTable from '#lib/components/ui/ResponsiveTable.svelte';
 	import { messageOf } from '#lib/errors.ts';
 
 	let action = $state('');
@@ -22,7 +23,7 @@
 	let denied = $state(false);
 
 	async function load(more = false) {
-		loading = true;
+		loading = rows.length === 0;
 		error = '';
 		try {
 			const r = await listAudit({
@@ -40,6 +41,14 @@
 	}
 	onMount(() => load());
 
+	const columns: Column<AuditRow>[] = [
+		{ key: 'time', label: 'Waktu', custom: true, value: (r) => r.created_at },
+		{ key: 'admin', label: 'Admin', value: (r) => r.admin_email ?? '-' },
+		{ key: 'action', label: 'Aksi', custom: true, value: (r) => r.action },
+		{ key: 'target', label: 'Target', value: (r) => `${r.target_type} · ${r.target_id}` },
+		{ key: 'reason', label: 'Alasan', value: (r) => r.reason ?? '-' }
+	];
+
 	const apply = (e: SubmitEvent) => {
 		e.preventDefault();
 		return load();
@@ -56,14 +65,14 @@
 
 <svelte:head><title>Audit log · Admin DariDanKe</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">Audit log</h1>
+<PageHeader title="Audit log" sub="Catatan tindakan admin, hanya baca" />
 {#if denied}
 	<div role="alert" class="rounded-card border border-border-admin bg-surface p-4">
 		Anda tidak memiliki izin untuk tindakan ini.
 	</div>
 {:else}
-	<form class="flex max-w-xl items-end gap-2" onsubmit={apply} role="search">
-		<div class="flex-1">
+	<form class="flex max-w-xl flex-wrap items-end gap-2" onsubmit={apply} role="search">
+		<div class="min-w-0 flex-1 basis-full sm:basis-0">
 			<Input
 				id="audit-action"
 				label="Filter aksi (mis. USER_SUSPEND)"
@@ -76,33 +85,34 @@
 			Ekspor CSV
 		</Button>
 	</form>
-	{#if error}<ErrorBanner message={error} />{/if}
-	{#if loading && rows.length === 0}
-		<p>Memuat…</p>
-	{:else if rows.length === 0}
-		<p data-testid="audit-empty">Tidak ada catatan.</p>
-	{:else}
-		<Table caption="Audit log (hanya baca)" testid="admin-audit">
-			{#snippet head()}
-				<th class="px-3">Waktu</th><th class="px-3">Admin</th><th class="px-3">Aksi</th>
-				<th class="px-3">Target</th><th class="px-3">Alasan</th>
-			{/snippet}
-			{#each rows as r (r.id)}
-				<tr data-testid="audit-row">
-					<td class="px-3 text-sm tabular-nums">{dateTime(r.created_at)}</td>
-					<td class="px-3 text-sm">{r.admin_email ?? '-'}</td>
-					<td class="px-3 font-medium" data-testid="audit-action-cell">{r.action}</td>
-					<td class="px-3 text-sm">{r.target_type} · {r.target_id}</td>
-					<td class="px-3 text-sm">{r.reason ?? '-'}</td>
-				</tr>
-			{/each}
-		</Table>
-		{#if next}
-			<div>
-				<Button variant="secondary" {loading} onclick={() => load(true)} data-testid="audit-more">
-					Muat lebih banyak
-				</Button>
-			</div>
-		{/if}
-	{/if}
+	<ResponsiveTable
+		caption="Audit log (hanya baca)"
+		testid="admin-audit"
+		rowTestid="audit-row"
+		emptyTestid="audit-empty"
+		{columns}
+		{rows}
+		{loading}
+		{error}
+		onretry={() => load()}
+		onmore={next ? () => load(true) : undefined}
+		emptyTitle="Tidak ada catatan"
+		emptyMessage="Ubah filter aksi untuk melihat catatan lain."
+	>
+		{#snippet cell(r, c)}
+			{#if c.key === 'time'}
+				<span class="text-sm tabular-nums">{dateTime(r.created_at)}</span>
+			{:else}
+				<span class="font-medium" data-testid="audit-action-cell">{r.action}</span>
+			{/if}
+		{/snippet}
+		{#snippet card(r)}
+			<p class="font-medium" data-testid="audit-action-cell">{r.action}</p>
+			<p class="text-sm tabular-nums text-muted">
+				{dateTime(r.created_at)} · {r.admin_email ?? '-'}
+			</p>
+			<p class="text-sm [overflow-wrap:anywhere]">{r.target_type} · {r.target_id}</p>
+			<p class="text-sm text-muted">{r.reason ?? '-'}</p>
+		{/snippet}
+	</ResponsiveTable>
 {/if}

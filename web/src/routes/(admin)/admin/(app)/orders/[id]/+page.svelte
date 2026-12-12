@@ -8,7 +8,7 @@
 		type AdminOrderDetail
 	} from '#lib/api/admin.ts';
 	import { ApiError } from '#lib/api/client.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Timeline from '#lib/components/orders/Timeline.svelte';
 	import { rupiah, statusLabel, statusTone } from '#lib/components/orders/status.ts';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -26,6 +26,7 @@
 	const cancellable = $derived(!!order && ['ACCEPTED', 'PREPARING'].includes(order.status));
 
 	async function load() {
+		error = '';
 		try {
 			order = await getAdminOrder(id);
 		} catch (e) {
@@ -60,7 +61,7 @@
 		Anda tidak berhak mengakses halaman ini.
 	</div>
 {:else}
-	{#if error}<ErrorBanner message={error} />{/if}
+	{#if error}<ErrorState message={error} onretry={load} testid="error-banner" />{/if}
 	{#if order}
 		<div class="flex items-center gap-3" data-testid="admin-order-detail">
 			<span class="font-semibold">{order.order_code}</span>

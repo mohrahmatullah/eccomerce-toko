@@ -13,7 +13,7 @@
 		type AdminDisputeDetail
 	} from '#lib/api/admin.ts';
 	import { ApiError } from '#lib/api/client.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import EvidenceGallery from '#lib/components/disputes/EvidenceGallery.svelte';
 	import {
 		DECISION_LABEL,
@@ -62,6 +62,7 @@
 	);
 
 	async function load() {
+		error = '';
 		try {
 			d = await getAdminDispute(id);
 			if (contest) decision = 'DELIVERY_FAILED_UPHELD';
@@ -125,7 +126,7 @@
 		Anda tidak berhak mengakses halaman ini.
 	</div>
 {:else}
-	{#if error}<ErrorBanner message={error} />{/if}
+	{#if error}<ErrorState message={error} onretry={load} testid="error-banner" />{/if}
 	{#if d}
 		<div class="flex flex-col gap-4" data-testid="admin-dispute-detail">
 			<div class="flex flex-wrap items-center gap-3">

@@ -28,7 +28,7 @@ Sistem SHALL menampilkan daftar pesanan sebagai kartu (kode, pembeli samaran, ri
 - **E2E**: web-ui-polish-C03 (playwright; web)
 
 ### Requirement: Produk penjual responsif
-Sistem SHALL menampilkan daftar produk sebagai kartu di bawah 768 px dan tabel mulai 768 px (produk, kategori, harga dan stok rata kanan, status titik + teks), dengan Tambah produk sebagai satu-satunya aksi oranye; form produk tersusun dalam kartu per bagian, galat di bawah kolom yang salah, fokus pindah ke kolom salah pertama saat kirim, dan bilah simpan lengket.
+Sistem SHALL menampilkan daftar produk sebagai kartu grid 1, 2, dan 3 kolom (nama, harga tabular, stok inline, status titik + teks; aksi stok dan pilihan massal tetap di kartu), dengan Tambah produk sebagai satu-satunya aksi oranye; form produk tersusun dalam kartu per bagian, galat di bawah kolom yang salah, fokus pindah ke kolom salah pertama saat kirim, dan bilah simpan lengket.
 **FRD**: SEL-PRD-01, SEL-PRD-02
 
 #### Scenario: Form produk dengan galat

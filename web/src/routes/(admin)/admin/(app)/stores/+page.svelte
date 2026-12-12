@@ -3,7 +3,9 @@
 	import { onMount } from 'svelte';
 	import { listStores, type StoreRow, type StoreStatus } from '#lib/api/admin.ts';
 	import { ApiError } from '#lib/api/client.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
+	import type { Column } from '#lib/components/ui/dataTable.ts';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import ResponsiveTable from '#lib/components/ui/ResponsiveTable.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
 	import { messageOf } from '#lib/errors.ts';
@@ -31,7 +33,7 @@
 	let denied = $state(false);
 
 	async function load() {
-		loading = true;
+		loading = rows.length === 0;
 		error = '';
 		try {
 			rows = await listStores((filter || undefined) as StoreStatus | undefined);
@@ -43,11 +45,21 @@
 		}
 	}
 	onMount(load);
+
+	const columns: Column<StoreRow>[] = [
+		{ key: 'name', label: 'Toko', custom: true, value: (s) => s.name },
+		{
+			key: 'loc',
+			label: 'Lokasi',
+			value: (s) => (s.location_pending ? 'Menunggu persetujuan' : '')
+		},
+		{ key: 'status', label: 'Status', custom: true, value: (s) => label[s.status] }
+	];
 </script>
 
 <svelte:head><title>Toko · Admin DariDanKe</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">Toko</h1>
+<PageHeader title="Toko" sub="Tinjau dan kelola toko penjual" />
 
 {#if denied}
 	<div role="alert" class="rounded-card border border-border bg-surface p-4">
@@ -63,27 +75,42 @@
 			onchange={load}
 		/>
 	</div>
-	{#if error}<ErrorBanner message={error} />{/if}
-	{#if loading}
-		<p>Memuat…</p>
-	{:else if rows.length === 0}
-		<p data-testid="stores-empty">Tidak ada toko untuk status ini.</p>
-	{:else}
-		<ul class="divide-y divide-border rounded-card border border-border bg-surface">
-			{#each rows as s (s.id)}
-				<li class="flex items-center justify-between gap-4 p-3">
-					<a
-						class="font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-						href={resolve('/(admin)/admin/(app)/stores/[id]', { id: s.id })}
-					>
-						{s.name}
-					</a>
-					<span class="flex items-center gap-4">
-						{#if s.location_pending}<span class="text-sm">Lokasi menunggu persetujuan</span>{/if}
-						<StatusBadge label={label[s.status]} tone={tone(s.status)} />
-					</span>
-				</li>
-			{/each}
-		</ul>
-	{/if}
+	<ResponsiveTable
+		caption="Daftar toko"
+		testid="admin-stores"
+		emptyTestid="stores-empty"
+		{columns}
+		{rows}
+		{loading}
+		{error}
+		onretry={load}
+		emptyTitle="Tidak ada toko untuk status ini"
+		emptyMessage="Pilih status lain untuk melihat toko."
+	>
+		{#snippet cell(s, c)}
+			{#if c.key === 'name'}
+				{@render name(s)}
+			{:else}
+				<StatusBadge label={label[s.status]} tone={tone(s.status)} />
+			{/if}
+		{/snippet}
+		{#snippet card(s)}
+			<div class="flex items-center justify-between gap-3">
+				{@render name(s)}
+				<StatusBadge label={label[s.status]} tone={tone(s.status)} />
+			</div>
+			{#if s.location_pending}<p class="mt-1 text-sm text-muted">
+					Lokasi menunggu persetujuan
+				</p>{/if}
+		{/snippet}
+	</ResponsiveTable>
 {/if}
+
+{#snippet name(s: StoreRow)}
+	<a
+		class="font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+		href={resolve('/(admin)/admin/(app)/stores/[id]', { id: s.id })}
+	>
+		{s.name}
+	</a>
+{/snippet}

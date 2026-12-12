@@ -16,7 +16,9 @@
 	import Input from '#lib/components/ui/Input.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
-	import Table from '#lib/components/ui/Table.svelte';
+	import type { Column } from '#lib/components/ui/dataTable.ts';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import ResponsiveTable from '#lib/components/ui/ResponsiveTable.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
 	import { messageOf } from '#lib/errors.ts';
@@ -94,12 +96,8 @@
 		}
 	}
 
-	onMount(async () => {
-		if (isTemplateRoleDenied(adminRole())) {
-			denied = true;
-			loading = false;
-			return;
-		}
+	async function load() {
+		error = '';
 		try {
 			templates = await listWaTemplates();
 		} catch (err) {
@@ -108,12 +106,35 @@
 		} finally {
 			loading = false;
 		}
+	}
+
+	onMount(() => {
+		if (isTemplateRoleDenied(adminRole())) {
+			denied = true;
+			loading = false;
+			return;
+		}
+		void load();
 	});
+
+	const columns: Column<WaTemplate & { id: string }>[] = [
+		{ key: 'name', label: 'Nama', custom: true, value: (t) => t.name },
+		{ key: 'category', label: 'Kategori', value: (t) => t.category },
+		{ key: 'preview', label: 'Pratinjau', custom: true, value: (t) => t.body_preview },
+		{ key: 'meta', label: 'Status Meta', custom: true, value: (t) => t.meta_status },
+		{
+			key: 'active',
+			label: 'Aktif',
+			custom: true,
+			value: (t) => (t.is_active ? 'Aktif' : 'Nonaktif')
+		},
+		{ key: 'action', label: 'Aksi', custom: true, value: () => '' }
+	];
 </script>
 
 <svelte:head><title>Templat WhatsApp · Admin DariDanKe</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">Templat WhatsApp</h1>
+<PageHeader title="Templat WhatsApp" sub="Ubah isi dan uji kirim templat pesan" />
 
 {#if denied}
 	<div
@@ -124,7 +145,6 @@
 		{DENIED}
 	</div>
 {:else}
-	{#if error}<ErrorBanner message={error} testid="tpl-error" />{/if}
 	{#if notice}
 		<div
 			role="status"
@@ -135,58 +155,45 @@
 		</div>
 	{/if}
 
-	<Table caption="Templat WhatsApp" testid="tpl-table">
-		{#snippet head()}
-			<th class="px-3 font-medium">Nama</th>
-			<th class="px-3 font-medium">Kategori</th>
-			<th class="px-3 font-medium">Pratinjau</th>
-			<th class="px-3 font-medium">Status Meta</th>
-			<th class="px-3 font-medium">Aktif</th>
-			<th class="px-3 font-medium"><span class="sr-only">Aksi</span></th>
+	<ResponsiveTable
+		caption="Templat WhatsApp"
+		testid="tpl-table"
+		errorTestid="tpl-error"
+		{columns}
+		rows={templates.map((t) => ({ ...t, id: t.name }))}
+		{loading}
+		{error}
+		onretry={load}
+		emptyTitle="Belum ada templat"
+	>
+		{#snippet cell(t, c)}
+			{#if c.key === 'name'}
+				<span class="font-medium">{t.name} <span class="text-muted">({t.language})</span></span>
+			{:else if c.key === 'preview'}
+				<span data-testid="tpl-preview-{t.name}">{renderPreview(t.body_preview, t.variables)}</span>
+			{:else if c.key === 'meta'}
+				{@render metaBadge(t)}
+			{:else if c.key === 'active'}
+				{@render activeBadge(t)}
+			{:else}
+				{@render actions(t)}
+			{/if}
 		{/snippet}
-		{#each templates as t (t.name)}
-			<tr>
-				<td class="px-3 font-medium">{t.name} <span class="text-muted">({t.language})</span></td>
-				<td class="px-3">{t.category}</td>
-				<td class="px-3" data-testid="tpl-preview-{t.name}">
-					{renderPreview(t.body_preview, t.variables)}
-				</td>
-				<td class="px-3">
-					<StatusBadge
-						label={t.meta_status}
-						tone={statusTone(t.meta_status)}
-						testid="meta-status"
-					/>
-				</td>
-				<td class="px-3">
-					<StatusBadge
-						label={t.is_active ? 'Aktif' : 'Nonaktif'}
-						tone={t.is_active ? 'success' : 'neutral'}
-						testid="active-status"
-					/>
-				</td>
-				<td class="px-3">
-					<div class="flex gap-2">
-						<Button variant="secondary" onclick={() => open(t)} aria-label="Ubah {t.name}">
-							Ubah
-						</Button>
-						<Button
-							variant="secondary"
-							loading={testing === t.name}
-							onclick={() => sendTest(t.name)}
-							aria-label="Uji kirim {t.name}"
-						>
-							Uji kirim
-						</Button>
-					</div>
-				</td>
-			</tr>
-		{/each}
-	</Table>
-
-	{#if !loading && templates.length === 0 && !error}
-		<p class="text-sm text-muted">Belum ada templat.</p>
-	{/if}
+		{#snippet card(t)}
+			<div class="flex items-center justify-between gap-3">
+				<span class="font-medium">{t.name} <span class="text-muted">({t.language})</span></span>
+				{@render activeBadge(t)}
+			</div>
+			<p class="text-sm text-muted">{t.category}</p>
+			<p class="mt-1 text-sm [overflow-wrap:anywhere]" data-testid="tpl-preview-{t.name}">
+				{renderPreview(t.body_preview, t.variables)}
+			</p>
+			<div class="mt-2 flex flex-wrap items-center gap-2">
+				{@render metaBadge(t)}
+				{@render actions(t)}
+			</div>
+		{/snippet}
+	</ResponsiveTable>
 
 	{#if editing}
 		<form
@@ -258,3 +265,29 @@
 		</form>
 	{/if}
 {/if}
+
+{#snippet metaBadge(t: WaTemplate)}
+	<StatusBadge label={t.meta_status} tone={statusTone(t.meta_status)} testid="meta-status" />
+{/snippet}
+
+{#snippet activeBadge(t: WaTemplate)}
+	<StatusBadge
+		label={t.is_active ? 'Aktif' : 'Nonaktif'}
+		tone={t.is_active ? 'success' : 'neutral'}
+		testid="active-status"
+	/>
+{/snippet}
+
+{#snippet actions(t: WaTemplate)}
+	<div class="flex gap-2">
+		<Button variant="secondary" onclick={() => open(t)} aria-label="Ubah {t.name}">Ubah</Button>
+		<Button
+			variant="secondary"
+			loading={testing === t.name}
+			onclick={() => sendTest(t.name)}
+			aria-label="Uji kirim {t.name}"
+		>
+			Uji kirim
+		</Button>
+	</div>
+{/snippet}

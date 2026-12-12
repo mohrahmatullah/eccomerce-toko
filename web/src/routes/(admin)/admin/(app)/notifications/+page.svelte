@@ -16,8 +16,9 @@
 	import Input from '#lib/components/ui/Input.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
-	import Table from '#lib/components/ui/Table.svelte';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
+	import type { Column } from '#lib/components/ui/dataTable.ts';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import ResponsiveTable from '#lib/components/ui/ResponsiveTable.svelte';
 	import { messageOf } from '#lib/errors.ts';
 
 	const STATUS: Record<
@@ -76,7 +77,7 @@
 
 	async function load(append = false) {
 		error = '';
-		loading = true;
+		loading = rows.length === 0 || !append;
 		try {
 			const f = currentFilter();
 			if (append && nextCursor) f.cursor = nextCursor;
@@ -105,6 +106,18 @@
 		}
 	}
 
+	const columns: Column<NotificationRow>[] = [
+		{ key: 'time', label: 'Waktu', custom: true, value: (n) => n.created_at },
+		{ key: 'channel', label: 'Kanal', value: (n) => n.channel },
+		{ key: 'to', label: 'Tujuan', value: (n) => n.to_address },
+		{ key: 'order', label: 'Pesanan', value: (n) => n.order_code ?? '-' },
+		{ key: 'template', label: 'Templat', value: (n) => n.template },
+		{ key: 'status', label: 'Status', custom: true, value: (n) => STATUS[n.status].label },
+		{ key: 'attempts', label: 'Percobaan', kind: 'number', value: (n) => n.attempts },
+		{ key: 'error', label: 'Galat', custom: true, value: (n) => n.error_code ?? '-' },
+		{ key: 'action', label: 'Aksi', custom: true, value: () => '' }
+	];
+
 	onMount(() => {
 		mayRetry = canRetry(adminRole());
 		void load();
@@ -116,7 +129,7 @@
 
 <svelte:head><title>Notifikasi · Admin DariDanKe</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">Notifikasi</h1>
+<PageHeader title="Notifikasi" sub="Log pengiriman WhatsApp, FCM, dan web push" />
 
 {#if health}
 	<section
@@ -164,57 +177,60 @@
 	<Button type="submit" {loading}>Terapkan</Button>
 </form>
 
-{#if error}<ErrorBanner message={error} testid="notif-error" />{/if}
-
-<Table caption="Log notifikasi" testid="notif-table">
-	{#snippet head()}
-		<th class="px-3 font-medium">Waktu</th>
-		<th class="px-3 font-medium">Kanal</th>
-		<th class="px-3 font-medium">Tujuan</th>
-		<th class="px-3 font-medium">Pesanan</th>
-		<th class="px-3 font-medium">Templat</th>
-		<th class="px-3 font-medium">Status</th>
-		<th class="px-3 text-right font-medium">Percobaan</th>
-		<th class="px-3 font-medium">Galat</th>
-		<th class="px-3 font-medium"><span class="sr-only">Aksi</span></th>
+<ResponsiveTable
+	caption="Log notifikasi"
+	testid="notif-table"
+	rowTestid="notif-row"
+	errorTestid="notif-error"
+	{columns}
+	{rows}
+	{loading}
+	{error}
+	onretry={() => load()}
+	onmore={nextCursor ? () => load(true) : undefined}
+	moreLabel="Muat lagi"
+	emptyTitle="Belum ada notifikasi"
+	emptyMessage="Ubah filter untuk melihat log lain."
+>
+	{#snippet cell(n, c)}
+		{#if c.key === 'time'}
+			<span class="tabular-nums">{when(n.created_at)}</span>
+		{:else if c.key === 'status'}
+			<StatusBadge label={STATUS[n.status].label} tone={STATUS[n.status].tone} />
+		{:else if c.key === 'error'}
+			{@render errorText(n)}
+		{:else}
+			{@render action(n)}
+		{/if}
 	{/snippet}
-	{#each rows as n (n.id)}
-		<tr data-testid="notif-row">
-			<td class="px-3">{when(n.created_at)}</td>
-			<td class="px-3">{n.channel}</td>
-			<td class="px-3">{n.to_address}</td>
-			<td class="px-3">{n.order_code ?? '-'}</td>
-			<td class="px-3">{n.template}</td>
-			<td class="px-3">
-				<StatusBadge label={STATUS[n.status].label} tone={STATUS[n.status].tone} />
-			</td>
-			<td class="px-3 text-right">{n.attempts}</td>
-			<td class="px-3">
-				{#if n.error_code}
-					<span class="font-medium">{n.error_code}</span>
-					{#if n.error_detail}<span class="block text-muted">{n.error_detail}</span>{/if}
-				{:else}-{/if}
-			</td>
-			<td class="px-3">
-				{#if mayRetry && n.status === 'FAILED'}
-					<Button
-						variant="secondary"
-						loading={retrying === n.id}
-						onclick={() => retry(n.id)}
-						aria-label="Kirim ulang"
-					>
-						Kirim ulang
-					</Button>
-				{/if}
-			</td>
-		</tr>
-	{/each}
-</Table>
+	{#snippet card(n)}
+		<div class="flex items-center justify-between gap-3">
+			<span class="font-medium">{n.channel} · {n.template}</span>
+			<StatusBadge label={STATUS[n.status].label} tone={STATUS[n.status].tone} />
+		</div>
+		<p class="text-sm tabular-nums text-muted">{when(n.created_at)}</p>
+		<p class="text-sm [overflow-wrap:anywhere]">{n.to_address} · {n.order_code ?? '-'}</p>
+		<div class="text-sm">{@render errorText(n)}</div>
+		<div class="mt-2">{@render action(n)}</div>
+	{/snippet}
+</ResponsiveTable>
 
-{#if !loading && rows.length === 0 && !error}
-	<p class="text-sm text-muted">Belum ada notifikasi.</p>
-{/if}
+{#snippet errorText(n: NotificationRow)}
+	{#if n.error_code}
+		<span class="font-medium">{n.error_code}</span>
+		{#if n.error_detail}<span class="block text-muted">{n.error_detail}</span>{/if}
+	{:else}-{/if}
+{/snippet}
 
-{#if nextCursor}
-	<Button variant="secondary" {loading} onclick={() => load(true)}>Muat lagi</Button>
-{/if}
+{#snippet action(n: NotificationRow)}
+	{#if mayRetry && n.status === 'FAILED'}
+		<Button
+			variant="secondary"
+			loading={retrying === n.id}
+			onclick={() => retry(n.id)}
+			aria-label="Kirim ulang"
+		>
+			Kirim ulang
+		</Button>
+	{/if}
+{/snippet}

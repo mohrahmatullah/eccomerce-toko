@@ -88,6 +88,16 @@ Kontrak API, DTO, `openapi/openapi.json`, backend, otorisasi (`navFor`, penjaga 
 | E02 | admin: galat tabel lalu Coba lagi |
 | M02 | admin: 360/768/1280 tanpa scroll horizontal |
 
+## Keputusan implementasi (2026-12-12)
+- Skip link dipasang di dalam `SellerShell`, `AdminShell`, dan layout `(auth)`/login (bukan layout root) agar tiap halaman punya tepat satu `main#konten`.
+- Halaman auth seller dipindah ke grup `(auth)` (URL tetap) supaya `<main>` pembungkus lama tidak bersarang di dalam `SellerShell`.
+- Produk seller tetap kartu grid 1/2/3 kolom, bukan tabel: aksi stok inline dan pilihan massal berada di kartu, dan E2E catalog-products bergantung pada `prd-item`. Spec diselaraskan.
+- Pesanan seller memakai tab status (Menunggu, Diterima, Diantar, Selesai, Semua) tanpa angka per tab (tanpa endpoint baru); Terima di daftar hijau, di detail oranye.
+- Logout seller dipindah dari dasbor ke halaman Akun (`seller-logout`, gaya bahaya).
+- Panel riwayat pengaturan admin tampil di bawah tabel (bukan baris bersarang) agar tabel dan kartu memakai satu markup riwayat.
+- `ResponsiveTable` menambah prop `rowTestid`, `rowAttrs`, `emptyTestid`, `errorTestid`, `onmore`/`moreLabel` agar testid dan atribut E2E lama tetap ada; id baris boleh `string | number`.
+- Lebar rail admin 4,5 rem ditambahkan sebagai `width.rail` di `tailwind.config.ts` [DERIVED] (tidak ada token di tokens.css).
+
 ## Open questions
 - Filter dan tab ke URL (temuan 13) dan angka tab per status dari endpoint: perlu keputusan pemilik; tidak dikerjakan di change ini.
 - `Input` dengan `autocomplete`/`name` bawaan (temuan 14): audit per form dikerjakan bersama tiap halaman yang disentuh, tanpa mengubah API `Input`.

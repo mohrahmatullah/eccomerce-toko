@@ -16,7 +16,9 @@
 	import Input from '#lib/components/ui/Input.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
-	import Table from '#lib/components/ui/Table.svelte';
+	import type { Column } from '#lib/components/ui/dataTable.ts';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import ResponsiveTable from '#lib/components/ui/ResponsiveTable.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { messageOf } from '#lib/errors.ts';
 
@@ -54,6 +56,7 @@
 	});
 
 	async function load() {
+		error = '';
 		try {
 			rows = await listAnnouncements();
 		} catch (e) {
@@ -64,6 +67,21 @@
 		}
 	}
 	onMount(load);
+
+	const audienceLabel = (a: Announcement) =>
+		audiences.find((x) => x.value === a.audience)?.label ?? '';
+	const columns: Column<Announcement>[] = [
+		{ key: 'title', label: 'Judul', custom: true, value: (a) => a.title },
+		{ key: 'audience', label: 'Untuk', value: audienceLabel },
+		{ key: 'window', label: 'Tampil', custom: true, value: (a) => a.starts_at },
+		{
+			key: 'status',
+			label: 'Status',
+			custom: true,
+			value: (a) => (a.is_active ? 'Aktif' : 'Nonaktif')
+		},
+		{ key: 'action', label: 'Aksi', custom: true, value: () => '' }
+	];
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
@@ -108,64 +126,52 @@
 
 <svelte:head><title>Pengumuman · Admin DariDanKe</title></svelte:head>
 
-<div class="flex items-center justify-between">
-	<h1 class="text-2xl font-semibold">Pengumuman</h1>
-	{#if !denied}<Button onclick={() => (open = true)} data-testid="ann-create">
-			Buat pengumuman
-		</Button>{/if}
-</div>
+<PageHeader title="Pengumuman" sub="Banner untuk pembeli dan penjual">
+	{#snippet actions()}
+		{#if !denied}<Button onclick={() => (open = true)} data-testid="ann-create">
+				Buat pengumuman
+			</Button>{/if}
+	{/snippet}
+</PageHeader>
 {#if denied}
 	<div role="alert" class="rounded-card border border-border-admin bg-surface p-4">
 		Anda tidak memiliki izin untuk tindakan ini.
 	</div>
 {:else}
-	{#if error}<ErrorBanner message={error} />{/if}
-	{#if loading}
-		<p>Memuat…</p>
-	{:else if rows.length === 0}
-		<p data-testid="ann-empty">Belum ada pengumuman.</p>
-	{:else}
-		<Table caption="Pengumuman" testid="admin-announcements">
-			{#snippet head()}
-				<th class="px-3">Judul</th><th class="px-3">Untuk</th><th class="px-3">Tampil</th>
-				<th class="px-3">Status</th><th class="px-3"><span class="sr-only">Aksi</span></th>
-			{/snippet}
-			{#each rows as a (a.id)}
-				<tr data-testid="ann-row">
-					<td class="px-3">
-						<span class="font-medium" data-testid="ann-title">{a.title}</span>
-						<span class="block text-xs text-muted">{a.body}</span>
-					</td>
-					<td class="px-3">{audiences.find((x) => x.value === a.audience)?.label}</td>
-					<td class="px-3 text-sm">{dateTime(a.starts_at)} – {dateTime(a.ends_at)}</td>
-					<td class="px-3">
-						<StatusBadge
-							label={a.is_active ? 'Aktif' : 'Nonaktif'}
-							tone={a.is_active ? 'success' : 'neutral'}
-						/>
-					</td>
-					<td class="px-3">
-						<div class="flex gap-2">
-							<Button
-								variant="secondary"
-								onclick={() => act(() => patchAnnouncement(a.id, { is_active: !a.is_active }))}
-								data-testid="ann-toggle"
-							>
-								{a.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-							</Button>
-							<Button
-								variant="danger"
-								onclick={() => act(() => deleteAnnouncement(a.id))}
-								data-testid="ann-delete"
-							>
-								Hapus
-							</Button>
-						</div>
-					</td>
-				</tr>
-			{/each}
-		</Table>
-	{/if}
+	<ResponsiveTable
+		caption="Pengumuman"
+		testid="admin-announcements"
+		rowTestid="ann-row"
+		emptyTestid="ann-empty"
+		{columns}
+		{rows}
+		{loading}
+		{error}
+		onretry={load}
+		emptyTitle="Belum ada pengumuman"
+		emptyMessage="Buat pengumuman dengan tombol di kanan atas."
+	>
+		{#snippet cell(a, c)}
+			{#if c.key === 'title'}
+				{@render title(a)}
+			{:else if c.key === 'window'}
+				<span class="text-sm tabular-nums">{dateTime(a.starts_at)} – {dateTime(a.ends_at)}</span>
+			{:else if c.key === 'status'}
+				{@render badge(a)}
+			{:else}
+				{@render actions(a)}
+			{/if}
+		{/snippet}
+		{#snippet card(a)}
+			<div class="flex items-center justify-between gap-3">
+				{@render title(a)}
+				{@render badge(a)}
+			</div>
+			<p class="text-sm text-muted">{audienceLabel(a)}</p>
+			<p class="text-sm tabular-nums text-muted">{dateTime(a.starts_at)} – {dateTime(a.ends_at)}</p>
+			<div class="mt-2">{@render actions(a)}</div>
+		{/snippet}
+	</ResponsiveTable>
 {/if}
 
 {#if open}
@@ -213,3 +219,36 @@
 		</form>
 	</Modal>
 {/if}
+
+{#snippet title(a: Announcement)}
+	<span>
+		<span class="font-medium" data-testid="ann-title">{a.title}</span>
+		<span class="block text-xs text-muted">{a.body}</span>
+	</span>
+{/snippet}
+
+{#snippet badge(a: Announcement)}
+	<StatusBadge
+		label={a.is_active ? 'Aktif' : 'Nonaktif'}
+		tone={a.is_active ? 'success' : 'neutral'}
+	/>
+{/snippet}
+
+{#snippet actions(a: Announcement)}
+	<div class="flex gap-2">
+		<Button
+			variant="secondary"
+			onclick={() => act(() => patchAnnouncement(a.id, { is_active: !a.is_active }))}
+			data-testid="ann-toggle"
+		>
+			{a.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+		</Button>
+		<Button
+			variant="danger"
+			onclick={() => act(() => deleteAnnouncement(a.id))}
+			data-testid="ann-delete"
+		>
+			Hapus
+		</Button>
+	</div>
+{/snippet}
