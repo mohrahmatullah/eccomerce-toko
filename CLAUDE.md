@@ -49,7 +49,7 @@ npx playwright test e2e/tests/<change>/<id>.spec.ts --headed   # one scenario
 ```bash
 (cd mobile-buyer && flutter pub get) && (cd mobile-seller && flutter pub get)
 (cd mobile-buyer && flutter build apk --debug --flavor dev --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1)   # APK 1; the app needs API_BASE_URL at runtime (10.0.2.2 = host from the emulator) -> build/app/outputs/flutter-apk/app-dev-debug.apk (first build ~12 min: Gradle downloads)
-(cd mobile-seller && flutter build apk --debug --flavor dev)                             # APK 2
+(cd mobile-seller && flutter build apk --debug --flavor dev --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1)   # APK 2 (tanpa define app berhenti di spinner; `flutter build` tidak punya `--no-daemon`: pakai `GRADLE_OPTS="-Xmx1g -Dorg.gradle.daemon=false"`)
 (cd mobile-buyer && flutter build appbundle --release --flavor prod)                     # TODO(verify) release AAB, CI keys
 (cd mobile-seller && flutter build appbundle --release --flavor prod)                    # TODO(verify)
 emulator -avd daridanke_api35 -no-snapshot               # AVD verified 2026-12-05

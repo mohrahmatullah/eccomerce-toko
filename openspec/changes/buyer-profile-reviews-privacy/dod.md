@@ -9,7 +9,7 @@
 - A3 PASS: `cargo test --workspace -j 2 --no-fail-fast` 461 passed, 0 failed (setelah memperbaiki `foundation_seed` 75 -> 83 key dan katalog error 51 -> 53).
 - A4 PASS: OpenAPI diregenerasi; `gen_dart_api.py --check` exit 0; `cargo sqlx prepare --check` OK (kueri runtime, bukti lemah).
 - A5 PASS: Playwright `buyer-profile-reviews-privacy` 17 tes (api 11, global 3, web 2 + ...), `--workers=1 --no-deps`, hijau dua kali (51.7 s, 42.1 s). Run penuh `npx playwright test` tidak dijalankan (cart-checkout-cod C03 diketahui gagal, di luar change).
-- A5m BELUM DIVERIFIKASI: APK debug tidak dibangun, Maestro tidak dijalankan. Flow C01, C02, C06, C07, C08, C09, E07 ditulis; C03 belum.
+- A5m SEBAGIAN (Verified 2026-12-12 on 16bbcbd): APK dibangun; Maestro C01, C02, C03, C06, C07, C08, C09, E07 lulus (putaran 2: 8/8; putaran 1: C06 gagal sekali, tidak terulang 3x). Belum ada runner satu perintah untuk `include-tags` (prasyarat setting).
 - A6 PASS: IDOR 404 (ekspor, order, ulasan), peran 403 (penjual mengulas, mediator moderasi), 426 versi lama, 403 CONSENT_REQUIRED.
 - A7 PASS: fmt, clippy -D warnings, lint:routes, sql_concat_lint; web lint + svelte-check 0 error + vitest 135; flutter analyze bersih; Flutter buyer 132, seller 117.
 - A8 PASS: `docs/privacy.md`, `docs/runbooks/data-incident.md`, `scripts/check-runbooks.sh` (OK, ditambahkan ke CI).

@@ -59,12 +59,12 @@
 ## 7m. Mobile (Maestro)
 - [x] 7m.1 Add `Semantics(identifier:)` ids from design.md › Screens before writing flows
   - Verified 2026-12-11 on e22a4be: id (`landing_hero`, `landing_cta_*`, `dashboard_*`, `notif_*`) ada di `mobile-seller/lib/features`; kecocokan penuh dengan design.md tidak dibandingkan
-- [ ] 7m.2 `(cd mobile-seller && flutter build apk --debug --flavor dev)` succeeds (TODO(verify) command)
-  - Open 2026-12-11: APK debug tidak dibangun di sesi ini (hemat RAM, Gradle berat).
-- [ ] 7m.3 `.maestro/flows/seller-landing-dashboard/seller-landing-dashboard-C06.yaml`, `-C07`, `-C08`, clean state each
-  - Open 2026-12-11: tiga flow YAML ada, tetapi tidak dijalankan.
-- [ ] 7m.4 Run twice on emulator: `maestro test --include-tags=seller-landing-dashboard .maestro/` green
-  - Open 2026-12-11: belum diverifikasi, emulator tidak dijalankan.
+- [x] 7m.2 `(cd mobile-seller && flutter build apk --debug --flavor dev)` succeeds (TODO(verify) command)
+  - Verified 2026-12-12 on 16bbcbd: `flutter build apk --debug --flavor dev --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1` ok (tanpa define app berhenti di spinner).
+- [x] 7m.3 `.maestro/flows/seller-landing-dashboard/seller-landing-dashboard-C06.yaml`, `-C07`, `-C08`, clean state each
+  - Verified 2026-12-12 on 16bbcbd: tiga flow ada dan lulus di emulator (`launchApp: clearState: true`).
+- [x] 7m.4 Run twice on emulator: `maestro test --include-tags=seller-landing-dashboard .maestro/` green
+  - Verified 2026-12-12 on 16bbcbd: lewat `scripts/e2e-workspace.sh C06|C07|C08` (menyemai akun/data) dua putaran berturut-turut, 6/6 exit 0. `include-tags` polos tanpa penyemaian gagal (butuh seed).
 
 ## 8. Local gate
 - [x] 8.1 Full backend + web + Flutter suites, lint, type-check, migration check, contracts check

@@ -65,11 +65,12 @@
 ## 7m. Mobile (Maestro)
 - [x] 7m.1 Add `Semantics(identifier:)` ids from design.md › Screens before writing flows
   - Verified 2026-12-11 on 2bf5894: id Semantics dipakai widget test (`find.bySemanticsIdentifier`)
-- [ ] 7m.2 Debug APK builds for both apps (TODO(verify) `flutter build apk --debug --flavor dev` in each)
-  - Terbuka: APK tidak dibangun di sesi ini (batas RAM; Gradle + emulator berat).
-- [ ] 7m.3 `.maestro/flows/buyer-profile-reviews-privacy/` flows C01, C02, C03, C06, C07, C08, C09, E07, clean state each
-  - Sebagian: flow C01, C02, C06, C07, C08, C09, E07 ditulis (belum dijalankan); C03 belum ditulis (butuh pesanan terkirim tersemai).
-- [ ] 7m.4 (terbuka: emulator tidak dijalankan) Run twice on emulator: `maestro test --include-tags=buyer-profile-reviews-privacy .maestro/` green
+- [x] 7m.2 Debug APK builds for both apps (TODO(verify) `flutter build apk --debug --flavor dev` in each)
+  - Verified 2026-12-12 on 16bbcbd: kedua APK dev dibangun dengan `API_BASE_URL=http://10.0.2.2:8080/api/v1`, `GRADLE_OPTS="-Xmx1g -Dorg.gradle.daemon=false"`.
+- [x] 7m.3 `.maestro/flows/buyer-profile-reviews-privacy/` flows C01, C02, C03, C06, C07, C08, C09, E07, clean state each
+  - Verified 2026-12-12 on 16bbcbd: kedelapan flow ada dan lulus; C03 baru (`scripts/e2e-reviews.sh`, pesanan DELIVERED_PAID disemai). Perbaikan: C06/C09/E07 memakai wait dan regex teks; ditemukan bug dialog ulasan (halaman ulasan tertutup dialog) dan diperbaiki di `order_detail_page.dart`.
+- [ ] 7m.4 Run twice on emulator: `maestro test --include-tags=buyer-profile-reviews-privacy .maestro/` green
+  - Sebagian, Verified 2026-12-12 on 16bbcbd: flow dijalankan satu per satu dengan prasyarat setting (C06/C07/C08/C09 butuh `set-setting.sh`) dua putaran. Putaran 1: C06 gagal sekali (tidak terulang: putaran 2 dan 3 putaran tambahan lulus), 7/8 lulus; putaran 2: 8/8 lulus. `include-tags` polos tidak hijau (prasyarat setting dan seed). Tetap terbuka sampai ada runner satu perintah dengan prasyarat otomatis.
 
 ## 8. Local gate
 - [x] 8.1 Full backend + web + Flutter suites, lint, type-check, migration check, contracts check
