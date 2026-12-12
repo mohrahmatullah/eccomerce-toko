@@ -43,7 +43,9 @@ describe('halaman strike penjual', () => {
 	it('tanpa strike: keadaan kosong, tanpa banner', async () => {
 		vi.mocked(api.getStrikes).mockResolvedValue(sum(0, false));
 		render(Page);
-		expect((await screen.findByTestId('strikes-empty')).textContent).toBe('Belum ada strike');
+		expect((await screen.findByTestId('strikes-empty')).textContent?.trim()).toBe(
+			'Belum ada strike'
+		);
 		expect(screen.queryByTestId('strikes-warning-banner')).toBeNull();
 	});
 	it('mengirim banding dengan alasan', async () => {

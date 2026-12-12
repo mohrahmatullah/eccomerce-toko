@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
@@ -11,7 +11,7 @@
 		type ProductInput,
 		type Unit
 	} from '#lib/api/seller.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
@@ -27,6 +27,13 @@
 
 	// Nilai awal formulir diambil sekali dari `product` (halaman memasang ulang komponen bila produk berganti).
 	const p0 = untrack(() => product);
+	const FIELD_ORDER = ['name', 'price', 'stock', 'photos'];
+	const FIELD_ID: Record<string, string> = {
+		name: 'prd-name',
+		price: 'prd-price',
+		stock: 'prd-stock',
+		photos: 'prd-photo'
+	};
 	let name = $state(p0?.name ?? '');
 	let description = $state(p0?.description ?? '');
 	let categoryId = $state(p0?.category_id ?? '');
@@ -81,7 +88,13 @@
 			trackStock,
 			photos: mediaIds.length
 		});
-		if (Object.keys(errors).length) return;
+		const first = FIELD_ORDER.find((k) => errors[k]);
+		if (first) {
+			// Fokus ke kolom salah pertama sesuai urutan visual (setelah galat dirender).
+			await tick();
+			document.getElementById(FIELD_ID[first])?.focus();
+			return;
+		}
 		busy = true;
 		try {
 			const r = await save({
@@ -107,68 +120,94 @@
 	}
 </script>
 
-<form class="flex flex-col gap-3" onsubmit={submit}>
-	<Input
-		id="prd-name"
-		label="Nama produk"
-		bind:value={name}
-		error={errors.name}
-		data-testid="prd-name"
-	/>
-	<Textarea id="prd-desc" label="Deskripsi" bind:value={description} />
-	<Select id="prd-category" label="Kategori" options={categories} bind:value={categoryId} />
-	<Input
-		id="prd-price"
-		label="Harga (Rupiah)"
-		inputmode="numeric"
-		bind:value={price}
-		error={errors.price}
-		data-testid="prd-price"
-	/>
-	<Select
-		id="prd-unit"
-		label="Satuan"
-		options={UNITS.map((u) => ({ value: u, label: u }))}
-		bind:value={unit}
-	/>
-	<label class="flex items-center gap-2 text-sm" for="prd-track">
-		<input id="prd-track" type="checkbox" bind:checked={trackStock} />
-		Lacak stok
-	</label>
-	<Input
-		id="prd-stock"
-		label="Stok"
-		inputmode="decimal"
-		bind:value={stock}
-		error={errors.stock}
-		data-testid="prd-stock"
-	/>
-	<Select
-		id="prd-status"
-		label="Status"
-		options={[
-			{ value: 'ACTIVE', label: 'Aktif' },
-			{ value: 'INACTIVE', label: 'Nonaktif' }
-		]}
-		bind:value={status}
-	/>
-	<label class="flex flex-col gap-1 text-sm font-medium" for="prd-photo">
-		Foto produk ({mediaIds.length}/5)
-		<input
-			id="prd-photo"
-			type="file"
-			accept="image/jpeg,image/png,image/webp"
-			disabled={uploading || mediaIds.length >= 5}
-			onchange={addPhoto}
-			data-testid="prd-photo"
+<form class="flex flex-col gap-4 pb-2" onsubmit={submit} novalidate>
+	<fieldset class="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card">
+		<legend class="px-1 text-sm font-semibold text-muted">Informasi dasar</legend>
+		<Input
+			id="prd-name"
+			label="Nama produk"
+			bind:value={name}
+			error={errors.name}
+			data-testid="prd-name"
+			autocomplete="off"
 		/>
-		{#if errors.photos}<span class="text-danger">{errors.photos}</span>{/if}
-	</label>
+		<Textarea id="prd-desc" label="Deskripsi" bind:value={description} />
+		<Select id="prd-category" label="Kategori" options={categories} bind:value={categoryId} />
+	</fieldset>
+
+	<fieldset class="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card">
+		<legend class="px-1 text-sm font-semibold text-muted">Harga dan stok</legend>
+		<div class="grid gap-3 sm:grid-cols-2">
+			<Input
+				id="prd-price"
+				label="Harga (Rupiah)"
+				inputmode="numeric"
+				bind:value={price}
+				error={errors.price}
+				data-testid="prd-price"
+				autocomplete="off"
+			/>
+			<Select
+				id="prd-unit"
+				label="Satuan"
+				options={UNITS.map((u) => ({ value: u, label: u }))}
+				bind:value={unit}
+			/>
+		</div>
+		<label class="flex min-h-touch items-center gap-2 text-sm" for="prd-track">
+			<input id="prd-track" type="checkbox" bind:checked={trackStock} />
+			Lacak stok
+		</label>
+		<Input
+			id="prd-stock"
+			label="Stok"
+			inputmode="decimal"
+			bind:value={stock}
+			error={errors.stock}
+			data-testid="prd-stock"
+			autocomplete="off"
+		/>
+	</fieldset>
+
+	<fieldset class="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card">
+		<legend class="px-1 text-sm font-semibold text-muted">Foto dan status</legend>
+		<label class="flex flex-col gap-1 text-sm font-medium" for="prd-photo">
+			Foto produk ({mediaIds.length}/5)
+			<input
+				id="prd-photo"
+				type="file"
+				accept="image/jpeg,image/png,image/webp"
+				disabled={uploading || mediaIds.length >= 5}
+				onchange={addPhoto}
+				aria-invalid={errors.photos ? 'true' : undefined}
+				aria-describedby={errors.photos ? 'prd-photo-error' : undefined}
+				class="min-h-button rounded-button focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				data-testid="prd-photo"
+			/>
+			{#if errors.photos}<span id="prd-photo-error" class="text-danger">{errors.photos}</span>{/if}
+		</label>
+		<Select
+			id="prd-status"
+			label="Status"
+			options={[
+				{ value: 'ACTIVE', label: 'Aktif' },
+				{ value: 'INACTIVE', label: 'Nonaktif' }
+			]}
+			bind:value={status}
+		/>
+	</fieldset>
+
 	{#if notice}<p role="status" class="rounded-button bg-primary-tint px-3 py-2 text-sm">
 			{notice}
 		</p>{/if}
-	{#if error}<ErrorBanner message={error} />{/if}
-	<Button type="submit" variant="cta" loading={busy || uploading} data-testid="prd-save">
-		Simpan
-	</Button>
+	{#if error}<ErrorState message={error} />{/if}
+	<!-- Lengket di atas bilah tab ponsel agar Simpan selalu terjangkau. -->
+	<div
+		class="sticky bottom-20 z-10 rounded-card bg-surface p-3 shadow-card md:bottom-0"
+		data-testid="prd-savebar"
+	>
+		<Button type="submit" variant="cta" loading={busy || uploading} data-testid="prd-save">
+			Simpan
+		</Button>
+	</div>
 </form>

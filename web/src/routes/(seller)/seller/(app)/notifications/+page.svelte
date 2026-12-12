@@ -9,8 +9,12 @@
 		subscribeWebPush,
 		type NotificationRow
 	} from '#lib/api/seller.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
+	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
 	import { messageOf } from '#lib/errors.ts';
 
 	const SOUND_KEY = 'ddk_notif_sound';
@@ -23,6 +27,7 @@
 	let timer: ReturnType<typeof setInterval> | undefined;
 
 	async function load(silent = false) {
+		error = silent ? error : '';
 		try {
 			rows = await listNotifications();
 		} catch (e) {
@@ -117,14 +122,13 @@
 
 <svelte:head><title>Notifikasi · Penjual DariDanKe</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">Notifikasi</h1>
-<a class="text-primary underline" href={resolve('/(seller)/seller/(app)/dashboard')}>← Dasbor</a>
-{#if error}<ErrorBanner message={error} />{/if}
+<PageHeader title="Notifikasi" sub="Pemberitahuan pesanan dan toko" />
+{#if error}<ErrorState message={error} onretry={() => load()} />{/if}
 {#if forbidden}
 	<p role="alert" data-testid="notifications-forbidden">Sesi tidak berlaku untuk aplikasi ini.</p>
 {:else}
 	<div class="flex flex-wrap items-center gap-3">
-		<label class="flex items-center gap-2">
+		<label class="flex min-h-touch items-center gap-2">
 			<input type="checkbox" checked={sound} onchange={toggleSound} data-testid="sound-toggle" />
 			Suara notifikasi
 		</label>
@@ -134,27 +138,38 @@
 	</div>
 	{#if hint}<p role="status" data-testid="push-hint">{hint}</p>{/if}
 	{#if loading}
-		<p>Memuat…</p>
+		<Skeleton variant="card" lines={3} />
 	{:else if rows.length === 0}
-		<p data-testid="notifications-empty">Belum ada notifikasi.</p>
+		{#if !error}
+			<EmptyState
+				testid="notifications-empty"
+				title="Belum ada notifikasi"
+				message="Pesanan baru dan kabar toko muncul di sini."
+			/>
+		{/if}
 	{:else}
-		<ul class="flex flex-col gap-2" data-testid="notifications-list">
+		<ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="notifications-list">
 			{#each rows as n (n.id)}
 				<li
-					class="rounded-card bg-surface p-3 shadow-card"
+					class="flex min-w-0 flex-col gap-2 rounded-card bg-surface p-4 shadow-card"
 					data-testid="notification-item"
 					data-read={n.read}
 				>
-					<div class="flex items-center justify-between gap-3">
+					<div class="flex items-start justify-between gap-3">
 						<span class={n.read ? 'text-muted' : 'font-semibold'}>{n.title}</span>
-						<span class="text-sm text-muted">{when(n.created_at)}</span>
+						{#if n.read}
+							<StatusBadge label="Dibaca" tone="neutral" testid="notification-read" />
+						{:else}
+							<StatusBadge label="Baru" tone="info" testid="notification-new" />
+						{/if}
 					</div>
-					{#if n.read}
-						<span class="text-sm text-muted" data-testid="notification-read">Dibaca</span>
-					{:else}
-						<Button variant="secondary" onclick={() => read(n)} data-testid="notification-mark">
-							Tandai dibaca
-						</Button>
+					<span class="text-sm tabular-nums text-muted">{when(n.created_at)}</span>
+					{#if !n.read}
+						<div>
+							<Button variant="secondary" onclick={() => read(n)} data-testid="notification-mark">
+								Tandai dibaca
+							</Button>
+						</div>
 					{/if}
 				</li>
 			{/each}

@@ -12,8 +12,11 @@
 		type MyStore
 	} from '#lib/api/seller.ts';
 	import { ApiError } from '#lib/api/client.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
+	import LinkButton from '#lib/components/ui/LinkButton.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
@@ -59,6 +62,7 @@
 	}
 
 	async function load() {
+		error = '';
 		try {
 			store = await getMyStore();
 			radius = String(store.delivery_radius_m);
@@ -91,12 +95,16 @@
 
 <svelte:head><title>Toko saya · DariDanKe</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">Toko saya</h1>
+<PageHeader title="Toko saya" sub="Status, jam buka, dan pengantaran" />
 
+{#if error}<ErrorState message={error} onretry={load} />{/if}
+{#if notice}<p role="status" class="rounded-button bg-primary-tint px-3 py-2 text-sm">
+		{notice}
+	</p>{/if}
 {#if loading}
-	<p>Memuat…</p>
+	<Skeleton variant="card" lines={3} />
 {:else if store}
-	<div class="flex items-center justify-between">
+	<div class="flex items-center justify-between rounded-card bg-surface p-4 shadow-card">
 		<span class="font-semibold" data-testid="store-name">{store.name}</span>
 		<StatusBadge
 			testid="store-status"
@@ -124,128 +132,129 @@
 	{/if}
 
 	{#if store.status === 'ACTIVE'}
-		<section class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
-			<h2 class="font-semibold">Buka atau tutup</h2>
-			<p class="text-sm" data-testid="store-open-state">
-				{store.open_effective ? 'Toko sedang buka.' : 'Toko sedang tutup.'}
-			</p>
-			<Button
-				type="button"
-				variant="secondary"
-				loading={busy}
-				onclick={() => run(() => setOpen(!store!.open_manual), 'Status buka diperbarui.')}
-				data-testid="store-toggle-open"
-			>
-				{store.open_manual ? 'Tutup toko' : 'Buka toko'}
-			</Button>
-		</section>
-
-		<section class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
-			<h2 class="font-semibold">Radius antar</h2>
-			<Input id="store-radius" label="Meter" inputmode="numeric" bind:value={radius} />
-			<Button
-				type="button"
-				variant="secondary"
-				loading={busy}
-				onclick={() => run(() => setRadius(Number(radius)), 'Radius disimpan.')}
-				data-testid="store-radius-save"
-			>
-				Simpan radius
-			</Button>
-		</section>
-
-		<section class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
-			<h2 class="font-semibold">Ongkos kirim</h2>
-			<Select
-				id="store-fee-mode"
-				label="Jenis tarif"
-				options={feeOptions}
-				bind:value={feeMode}
-				data-testid="store-fee-mode"
-			/>
-			{#if feeMode === 'FLAT'}
-				<Input
-					id="store-fee-flat"
-					label="Tarif (Rupiah)"
-					inputmode="numeric"
-					bind:value={feeFlat}
-					data-testid="store-fee-flat"
-				/>
-			{:else if feeMode === 'TIERED'}
-				{#each tiers as t, n (n)}
-					<div class="flex gap-2" data-testid="store-fee-tier">
-						<Input
-							id="store-tier-m-{n}"
-							label="Sampai (meter)"
-							inputmode="numeric"
-							bind:value={t.up_to_m}
-						/>
-						<Input
-							id="store-tier-fee-{n}"
-							label="Tarif (Rupiah)"
-							inputmode="numeric"
-							bind:value={t.fee}
-						/>
-					</div>
-				{/each}
-				<Button
-					type="button"
-					variant="secondary"
-					disabled={tiers.length >= 10}
-					onclick={() => (tiers = [...tiers, { up_to_m: '', fee: '' }])}
-					data-testid="store-fee-add-tier"
-				>
-					Tambah tingkat
-				</Button>
-			{/if}
-			<Button
-				type="button"
-				variant="secondary"
-				loading={busy}
-				onclick={saveFee}
-				data-testid="store-fee-save"
-			>
-				Simpan ongkir
-			</Button>
-		</section>
-
-		<section class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
-			<h2 class="font-semibold">Ubah lokasi</h2>
-			{#if store.location_pending}
-				<p class="text-sm" data-testid="store-location-pending">Menunggu persetujuan.</p>
-			{:else}
-				<Input id="store-lat" label="Lintang" inputmode="decimal" bind:value={lat} />
-				<Input id="store-lng" label="Bujur" inputmode="decimal" bind:value={lng} />
+		<div class="grid items-start gap-4 md:grid-cols-2" data-testid="store-settings">
+			<section class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
+				<h2 class="font-semibold">Buka atau tutup</h2>
+				<p class="text-sm" data-testid="store-open-state">
+					{store.open_effective ? 'Toko sedang buka.' : 'Toko sedang tutup.'}
+				</p>
 				<Button
 					type="button"
 					variant="secondary"
 					loading={busy}
-					disabled={!lat || !lng}
-					onclick={() =>
-						run(
-							() => requestLocationChange(Number(lat), Number(lng)),
-							'Permintaan lokasi dikirim.'
-						)}
-					data-testid="store-location-submit"
+					onclick={() => run(() => setOpen(!store!.open_manual), 'Status buka diperbarui.')}
+					data-testid="store-toggle-open"
 				>
-					Ajukan lokasi baru
+					{store.open_manual ? 'Tutup toko' : 'Buka toko'}
 				</Button>
-			{/if}
-		</section>
+			</section>
+
+			<section class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
+				<h2 class="font-semibold">Radius antar</h2>
+				<Input id="store-radius" label="Meter" inputmode="numeric" bind:value={radius} />
+				<Button
+					type="button"
+					variant="secondary"
+					loading={busy}
+					onclick={() => run(() => setRadius(Number(radius)), 'Radius disimpan.')}
+					data-testid="store-radius-save"
+				>
+					Simpan radius
+				</Button>
+			</section>
+
+			<section class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
+				<h2 class="font-semibold">Ongkos kirim</h2>
+				<Select
+					id="store-fee-mode"
+					label="Jenis tarif"
+					options={feeOptions}
+					bind:value={feeMode}
+					data-testid="store-fee-mode"
+				/>
+				{#if feeMode === 'FLAT'}
+					<Input
+						id="store-fee-flat"
+						label="Tarif (Rupiah)"
+						inputmode="numeric"
+						bind:value={feeFlat}
+						data-testid="store-fee-flat"
+					/>
+				{:else if feeMode === 'TIERED'}
+					{#each tiers as t, n (n)}
+						<div class="grid grid-cols-2 gap-2" data-testid="store-fee-tier">
+							<Input
+								id="store-tier-m-{n}"
+								label="Sampai (meter)"
+								inputmode="numeric"
+								bind:value={t.up_to_m}
+							/>
+							<Input
+								id="store-tier-fee-{n}"
+								label="Tarif (Rupiah)"
+								inputmode="numeric"
+								bind:value={t.fee}
+							/>
+						</div>
+					{/each}
+					<Button
+						type="button"
+						variant="secondary"
+						disabled={tiers.length >= 10}
+						onclick={() => (tiers = [...tiers, { up_to_m: '', fee: '' }])}
+						data-testid="store-fee-add-tier"
+					>
+						Tambah tingkat
+					</Button>
+				{/if}
+				<Button
+					type="button"
+					variant="secondary"
+					loading={busy}
+					onclick={saveFee}
+					data-testid="store-fee-save"
+				>
+					Simpan ongkir
+				</Button>
+			</section>
+
+			<section class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card">
+				<h2 class="font-semibold">Ubah lokasi</h2>
+				{#if store.location_pending}
+					<p
+						class="inline-flex items-center gap-2 rounded-button bg-warning-soft px-3 py-2 text-sm font-medium"
+						data-testid="store-location-pending"
+					>
+						<span class="size-2 rounded-chip bg-warning" aria-hidden="true"></span>Menunggu
+						persetujuan.
+					</p>
+				{:else}
+					<Input id="store-lat" label="Lintang" inputmode="decimal" bind:value={lat} />
+					<Input id="store-lng" label="Bujur" inputmode="decimal" bind:value={lng} />
+					<Button
+						type="button"
+						variant="secondary"
+						loading={busy}
+						disabled={!lat || !lng}
+						onclick={() =>
+							run(
+								() => requestLocationChange(Number(lat), Number(lng)),
+								'Permintaan lokasi dikirim.'
+							)}
+						data-testid="store-location-submit"
+					>
+						Ajukan lokasi baru
+					</Button>
+				{/if}
+			</section>
+		</div>
 	{:else if store.status === 'REJECTED'}
-		<a
-			href={resolve('/(seller)/seller/(auth)/register')}
-			class="inline-flex min-h-button items-center justify-center rounded-button bg-primary px-4 font-medium text-primary-fg hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-			data-testid="store-resubmit"
-		>
-			Perbaiki dan kirim ulang
-		</a>
+		<div>
+			<LinkButton href={resolve('/(seller)/seller/(auth)/register')} data-testid="store-resubmit">
+				Perbaiki dan kirim ulang
+			</LinkButton>
+		</div>
 	{:else if store.status === 'PENDING_REVIEW'}
 		<p data-testid="store-pending">Pendaftaran Anda sedang ditinjau admin.</p>
 	{/if}
 {/if}
-
-{#if notice}<p role="status" class="rounded-button bg-primary-tint px-3 py-2 text-sm">
-		{notice}
-	</p>{/if}
-{#if error}<ErrorBanner message={error} />{/if}

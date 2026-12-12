@@ -8,11 +8,16 @@
 		setStock,
 		type Product
 	} from '#lib/api/seller.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
+	import LinkButton from '#lib/components/ui/LinkButton.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Select from '#lib/components/ui/Select.svelte';
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
+	import { rupiah } from '#lib/components/orders/status.ts';
 	import { messageOf } from '#lib/errors.ts';
 
 	let rows = $state<Product[]>([]);
@@ -26,7 +31,8 @@
 	let next = $state<string | null>(null);
 
 	async function load(more = false) {
-		loading = true;
+		// Pemuatan pertama menampilkan kerangka; muat ulang menjaga data lama tetap tampil.
+		loading = rows.length === 0;
 		error = '';
 		try {
 			const r = await listProducts({ q, status, cursor: more && next ? next : undefined });
@@ -58,24 +64,33 @@
 
 <svelte:head><title>Produk · DariDanKe</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">Produk</h1>
-
-<a
-	href={resolve('/(seller)/seller/(app)/products/new')}
-	class="inline-flex min-h-button items-center justify-center rounded-button bg-accent px-4 font-semibold text-accent-fg hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-	data-testid="prd-add"
->
-	Tambah produk
-</a>
+<PageHeader title="Produk" sub="Kelola katalog, harga, dan stok">
+	{#snippet actions()}
+		<LinkButton
+			variant="cta"
+			href={resolve('/(seller)/seller/(app)/products/new')}
+			data-testid="prd-add"
+		>
+			Tambah produk
+		</LinkButton>
+	{/snippet}
+</PageHeader>
 
 <form
-	class="flex flex-col gap-2"
+	class="grid items-end gap-3 sm:grid-cols-[1fr_12rem_auto]"
 	onsubmit={(e) => {
 		e.preventDefault();
 		load();
 	}}
 >
-	<Input id="prd-q" label="Cari nama" bind:value={q} data-testid="prd-search" />
+	<Input
+		id="prd-q"
+		label="Cari nama"
+		type="search"
+		autocomplete="off"
+		bind:value={q}
+		data-testid="prd-search"
+	/>
 	<Select
 		id="prd-filter"
 		label="Status"
@@ -110,39 +125,70 @@
 	</div>
 {/if}
 
+{#if notice}<p role="status" class="rounded-button bg-primary-tint px-3 py-2 text-sm">
+		{notice}
+	</p>{/if}
+{#if error}<ErrorState message={error} onretry={() => load()} />{/if}
+
 {#if loading}
-	<p>Memuat…</p>
+	<Skeleton variant="card" lines={4} />
 {:else if rows.length === 0}
-	<p data-testid="prd-empty">Belum ada produk.</p>
+	{#if !error}
+		<EmptyState
+			testid="prd-empty"
+			title="Belum ada produk"
+			message="Tambahkan produk pertama Anda dengan tombol Tambah produk."
+		/>
+	{/if}
 {:else}
-	<ul class="flex flex-col gap-2">
+	<ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
 		{#each rows as p (p.id)}
 			<li
-				class="flex flex-col gap-2 rounded-card bg-surface p-4 shadow-card"
+				class="flex min-w-0 flex-col gap-3 rounded-card bg-surface p-4 shadow-card"
 				data-testid="prd-item"
 			>
-				<label class="flex items-center gap-2 font-semibold" for="sel-{p.id}">
-					<input id="sel-{p.id}" type="checkbox" bind:group={selected} value={p.id} />
-					<a href={resolve('/(seller)/seller/(app)/products/[id]', { id: p.id })}>{p.name}</a>
-				</label>
-				<div class="flex items-center justify-between text-sm">
-					<span>Rp {p.price.toLocaleString('id-ID')} / {p.unit}</span>
-					<StatusBadge
-						label={p.sold_out ? 'Habis' : p.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif'}
-						tone={p.sold_out ? 'danger' : p.status === 'ACTIVE' ? 'success' : 'warning'}
-					/>
+				<div class="flex items-start gap-2">
+					<label class="inline-flex size-11 shrink-0 items-center justify-center" for="sel-{p.id}">
+						<input
+							id="sel-{p.id}"
+							type="checkbox"
+							aria-label="Pilih {p.name}"
+							bind:group={selected}
+							value={p.id}
+						/>
+					</label>
+					<div class="flex min-w-0 flex-1 flex-col gap-1">
+						<a
+							class="truncate font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							href={resolve('/(seller)/seller/(app)/products/[id]', { id: p.id })}
+						>
+							{p.name}
+						</a>
+						<div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+							<span class="tabular-nums" data-testid="prd-price-cell">
+								{rupiah(p.price)} / {p.unit}
+							</span>
+							<StatusBadge
+								label={p.sold_out ? 'Habis' : p.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif'}
+								tone={p.sold_out ? 'danger' : p.status === 'ACTIVE' ? 'success' : 'warning'}
+							/>
+						</div>
+					</div>
 				</div>
 				{#if p.moderation_flag}<p class="text-sm" data-testid="prd-moderation">
 						Produk menunggu moderasi.
 					</p>{/if}
-				<div class="flex items-end gap-2">
-					<Input
-						id="stock-{p.id}"
-						label="Stok ({fmt(p.stock)})"
-						inputmode="decimal"
-						bind:value={stockDraft[p.id]}
-						data-testid="prd-stock-inline"
-					/>
+				<div class="flex flex-wrap items-end gap-2">
+					<div class="w-28">
+						<Input
+							id="stock-{p.id}"
+							label="Stok ({fmt(p.stock)})"
+							inputmode="decimal"
+							autocomplete="off"
+							bind:value={stockDraft[p.id]}
+							data-testid="prd-stock-inline"
+						/>
+					</div>
 					<Button
 						type="button"
 						variant="secondary"
@@ -166,8 +212,3 @@
 			Muat lagi
 		</Button>{/if}
 {/if}
-
-{#if notice}<p role="status" class="rounded-button bg-primary-tint px-3 py-2 text-sm">
-		{notice}
-	</p>{/if}
-{#if error}<ErrorBanner message={error} />{/if}

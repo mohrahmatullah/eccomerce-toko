@@ -4,7 +4,6 @@
 	import { onMount } from 'svelte';
 	import { listDisputes, type DisputeRow } from '#lib/api/seller.ts';
 	import { ApiError } from '#lib/api/client.ts';
-	import ErrorBanner from '#lib/components/common/ErrorBanner.svelte';
 	import {
 		disputeLabel,
 		disputeTone,
@@ -12,6 +11,10 @@
 		remaining
 	} from '#lib/components/disputes/labels.ts';
 	import { rupiah } from '#lib/components/orders/status.ts';
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import ErrorState from '#lib/components/ui/ErrorState.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import StatusBadge from '#lib/components/ui/StatusBadge.svelte';
 	import { messageOf } from '#lib/errors.ts';
 
@@ -19,31 +22,37 @@
 	let loading = $state(true);
 	let error = $state('');
 
-	onMount(() => {
-		void (async () => {
-			try {
-				rows = (await listDisputes()).rows;
-			} catch (e) {
-				if (e instanceof ApiError && e.status === 401)
-					await goto(resolve('/(seller)/seller/(auth)/login'));
-				else error = messageOf(e);
-			} finally {
-				loading = false;
-			}
-		})();
-	});
+	async function load() {
+		error = '';
+		try {
+			rows = (await listDisputes()).rows;
+		} catch (e) {
+			if (e instanceof ApiError && e.status === 401)
+				await goto(resolve('/(seller)/seller/(auth)/login'));
+			else error = messageOf(e);
+		} finally {
+			loading = false;
+		}
+	}
+	onMount(load);
 </script>
 
 <svelte:head><title>Komplain · Penjual DariDanKe</title></svelte:head>
 
-<h1 class="text-2xl font-semibold">Komplain</h1>
-{#if error}<ErrorBanner message={error} />{/if}
+<PageHeader title="Komplain" sub="Tanggapi komplain pembeli tepat waktu" />
+{#if error}<ErrorState message={error} onretry={load} />{/if}
 {#if loading}
-	<p>Memuat…</p>
+	<Skeleton variant="card" lines={3} />
 {:else if rows.length === 0}
-	<p data-testid="disputes-empty">Belum ada komplain.</p>
+	{#if !error}
+		<EmptyState
+			testid="disputes-empty"
+			title="Belum ada komplain"
+			message="Komplain dari pembeli akan muncul di sini."
+		/>
+	{/if}
 {:else}
-	<ul class="flex flex-col gap-3" data-testid="seller-disputes">
+	<ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="seller-disputes">
 		{#each rows as d (d.id)}
 			<li>
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href dari resolve() -->
@@ -56,7 +65,7 @@
 						<span class="font-semibold">{d.order_code}</span>
 						<StatusBadge label={disputeLabel(d.status)} tone={disputeTone(d.status)} />
 					</span>
-					<span class="text-sm text-muted">
+					<span class="text-sm tabular-nums text-muted">
 						{reasonLabel(d.reason)} · {rupiah(d.requested_amount)}
 					</span>
 					{#if d.seller_awaiting}
