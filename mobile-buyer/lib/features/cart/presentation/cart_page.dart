@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/ddk_layout.dart';
 import '../../../core/network/error_mapper.dart';
 import '../data/cart_api.dart';
 import '../domain/cart_models.dart';
@@ -114,7 +115,11 @@ class _CartPageState extends ConsumerState<CartPage> {
           : Semantics(
               identifier: 'cart_screen',
               child: c.isEmpty
-                  ? const Center(child: Text('Keranjang masih kosong.'))
+                  ? const DdkEmptyState(
+                      icon: Icons.shopping_cart_outlined,
+                      title: 'Keranjang masih kosong.',
+                      message: 'Pilih produk dari toko di sekitar Anda.',
+                    )
                   : Column(
                       children: [
                         Padding(

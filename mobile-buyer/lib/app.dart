@@ -7,6 +7,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/widgets/insecure_connection_notice.dart';
+import 'core/widgets/ddk_layout.dart';
 import 'core/widgets/offline_banner.dart';
 
 class App extends ConsumerWidget {
@@ -22,7 +23,9 @@ class App extends ConsumerWidget {
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(appRouterProvider),
       builder: (context, child) => InsecureConnectionGuard(
-        child: AppGate(child: OfflineBanner(child: child!)),
+        child: AppGate(
+          child: OfflineBanner(child: DdkViewport(child: child!)),
+        ),
       ),
     );
   }

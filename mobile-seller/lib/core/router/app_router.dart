@@ -21,9 +21,11 @@ import '../../features/auth/presentation/forgot_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/sessions_page.dart';
 import '../../features/debug/seller_gps_probe.dart';
+import '../../features/home/presentation/account_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/store/presentation/store_page.dart';
+import 'seller_shell.dart';
 
 const _publicRoutes = {'/landing', '/login', '/forgot'};
 
@@ -53,7 +55,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, _) =>
             const Scaffold(body: Center(child: CircularProgressIndicator())),
       ),
-      GoRoute(path: '/', builder: (_, _) => const HomePage()),
+      // Tab akar dengan navigasi bawah; subhalaman (detail, form) di luar shell.
+      ShellRoute(
+        builder: (_, st, child) =>
+            SellerShell(location: st.matchedLocation, child: child),
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const HomePage()),
+          GoRoute(path: '/orders', builder: (_, _) => const OrdersPage()),
+          GoRoute(path: '/products', builder: (_, _) => const ProductsPage()),
+          GoRoute(path: '/store', builder: (_, _) => const StorePage()),
+          GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
+        ],
+      ),
       if (kDebugMode)
         GoRoute(
           path: '/debug/gps-probe',
@@ -64,7 +77,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/forgot', builder: (_, _) => const ForgotPage()),
       GoRoute(path: '/sessions', builder: (_, _) => const SessionsPage()),
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingPage()),
-      GoRoute(path: '/orders', builder: (_, _) => const OrdersPage()),
       GoRoute(
         path: '/orders/:id',
         builder: (_, st) => OrderDetailPage(orderId: st.pathParameters['id']!),
@@ -85,12 +97,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, st) =>
             DisputeDetailPage(disputeId: st.pathParameters['id']!),
       ),
-      GoRoute(path: '/products', builder: (_, _) => const ProductsPage()),
       GoRoute(
         path: '/products/new',
         builder: (_, _) => const ProductFormPage(),
       ),
-      GoRoute(path: '/store', builder: (_, _) => const StorePage()),
     ],
   );
   ref.onDispose(router.dispose);

@@ -6,6 +6,7 @@ import '../../../core/config/env.dart';
 import '../../../core/network/connectivity.dart';
 import '../../../core/network/error_mapper.dart';
 import '../../../core/theme/theme_controller.dart';
+import '../../auth/presentation/auth_providers.dart';
 import '../data/profile_api.dart';
 
 /// Validasi nama sama dengan server (2-60 karakter, tanpa karakter kontrol).
@@ -198,6 +199,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     child: const Text('Pusat bantuan'),
                   ),
                 ),
+                const SizedBox(height: 8),
                 Semantics(
                   identifier: 'profile_export_request',
                   child: OutlinedButton(
@@ -214,6 +216,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 Semantics(
                   identifier: 'profile_version',
                   child: Text('Versi aplikasi ${Env.appVersion}'),
+                ),
+                const SizedBox(height: 16),
+                Semantics(
+                  identifier: 'auth_logout_button',
+                  button: true,
+                  child: OutlinedButton.icon(
+                    onPressed: () =>
+                        ref.read(authControllerProvider.notifier).signOut(),
+                    icon: const Icon(Icons.logout),
+                    label: const Text('Keluar'),
+                  ),
                 ),
               ],
             ),
