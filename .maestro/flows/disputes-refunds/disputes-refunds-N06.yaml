@@ -22,7 +22,6 @@ tags:
 - tapOn:
     id: dispute_description
 - inputText: "pendek"
-- hideKeyboard
 - tapOn:
     id: dispute_submit_btn
 - assertVisible:

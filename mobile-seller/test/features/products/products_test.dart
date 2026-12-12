@@ -143,6 +143,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Sayur').last);
     await t.pumpAndSettle();
+    await t.ensureVisible(byId('prd_photo_button'));
+    await t.pump();
     await t.tap(byId('prd_photo_button'));
     await t.pumpAndSettle();
     expect(up.purposes, ['PRODUCT']);

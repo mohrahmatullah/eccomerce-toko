@@ -209,13 +209,25 @@ enum DdkTone { ok, warning, danger, neutral }
 
 /// Status = titik + teks (tidak pernah warna saja).
 class DdkStatusPill extends StatelessWidget {
-  const DdkStatusPill(this.label, {super.key, this.tone = DdkTone.neutral});
-  const DdkStatusPill.ok(this.label, {super.key}) : tone = DdkTone.ok;
-  const DdkStatusPill.warning(this.label, {super.key}) : tone = DdkTone.warning;
-  const DdkStatusPill.danger(this.label, {super.key}) : tone = DdkTone.danger;
+  const DdkStatusPill(
+    this.label, {
+    super.key,
+    this.tone = DdkTone.neutral,
+    this.showDot = true,
+  });
+  const DdkStatusPill.ok(this.label, {super.key})
+    : tone = DdkTone.ok,
+      showDot = true;
+  const DdkStatusPill.warning(this.label, {super.key})
+    : tone = DdkTone.warning,
+      showDot = true;
+  const DdkStatusPill.danger(this.label, {super.key})
+    : tone = DdkTone.danger,
+      showDot = true;
 
   final String label;
   final DdkTone tone;
+  final bool showDot;
 
   @override
   Widget build(BuildContext context) {
@@ -234,12 +246,14 @@ class DdkStatusPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
+          if (showDot) ...[
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+          ],
           Flexible(
             child: Text(
               label,

@@ -23,7 +23,6 @@ tags:
 - tapOn:
     id: dispute_description
 - inputText: "Barang tidak pernah sampai ke rumah"
-- hideKeyboard
 - tapOn:
     id: dispute_submit_btn
 - extendedWaitUntil:

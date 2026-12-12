@@ -19,6 +19,8 @@ import '../../features/products/presentation/products_page.dart';
 import '../../features/auth/presentation/auth_providers.dart';
 import '../../features/auth/presentation/forgot_page.dart';
 import '../../features/auth/presentation/login_page.dart';
+import '../../features/auth/presentation/register_otp_page.dart';
+import '../../features/auth/presentation/register_page.dart';
 import '../../features/auth/presentation/sessions_page.dart';
 import '../../features/debug/seller_gps_probe.dart';
 import '../../features/home/presentation/account_page.dart';
@@ -27,12 +29,19 @@ import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/store/presentation/store_page.dart';
 import 'seller_shell.dart';
 
-const _publicRoutes = {'/landing', '/login', '/forgot'};
+const _publicRoutes = {
+  '/landing',
+  '/login',
+  '/register',
+  '/register/otp',
+  '/forgot',
+};
 
 /// Guard auth: tanpa sesi hanya rute publik; dengan sesi, rute publik mengarah ke beranda.
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(authControllerProvider, (_, _) => refresh.value++);
+  ref.listen(registerDraftProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   final router = GoRouter(
@@ -45,6 +54,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return loc == '/splash' ? null : '/splash';
       }
       if (auth.status == AuthStatus.signedOut) {
+        if (loc == '/register/otp' && ref.read(registerDraftProvider) == null) {
+          return '/register';
+        }
         return _publicRoutes.contains(loc) ? null : '/landing';
       }
       return (loc == '/splash' || _publicRoutes.contains(loc)) ? '/' : null;
@@ -74,6 +86,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       GoRoute(path: '/landing', builder: (_, _) => const LandingPage()),
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+      GoRoute(path: '/register', builder: (_, _) => const RegisterPage()),
+      GoRoute(
+        path: '/register/otp',
+        builder: (_, _) => const RegisterOtpPage(),
+      ),
       GoRoute(path: '/forgot', builder: (_, _) => const ForgotPage()),
       GoRoute(path: '/sessions', builder: (_, _) => const SessionsPage()),
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingPage()),

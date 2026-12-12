@@ -32,7 +32,6 @@ tags:
 - tapOn:
     id: seller_dispute_message
 - inputText: "Barang sudah diantar dan diterima"
-- hideKeyboard
 - tapOn:
     id: seller_dispute_submit_btn
 - extendedWaitUntil:

@@ -57,35 +57,36 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return AuthScaffold(
+    return AuthShell(
       title: 'Masuk',
       subtitle: 'Belanja dari toko di sekitar Anda.',
-      children: [
+      body: [
         AuthTextField(
           id: 'auth_phone_input',
           label: 'Nomor WhatsApp',
           controller: _phone,
           keyboard: TextInputType.phone,
+          icon: Icons.phone_outlined,
+          autofillHints: const [AutofillHints.telephoneNumber],
+          textInputAction: TextInputAction.next,
         ),
         AuthTextField(
           id: 'auth_password_input',
           label: 'Password',
           controller: _password,
           obscure: true,
+          icon: Icons.lock_outline,
+          autofillHints: const [AutofillHints.password],
+          textInputAction: TextInputAction.done,
         ),
         if (_otpRequired) ...[
           const Padding(
-            padding: EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.only(bottom: 14),
             child: Text(
               'Perangkat baru. Masukkan kode yang dikirim ke WhatsApp Anda.',
             ),
           ),
-          AuthTextField(
-            id: 'auth_otp_input',
-            label: 'Kode OTP',
-            controller: _otp,
-            keyboard: TextInputType.number,
-          ),
+          AuthOtpField(id: 'auth_otp_input', controller: _otp),
         ],
         AuthErrorText(_error),
         AuthPrimaryButton(
@@ -94,6 +95,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           onPressed: _submit,
           loading: _loading,
         ),
+      ],
+      footer: [
         AuthLinkButton(
           id: 'auth_go_forgot_button',
           label: 'Lupa password?',

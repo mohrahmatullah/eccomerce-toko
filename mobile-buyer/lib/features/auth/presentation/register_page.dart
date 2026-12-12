@@ -70,16 +70,41 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     }
   }
 
+  String? get _nameHint {
+    final n = _name.text.trim();
+    if (n.isEmpty) return null;
+    return n.length < 2 || n.length > 60 ? 'Nama 2-60 karakter.' : null;
+  }
+
+  String? get _phoneHint {
+    final p = _phone.text.trim();
+    if (p.isEmpty) return null;
+    return _phonePattern.hasMatch(p)
+        ? null
+        : 'Gunakan nomor WhatsApp, contoh 081234567890.';
+  }
+
+  String? get _passwordHint {
+    final p = _password.text;
+    if (p.isEmpty) return null;
+    return p.length < 8 || p.length > 128 ? 'Password 8-128 karakter.' : null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AuthScaffold(
+    return AuthShell(
       title: 'Daftar',
       subtitle: 'Kode verifikasi akan dikirim ke WhatsApp Anda.',
-      children: [
+      step: (1, 2),
+      body: [
         AuthTextField(
           id: 'auth_name_input',
           label: 'Nama lengkap',
           controller: _name,
+          icon: Icons.person_outline,
+          errorText: _nameHint,
+          autofillHints: const [AutofillHints.name],
+          textInputAction: TextInputAction.next,
           onChanged: (_) => setState(() {}),
         ),
         AuthTextField(
@@ -87,13 +112,22 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           label: 'Nomor WhatsApp',
           controller: _phone,
           keyboard: TextInputType.phone,
+          icon: Icons.phone_outlined,
+          errorText: _phoneHint,
+          autofillHints: const [AutofillHints.telephoneNumber],
+          textInputAction: TextInputAction.next,
           onChanged: (_) => setState(() {}),
         ),
         AuthTextField(
           id: 'auth_password_input',
-          label: 'Password (minimal 8 karakter)',
+          label: 'Password',
           controller: _password,
           obscure: true,
+          icon: Icons.lock_outline,
+          helper: 'Minimal 8 karakter.',
+          errorText: _passwordHint,
+          autofillHints: const [AutofillHints.newPassword],
+          textInputAction: TextInputAction.done,
           onChanged: (_) => setState(() {}),
         ),
         Semantics(
@@ -108,6 +142,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             ),
           ),
         ),
+        const SizedBox(height: 8),
         AuthErrorText(_error),
         AuthPrimaryButton(
           id: 'auth_request_otp_button',
@@ -115,6 +150,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           onPressed: _valid ? _requestOtp : null,
           loading: _loading,
         ),
+      ],
+      footer: [
         AuthLinkButton(
           id: 'auth_go_login_button',
           label: 'Sudah punya akun? Masuk',
