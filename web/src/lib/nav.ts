@@ -22,6 +22,13 @@ export const NAV: readonly NavItem[] = [
 	{ id: 'stores', label: 'Toko', href: '/admin/stores', group: 'utama', roles: 'all' },
 	{ id: 'buyers', label: 'Pembeli', href: '/admin/buyers', group: 'utama', roles: 'all' },
 	{ id: 'disputes', label: 'Sengketa', href: '/admin/disputes', group: 'utama', roles: 'all' },
+	{
+		id: 'fraud-flags',
+		label: 'Flag fraud',
+		href: '/admin/fraud-flags',
+		group: 'utama',
+		roles: 'all'
+	},
 	{ id: 'reviews', label: 'Ulasan', href: '/admin/reviews', group: 'utama', roles: SUPER_OPS },
 	{
 		id: 'notifications',

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import '../app.css';
-	import favicon from '#lib/assets/favicon.svg';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
 
@@ -14,7 +13,9 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" type="image/svg+xml" href="/icons/mark.svg" />
+	<meta name="theme-color" content="#047857" />
+	<link rel="manifest" href="/manifest.webmanifest" />
 </svelte:head>
 
 {@render children()}

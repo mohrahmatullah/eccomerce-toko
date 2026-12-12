@@ -9,10 +9,10 @@
 - [x] 1.3 TEST `hardening-release-C01.sh` (clean tree green): fail, then wire `cargo audit`, `npm audit`, `flutter pub outdated`, SAST _(Verified 2026-12-11 on 23d1e02: C01 pohon bersih lulus: scan, cargo deny/audit, npm audit; flutter pub outdated informatif; SAST lokal = scan_secrets.py, Semgrep/gitleaks hanya di security.yml (A99))_
 
 ## 2. Flutter hardening (SEC-40)
-- [ ] 2.0 Ikon peluncur kedua APK dari `design-system/daridanke/logo/daridanke-app-icon.svg` (adaptive icon Android, semua densitas) dan layar pembuka dari logo susun; wordmark diubah menjadi kurva sebelum rilis Play Store. Logo dan mockup disetujui pemilik 2026-12-02. _(OPEN: ikon peluncur belum dikerjakan)_
+- [ ] 2.0 Ikon peluncur kedua APK dari `design-system/daridanke/logo/daridanke-app-icon.svg` (adaptive icon Android, semua densitas) dan layar pembuka dari logo susun; wordmark diubah menjadi kurva sebelum rilis Play Store. Logo dan mockup disetujui pemilik 2026-12-02. _(Verified 2026-12-12 on f20911b: adaptive icon (background `#065F46`, foreground vector pin, monochrome) di `mobile-buyer` dan `mobile-seller`, PNG bawaan Flutter dihapus (minSdk 26); `aapt2 compile` ok, `flutter analyze` bersih + `flutter test` 159/131 lulus. Layar pembuka dari logo susun dan konversi wordmark ke kurva belum; render pada perangkat belum diverifikasi sampai APK dibangun.)_
 - [x] 2.1 TEST `hardening-release-C06.sh` (manifest flags, minSdk 26, R8, obfuscation): fail, then configure both `android/app/build.gradle`, `AndroidManifest.xml`, `network_security_config.xml` _(Verified 2026-12-11 on 23d1e02: C06 sumber (manifest, minSdk 26, R8, FLAG_SECURE, obfuscate di workflow) lulus; mode artefak aapt2 belum dijalankan (tanpa AAB); network_security_config tidak dibuat (A98))_
 - [x] 2.2 TEST SPKI pinning unit in `mobile-buyer/test/core/cert_pinning_test.dart` and `mobile-seller/test/core/cert_pinning_test.dart`: fail, then implement `cert_pinning.dart`; add `insecure_connection_notice` _(Verified 2026-12-11 on 23d1e02: cert_pinning_test.dart 6 tes per aplikasi lulus; insecure_connection_notice ada; flutter analyze bersih)_
-- [ ] 2.3 TEST `hardening-release-C21.sh` (FLAG_SECURE on PIN/KYC): fail, then implement via platform channel _(OPEN: Dart/Kotlin dan tes unit lulus; C21 butuh emulator (SKIP))_
+- [ ] 2.3 TEST `hardening-release-C21.sh` (FLAG_SECURE on PIN/KYC): fail, then implement via platform channel _(Verified 2026-12-12 on 16bbcbd: `scripts/checks/hardening-release-C21.sh` lulus 2x pada jendela seller (`fl=... SECURE`) setelah wizard KYC terbuka; kontrol negatif gagal bila seller tidak di depan. Bug skrip (SIGPIPE `grep -q` + pipefail) diperbaiki. Layar PIN pembeli belum diukur lewat dumpsys; tercakup tes unit)_
 - [x] 2.4 TEST `hardening-release-N05.sh` (keystore in git): fail, then add `.gitignore` rules and pre-commit/CI check _(Verified 2026-12-11 on 23d1e02: N05 keystore/key.properties di git ditolak; .gitignore dan scan CI)_
 
 ## 3. Cross-module acceptance (backend + API)
@@ -26,8 +26,8 @@
 - [x] 3.8 TEST error-code mappers `hardening-release-C17.sh` and `N06.sh` (Dart in both apps, TS): fail, then complete mappers _(Verified 2026-12-11 on 23d1e02: C17 dan N06 lulus)_
 
 ## 4. NFR verification
-- [ ] 4.1 `infra/seed/stores_5000.sql` + k6 scripts `tools/k6/*.js`; TEST `hardening-release-E06.sh`: fail, then tune queries/indexes if over budget _(OPEN: k6 tidak terpasang; memakai hasil 2026-12-06; E06 butuh RUN_K6=1)_
-- [ ] 4.2 TEST `hardening-release-E05.sh` (two workers, two APIs) and `E07.sh` (old binary, new schema) _(OPEN: E05 dan E07 ada tetapi lebih lemah dari spesifikasi (A95))_
+- [ ] 4.1 `infra/seed/stores_5000.sql` + k6 scripts `tools/k6/*.js`; TEST `hardening-release-E06.sh`: fail, then tune queries/indexes if over budget _(Sebagian, Verified 2026-12-12 on 16bbcbd: E06 `RUN_K6=1` lulus (k6 via Docker, 5.000 toko): p95 discovery 7,63 ms (<300), config 6,74 ms, categories 3,17 ms (<200), 0% gagal. `infra/k6/run.sh` diperbaiki (API butuh secret OTP/JWT/KEK). Profil k6 hanya discovery/config/categories: checkout belum diukur, jadi task tetap terbuka. k6 v2.4.0 terpasang di `~/.local/bin` (checksum cocok))_
+- [x] 4.2 TEST `hardening-release-E05.sh` (two workers, two APIs) and `E07.sh` (old binary, new schema) _(Verified 2026-12-11 on de5e003 + commit tahap 2: E05 menjalankan 2 API + 2 worker proses nyata, 300 job STRIKE_DECAY semua attempts=1; E07 membangun biner dari 2 migrasi sebelumnya (git worktree), memigrasi DB dengan skema terbaru, register+login lulus; A95 selesai kecuali verifikasi staging)_
 - [x] 4.3 TEST `hardening-release-E09.sh` (`/metrics` series, `promtool check rules`): fail, then add alert rules `infra/alerts.yml` _(Verified 2026-12-11 on 23d1e02: E09 lulus via docker prom/prometheus (promtool); alerts di infra/prometheus/alerts.yml)_
 - [ ] 4.4 Add Firefox and WebKit projects to `e2e/playwright.config.ts`; TEST `hardening-release-C08.spec.ts` _(OPEN: Firefox lulus; WebKit gagal di host (A100), jalan di CI --with-deps)_
 - [x] 4.5 TEST `hardening-release-C09.spec.ts` (axe via `@axe-core/playwright`) and `C19.sh` (tap target guideline) _(Verified 2026-12-11 on 23d1e02: C09 axe lulus (5 halaman); C19 lulus)_
@@ -45,16 +45,16 @@
 - [x] 6.1 Docs updated: `docs/ci.md`, `docs/nfr-budgets.md`; contracts regenerated _(Verified 2026-12-11 on 23d1e02: docs/ci.md dan docs/nfr-budgets.md; openapi dan klien Dart diregenerasi/diperiksa tanpa selisih)_
 
 ## 7. Test data
-- [ ] 7.1 `e2e/fixtures/world.ts`, `tools/fixtures/bad-deps/`, backup fixture for restore drill _(OPEN: world.ts tidak dibuat (fixture memakai e2e/fixtures/orders.ts); backup fixture belum)_
+- [x] 7.1 `e2e/fixtures/world.ts`, `tools/fixtures/bad-deps/`, backup fixture for restore drill _(Verified 2026-12-11 on de5e003 + commit tahap 2: world.ts + world.spec.ts lulus; tools/fixtures/backup/restore_seed.sql dipakai E10 (lulus); bad-deps sudah ada. Matriks C04/M0x tetap memakai fixture orders.ts yang dipakai world.ts)_
 
 ## 8. E2E (Playwright)
 - [x] 8.1 `e2e/tests/hardening-release/*.spec.ts`: C03, C04, C08, C09, C15, N03, N07, N08, E01, E02, E08, M01–M05 _(Verified 2026-12-11 on 23d1e02: api.spec.ts 12, global.spec.ts 2, web.spec.ts + browsers.spec.ts (chromium 4, firefox 3))_
-- [ ] 8.2 Run twice: `npx playwright test e2e/tests/hardening-release` green _(OPEN: api dua kali hijau; global/web sekali)_
+- [x] 8.2 Run twice: `npx playwright test e2e/tests/hardening-release` green _(Verified 2026-12-11 on de5e003 + commit tahap 2: dua kali, --workers=1 --no-deps per project: api 13, api-global 2, chromium 4 lulus; firefox 3 lulus (run kedua); webkit di luar scope A100; diulang 2026-12-12 on 09608b6 (setelah rebase ke develop): global.spec 2/2 dua kali (project api-global), web.spec 1/1 dua kali (chromium); `STUB_PORT=9101` karena 9100 dipakai proses dartdev lain)_
 
 ## 8m. Mobile (Maestro)
 - [ ] 8m.1 Ids `offline_banner`, `discovery_list`, `insecure_connection_notice` present in both apps before flows _(OPEN: id ada, flow belum ditulis)_
-- [ ] 8m.2 Debug APKs build (TODO(verify) `flutter build apk --debug --flavor dev` in each app) _(OPEN: APK debug belum dibangun ulang)_
-- [ ] 8m.3 `.maestro/flows/hardening-release/` flows C11, C18, N04, clean state each _(OPEN: flow belum ditulis)_
+- [x] 8m.2 Debug APKs build (TODO(verify) `flutter build apk --debug --flavor dev` in each app) _(Verified 2026-12-12 on 16bbcbd: kedua APK dev dibangun ulang)_
+- [ ] 8m.3 `.maestro/flows/hardening-release/` flows C11, C18, N04, clean state each _(Sebagian, Verified 2026-12-12 on 16bbcbd: C11 (`.maestro/flows/hardening-release/hardening-release-C11.yaml`) dan langkah C21 ditulis dan lulus 2x. C18 butuh AVD API 26 (tidak ada di host, hanya API 35) dan N04 butuh proxy MITM + SPKI_PINS (milik pemilik): belum ditulis/dijalankan)_
 - [ ] 8m.4 Run twice on emulators (API 26 and latest): `maestro test --include-tags=hardening-release .maestro/` green _(OPEN: butuh emulator)_
 
 ## 9. Local gate

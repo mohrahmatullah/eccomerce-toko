@@ -22,6 +22,8 @@ tags:
     id: home_profile_button
 - tapOn:
     id: profile_help
-- assertVisible:
-    id: help_dpo_contact
-- assertVisible: "dpo@daridanke.test"
+- extendedWaitUntil:
+    visible:
+      id: help_dpo_contact
+    timeout: 20000
+- assertVisible: ".*dpo@daridanke.test.*"

@@ -6,6 +6,7 @@
   --primitive-color-green-50: #EEF7F2;
   --primitive-color-green-100: #DDF1E6;
   --primitive-color-green-200: #BFE3D0;
+  --primitive-color-green-400: #34D399;
   --primitive-color-green-600: #059669;
   --primitive-color-green-700: #047857;
   --primitive-color-green-800: #065F46;
@@ -25,6 +26,7 @@
   --primitive-color-slate-900: #10231B;
   --primitive-color-red-100: #FEE2E2;
   --primitive-color-red-300: #FCA5A5;
+  --primitive-color-red-400: #F87171;
   --primitive-color-red-600: #DC2626;
   --primitive-color-red-800: #991B1B;
   --primitive-color-amber-100: #FEF3C7;
@@ -40,8 +42,10 @@
   --primitive-color-neutral-100: #EDF1EF;
   --primitive-color-neutral-200: #E0E7E3;
   --primitive-color-neutral-300: #C9D3CD;
+  --primitive-color-neutral-500: #6F8077;
   --primitive-color-neutral-600: #55655D;
   --primitive-color-neutral-700: #3A4A42;
+  --primitive-color-neutral-800: #1A2B23;
   --primitive-color-neutral-900: #0F1F18;
   --primitive-spacing-1: 0.25rem;
   --primitive-spacing-2: 0.5rem;
@@ -98,6 +102,17 @@
   --color-info-soft: #E0F2FE;
   --color-ring: #0369A1;
   --color-primary-tint: #EEF7F2;
+  --color-dark-background: #0F1F18;
+  --color-dark-surface: #1A2B23;
+  --color-dark-foreground: #EDF1EF;
+  --color-dark-muted-foreground: #C9D3CD;
+  --color-dark-border: #6F8077;
+  --color-dark-primary: #34D399;
+  --color-dark-on-primary: #022C22;
+  --color-dark-accent: #FDBA74;
+  --color-dark-on-accent: #0F1F18;
+  --color-dark-danger: #F87171;
+  --color-dark-on-danger: #0F1F18;
   --font-family-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --touch-min: 44px;
 }

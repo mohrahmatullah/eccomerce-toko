@@ -4,13 +4,13 @@ import { ADMIN_PASSWORD, API, makeAdmin } from '../../support/api';
 import { adminPage, expireReauth, seedBuyer, seedOrder, sql, test, type Role } from '../../fixtures/admin';
 
 const NAV_BY_ROLE: Record<Role, string[]> = {
-  SUPER_ADMIN: ['dashboard', 'orders', 'stores', 'buyers', 'disputes', 'reviews', 'notifications', 'wa-templates', 'categories', 'announcements', 'reports', 'settings', 'admins', 'audit'],
-  OPS_ADMIN: ['dashboard', 'orders', 'stores', 'buyers', 'disputes', 'reviews', 'notifications', 'wa-templates', 'categories', 'announcements', 'reports'],
-  DISPUTE_MEDIATOR: ['dashboard', 'orders', 'stores', 'buyers', 'disputes', 'notifications'],
-  SUPPORT_VIEWER: ['dashboard', 'orders', 'stores', 'buyers', 'disputes', 'notifications'],
+  SUPER_ADMIN: ['dashboard', 'orders', 'stores', 'buyers', 'disputes', 'fraud-flags', 'reviews', 'notifications', 'wa-templates', 'categories', 'announcements', 'reports', 'settings', 'admins', 'audit'],
+  OPS_ADMIN: ['dashboard', 'orders', 'stores', 'buyers', 'disputes', 'fraud-flags', 'reviews', 'notifications', 'wa-templates', 'categories', 'announcements', 'reports'],
+  DISPUTE_MEDIATOR: ['dashboard', 'orders', 'stores', 'buyers', 'disputes', 'fraud-flags', 'notifications'],
+  SUPPORT_VIEWER: ['dashboard', 'orders', 'stores', 'buyers', 'disputes', 'fraud-flags', 'notifications'],
 };
 const ALL_PATHS: Record<string, string> = {
-  dashboard: '/admin/dashboard', orders: '/admin/orders', stores: '/admin/stores', buyers: '/admin/buyers', disputes: '/admin/disputes',
+  dashboard: '/admin/dashboard', orders: '/admin/orders', stores: '/admin/stores', buyers: '/admin/buyers', disputes: '/admin/disputes', 'fraud-flags': '/admin/fraud-flags',
   reviews: '/admin/reviews', notifications: '/admin/notifications', 'wa-templates': '/admin/wa-templates', categories: '/admin/categories',
   announcements: '/admin/announcements', reports: '/admin/reports', settings: '/admin/settings', admins: '/admin/admins', audit: '/admin/audit',
 };
@@ -42,6 +42,39 @@ test('C02 SUPER_ADMIN melihat semua menu dan membukanya', async ({ browser, base
     await expect(page).toHaveURL(new RegExp(`${ALL_PATHS[id]}$`));
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   }
+  await ctx.close();
+});
+
+// admin-console-C10: tiap menu yang sebelumnya tidak dibuka tes dibuka satu per satu lewat klik menu
+test('C10 SUPER_ADMIN membuka menu satu per satu: pesanan, toko, sengketa, log WA, flag fraud, ulasan, template WA, kategori', async ({ browser, baseURL, api }) => {
+  const sa = await makeAdmin(api, 'SUPER_ADMIN');
+  const { ctx, page } = await adminPage(browser, baseURL!, sa, 'SUPER_ADMIN');
+  await page.goto('/admin/dashboard');
+  const menus: Array<[string, string]> = [
+    ['orders', 'Pesanan'], ['stores', 'Toko'], ['disputes', 'Sengketa'], ['notifications', 'Notifikasi'],
+    ['fraud-flags', 'Flag fraud'], ['reviews', 'Ulasan'], ['wa-templates', 'Templat WhatsApp'], ['categories', 'Kategori'],
+  ];
+  for (const [id, heading] of menus) {
+    await page.getByTestId(`nav-${id}`).click();
+    await expect(page).toHaveURL(new RegExp(`${ALL_PATHS[id]}$`));
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(heading);
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('alert')).toHaveCount(0); // galat muat data (mis. API 500) juga gagal di sini
+  }
+  await ctx.close();
+});
+
+// admin-console-C11 (halaman flag fraud, A79): flag OPEN dari seed tampil; SUPPORT_VIEWER boleh membaca
+test('C11 halaman flag fraud menampilkan flag OPEN dengan jenis, subjek, detail, dan status', async ({ browser, baseURL, api }) => {
+  const sv = await makeAdmin(api, 'SUPPORT_VIEWER');
+  const subject = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  sql(`INSERT INTO fraud_flags (id, kind, subject_type, subject_id, detail) VALUES (gen_random_uuid(), 'MOCK_GPS_REPEAT', 'USER', '${subject}', '{"incidents_24h": 4}')`);
+  const { ctx, page } = await adminPage(browser, baseURL!, sv, 'SUPPORT_VIEWER');
+  await page.goto('/admin/fraud-flags');
+  const row = page.getByTestId('flag-row').filter({ hasText: 'incidents_24h: 4' }).filter({ has: page.getByTitle(subject) });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('GPS palsu berulang');
+  await expect(row.getByTestId('status-badge')).toContainText('Terbuka');
   await ctx.close();
 });
 

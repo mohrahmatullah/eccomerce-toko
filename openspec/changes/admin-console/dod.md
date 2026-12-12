@@ -16,11 +16,11 @@
 
 ## Chapter B
 - B1 NEEDS-HUMAN: review, merge, deploy (8.1, 9.1).
-- B2 NEEDS-HUMAN: keputusan A79 (halaman flag fraud), A86 (regenerasi `schema.d.ts`).
+- B2 A79 CLOSED (halaman flag fraud dibuat, c4ebbfe); A86 PARTIAL: `schema.d.ts` diregenerasi (83ac9dd) tetapi tipe respons konsol tetap tulisan tangan karena OpenAPI backend tidak memuat badan respons.
 
 ## Catatan jujur
 - Re-auth memakai password (mekanisme auth yang ada), bukan TOTP; skenario N03/N04 diuji dengan perilaku itu.
-- E2E E02 (SUPER terakhir) tidak ada: basis E2E bersama punya banyak SUPER aktif; dicakup tes integrasi.
-- Halaman toko, sengketa, pesanan, log WA, ulasan, kategori memakai halaman yang sudah ada; menu ke `/admin/orders`, `/admin/stores`, `/admin/disputes`, `/admin/notifications`, `/admin/wa-templates`, `/admin/categories` belum dibuka satu per satu oleh tes (hanya ulasan lewat regresi). Halaman fraud flags tidak ada (A79).
+- E2E E02 (SUPER terakhir) sengaja tetap tidak ada (A87): basis E2E bersama punya banyak SUPER aktif; menonaktifkan semuanya merusak data bersama dan tes lain, jadi dicakup tes integrasi `admin_accounts_lifecycle_and_last_super_guard`.
+- Menu pesanan, toko, sengketa, log WA, flag fraud, ulasan, template WA, kategori kini dibuka satu per satu oleh E2E C10 (2026-12-11, c4ebbfe), hijau dua kali (32.4 s, 19.4 s; `--no-deps --workers=1`, 14 tes web). C10 menemukan panik `GET /admin/orders` pada batas waktu NULL (A102), diperbaiki. Halaman flag fraud dibuat (A79) dengan E2E C11 dan vitest 5 tes.
 - Tema/kontras admin belum diaudit WCAG otomatis.
 - Task terbuka: 8.1, 9.1.

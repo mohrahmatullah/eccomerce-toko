@@ -6,15 +6,20 @@ import 'app_tokens.dart';
 /// Orange (`accent`) hanya untuk satu aksi utama per layar.
 ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
   final dark = brightness == Brightness.dark;
-  // Tema gelap [DERIVED]: token desain hanya mendefinisikan palet terang; permukaan memakai bawaan
-  // ColorScheme.dark, aksen tetap dari token (kontras tema gelap belum diaudit).
+  // Tema gelap [DERIVED]: token `dark-*` di tokens.json (kontras diaudit di test/core/theme/app_theme_contrast_test.dart).
+  // Hijau `primary` terang dan oranye `accent` pastel dipakai karena versi terang gagal AA di latar gelap.
   final scheme = dark
       ? ColorScheme.dark(
-          primary: AppTokens.brand,
-          onPrimary: AppTokens.onPrimary,
-          secondary: AppTokens.accent,
-          onSecondary: AppTokens.onAccent,
-          error: AppTokens.danger,
+          primary: AppTokens.darkPrimary,
+          onPrimary: AppTokens.darkOnPrimary,
+          secondary: AppTokens.darkAccent,
+          onSecondary: AppTokens.darkOnAccent,
+          surface: AppTokens.darkSurface,
+          onSurface: AppTokens.darkForeground,
+          onSurfaceVariant: AppTokens.darkMutedForeground,
+          error: AppTokens.darkDanger,
+          onError: AppTokens.darkOnDanger,
+          outline: AppTokens.darkBorder,
         )
       : ColorScheme.light(
           primary: AppTokens.primary,
@@ -28,7 +33,7 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
         );
   return ThemeData(
     colorScheme: scheme,
-    scaffoldBackgroundColor: dark ? null : AppTokens.background,
+    scaffoldBackgroundColor: dark ? AppTokens.darkBackground : AppTokens.background,
     // Inter dibundel di assets/fonts (pubspec.yaml).
     fontFamily: 'Inter',
     visualDensity: VisualDensity.standard,

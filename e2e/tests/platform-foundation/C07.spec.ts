@@ -10,7 +10,7 @@ test('C07 konfigurasi publik', async ({ request }) => {
   expect(data.min_app_version).toEqual({ buyer: '1.0.0', seller: '1.0.0' });
   expect(data.maintenance_mode).toBe(false);
   expect(data.tos_url).toMatch(/^https?:\/\//);
-  expect(Object.keys(data).sort()).toEqual(['buyer_radius_options_m', 'maintenance_mode', 'min_app_version', 'tos_url']);
+  expect(Object.keys(data).sort()).toEqual(['buyer_radius_options_m', 'dpo_contact', 'maintenance_mode', 'min_app_version', 'privacy_version', 'tos_url', 'tos_version']);
 });
 
 test('C07 /public/stats dan /public/categories tanpa autentikasi', async ({ request }) => {

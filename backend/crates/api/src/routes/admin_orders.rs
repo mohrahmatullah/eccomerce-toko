@@ -24,9 +24,10 @@ use uuid::Uuid;
 
 macro_rules! stuck {
     () => {
-        "((o.status = 'PENDING_SELLER' AND o.expires_at < $1) \
+        // COALESCE: batas waktu NULL (data lama/seed) membuat ekspresi NULL dan `get::<bool>` panik.
+        "COALESCE((o.status = 'PENDING_SELLER' AND o.expires_at < $1) \
   OR (o.status IN ('ACCEPTED','PREPARING') AND o.dispatch_deadline_at < $1) \
-  OR (o.status = 'OUT_FOR_DELIVERY' AND EXISTS (SELECT 1 FROM order_handovers h WHERE h.order_id = o.id AND h.expires_at < $1)))"
+  OR (o.status = 'OUT_FOR_DELIVERY' AND EXISTS (SELECT 1 FROM order_handovers h WHERE h.order_id = o.id AND h.expires_at < $1)), false)"
     };
 }
 

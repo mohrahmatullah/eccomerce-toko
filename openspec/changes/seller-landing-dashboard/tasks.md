@@ -19,16 +19,16 @@
   - Verified 2026-12-11 on e22a4be: `notifications_list_read_idor_and_roles` hijau (matriks peran) + `cargo run -p api -- lint:routes` OK; digabung, bukan `seller_role_guard.rs`
 
 ## 3. Web (SvelteKit)
-- [ ] 3.0 Pasang logo dari `design-system/daridanke/logo/` (header, favicon dari `daridanke-mark.svg`, manifest PWA dari `daridanke-app-icon.svg`) di `web/static/` dan `web/src/lib/components/common/Logo.svelte`; periksa kontras logo di latar terang dan gelap.
-  - Open 2026-12-11: `Logo.svelte`, `logo.svg`, `icons/` ada, tetapi pemeriksaan kontras logo terang/gelap dan kecocokan favicon/manifest dengan berkas desain belum dilakukan.
+- [x] 3.0 Pasang logo dari `design-system/daridanke/logo/` (header, favicon dari `daridanke-mark.svg`, manifest PWA dari `daridanke-app-icon.svg`) di `web/static/` dan `web/src/lib/components/common/Logo.svelte`; periksa kontras logo di latar terang dan gelap.
+  - Verified 2026-12-11 on 2fc6b1c: `src/lib/components/common/logo.test.ts` 6 tes lulus (wordmark terang >= 4.5:1 di `#FFFFFF`/`#F6F9F7`, pin >= 3:1, varian putih di pelat `#064E3B` >= 4.5:1, berkas statis memakai warna yang diuji, ikon manifest ada). Temuan nyata: favicon masih logo scaffold Svelte dan manifest hanya ditautkan dari landing; kini ikon `icons/mark.svg`, `manifest`, `theme-color` dari layout root. `Logo.svelte` mendapat `tone="dark"` (`/logo-white.svg`, salinan `daridanke-logo-white.svg`). Latar gelap langsung untuk logo hijau (3.1:1 untuk pin, 1.8:1 untuk teks) tidak dipakai di web; web tidak punya tema gelap, jadi varian putih berpelat dipakai bila perlu.
 - [x] 3.1 TEST landing sections, CTA, meta/OG in `web/src/routes/page.test.ts`: fail, then implement `+page.svelte` (prerender) with Tailwind tokens
   - Verified 2026-12-11 on e22a4be: `npm run test` 25 berkas/131 tes hijau (`src/routes/page.test.ts`); E2E web C01/E06 hijau
 - [x] 3.2 TEST stats section hides on failure in `web/src/lib/components/StatTile.test.ts`: fail, then implement
   - Verified 2026-12-11 on e22a4be: `npm run test` hijau (`src/lib/components/landing/StatTile.test.ts`); E2E E01 hijau
 - [x] 3.3 TEST service worker cache strategy in `web/static/sw.test.ts`; implement `sw.js`, `manifest.webmanifest`
   - Verified 2026-12-11 on e22a4be: `npm run test` hijau (`src/lib/sw.test.ts`, bukan `static/sw.test.ts`); E2E C09/E02 hijau
-- [ ] 3.4 `(seller)/seller/login`, `forgot` pages (UI over auth endpoints), tests `login.test.ts`, `forgot.test.ts`
-  - Open 2026-12-11: halaman login/forgot ada dan dilewati E2E C05/N02/N04, tetapi `login.test.ts` dan `forgot.test.ts` belum ada.
+- [x] 3.4 `(seller)/seller/login`, `forgot` pages (UI over auth endpoints), tests `login.test.ts`, `forgot.test.ts`
+  - Verified 2026-12-11 on 2fc6b1c: `login/login.test.ts` (5 tes: sukses, `next` internal, `next` eksternal ditolak, OTP perangkat baru, kredensial salah) dan `forgot/forgot.test.ts` (3 tes) lulus; `npm run test` 43 berkas/195 tes
 - [x] 3.5 `(seller)/seller/(app)/dashboard` page and `notifications` page (+ Web Push subscribe UI, local sound setting), tests `dashboard.test.ts`, `notifications.test.ts`
   - Verified 2026-12-11 on e22a4be: `npm run test` hijau (`seller/dashboard/page.test.ts`, `seller/notifications/page.test.ts`); E2E C02-C04 hijau
 - [x] 3.6 Bundle-size budget check for landing (`web/scripts/check-budget.mjs`) wired in lint
@@ -59,16 +59,16 @@
 ## 7m. Mobile (Maestro)
 - [x] 7m.1 Add `Semantics(identifier:)` ids from design.md › Screens before writing flows
   - Verified 2026-12-11 on e22a4be: id (`landing_hero`, `landing_cta_*`, `dashboard_*`, `notif_*`) ada di `mobile-seller/lib/features`; kecocokan penuh dengan design.md tidak dibandingkan
-- [ ] 7m.2 `(cd mobile-seller && flutter build apk --debug --flavor dev)` succeeds (TODO(verify) command)
-  - Open 2026-12-11: APK debug tidak dibangun di sesi ini (hemat RAM, Gradle berat).
-- [ ] 7m.3 `.maestro/flows/seller-landing-dashboard/seller-landing-dashboard-C06.yaml`, `-C07`, `-C08`, clean state each
-  - Open 2026-12-11: tiga flow YAML ada, tetapi tidak dijalankan.
-- [ ] 7m.4 Run twice on emulator: `maestro test --include-tags=seller-landing-dashboard .maestro/` green
-  - Open 2026-12-11: belum diverifikasi, emulator tidak dijalankan.
+- [x] 7m.2 `(cd mobile-seller && flutter build apk --debug --flavor dev)` succeeds (TODO(verify) command)
+  - Verified 2026-12-12 on 16bbcbd: `flutter build apk --debug --flavor dev --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1` ok (tanpa define app berhenti di spinner).
+- [x] 7m.3 `.maestro/flows/seller-landing-dashboard/seller-landing-dashboard-C06.yaml`, `-C07`, `-C08`, clean state each
+  - Verified 2026-12-12 on 16bbcbd: tiga flow ada dan lulus di emulator (`launchApp: clearState: true`).
+- [x] 7m.4 Run twice on emulator: `maestro test --include-tags=seller-landing-dashboard .maestro/` green
+  - Verified 2026-12-12 on 16bbcbd: lewat `scripts/e2e-workspace.sh C06|C07|C08` (menyemai akun/data) dua putaran berturut-turut, 6/6 exit 0. `include-tags` polos tanpa penyemaian gagal (butuh seed).
 
 ## 8. Local gate
-- [ ] 8.1 Full backend + web + Flutter suites, lint, type-check, migration check, contracts check
-  - Open 2026-12-11: hanya tes targeted yang dijalankan; `cargo test --workspace` penuh belum. Playwright penuh gagal di `cart-checkout-cod/api.spec.ts` C03 (di luar change ini, belum diselidiki).
+- [x] 8.1 Full backend + web + Flutter suites, lint, type-check, migration check, contracts check
+  - Verified 2026-12-11 on c4ebbfe: `cargo test --workspace -j 2` 97 suite, 486 lulus, 0 gagal; `cargo fmt --check` + `cargo clippy --workspace --all-targets -D warnings` bersih; web `npm run test` 195 lulus, `npm run lint` (prettier+eslint+budget 52.1 KB) bersih, `npm run check` 0 error; Flutter analyze bersih dan test buyer 159 / seller 131 lulus; openapi regenerasi identik, `gen_dart_api.py --check` exit 0, `cargo sqlx prepare --check --workspace` OK (kueri runtime), migrasi diuji pada DB bersih lewat suite backend. Playwright penuh (`npx playwright test` seluruh proyek) TIDAK dijalankan di tahap ini.
 
 ## 9. Deploy
 - [ ] 9.1 At the owner's go

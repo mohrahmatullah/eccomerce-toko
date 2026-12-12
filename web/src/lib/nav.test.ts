@@ -28,7 +28,15 @@ describe('registri navigasi admin', () => {
 				'wa-templates'
 			])
 				expect(got, role).not.toContain(hidden);
-			for (const shown of ['dashboard', 'buyers', 'orders', 'stores', 'disputes', 'notifications'])
+			for (const shown of [
+				'dashboard',
+				'buyers',
+				'orders',
+				'stores',
+				'disputes',
+				'notifications',
+				'fraud-flags'
+			])
 				expect(got, role).toContain(shown);
 		}
 	});

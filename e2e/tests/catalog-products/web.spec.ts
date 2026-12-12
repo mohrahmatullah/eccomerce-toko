@@ -125,11 +125,12 @@ test('C05 OPS_ADMIN menambah subkategori dan tampil di pohon', async ({ browser,
 });
 
 // catalog-products-M03
-test('M03 SUPPORT_VIEWER melihat kategori tanpa tombol tambah', async ({ browser, api, baseURL }) => {
+// Diperbarui 2026-12-12 (A103): admin-console Gate 0 membatasi Kategori ke SUPER+OPS, jadi SUPPORT_VIEWER ditolak, bukan read-only.
+test('M03 SUPPORT_VIEWER ditolak di halaman kategori (tanpa tombol tambah)', async ({ browser, api, baseURL }) => {
   const viewer = await makeAdmin(api, 'SUPPORT_VIEWER');
   const { ctx, page } = await adminPage(browser, baseURL!, viewer, 'SUPPORT_VIEWER');
   await page.goto('/admin/categories');
-  await expect(page.getByTestId('read-only')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Akses ditolak' })).toBeVisible();
   await expect(page.getByTestId('cat-add')).toHaveCount(0);
   await ctx.close();
 });

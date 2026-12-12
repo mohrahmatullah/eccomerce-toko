@@ -96,6 +96,8 @@ Fixture `e2e/fixtures/admin.ts` membuat satu admin per sub-peran dengan email `e
 | admin-console-C07 | common | web | SUPER | `/admin/audit` | filter + ekspor | file CSV terunduh | read-only | audit seed |
 | admin-console-C08 | common | web | OPS | `/admin/reports` | unduh orders.csv | file terunduh | n/a | order seed |
 | admin-console-C09 | common | web | OPS | `/admin/announcements` | buat | muncul di daftar | public endpoint memuat | judul unik |
+| admin-console-C10 | common | web | SUPER | menu Pesanan, Toko, Sengketa, Log WA, Flag fraud, Ulasan, Template WA, Kategori | klik satu per satu | URL dan judul halaman sesuai | n/a | admin SUPER |
+| admin-console-C11 | common | web | SUPPORT | `/admin/fraud-flags` | buka | baris flag OPEN dengan jenis, subjek, detail, status | seed `fraud_flags` | flag uji |
 | admin-console-N01 | negative | web | OPS | detail pembeli | suspend tanpa alasan | pesan "Input tidak valid." | status tetap | pembeli |
 | admin-console-N02 | negative | web | SUPER | settings | nilai di luar rentang §4.0 | pesan validasi | tidak berubah | setting |
 | admin-console-N03 | negative | api | SUPER | PUT settings | tanpa `X-Reauth-Token` | 401 `REAUTH_REQUIRED` | tidak berubah | setting |
