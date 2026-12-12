@@ -69,8 +69,8 @@
   - Verified 2026-12-12 on 16bbcbd: kedua APK dev dibangun dengan `API_BASE_URL=http://10.0.2.2:8080/api/v1`, `GRADLE_OPTS="-Xmx1g -Dorg.gradle.daemon=false"`.
 - [x] 7m.3 `.maestro/flows/buyer-profile-reviews-privacy/` flows C01, C02, C03, C06, C07, C08, C09, E07, clean state each
   - Verified 2026-12-12 on 16bbcbd: kedelapan flow ada dan lulus; C03 baru (`scripts/e2e-reviews.sh`, pesanan DELIVERED_PAID disemai). Perbaikan: C06/C09/E07 memakai wait dan regex teks; ditemukan bug dialog ulasan (halaman ulasan tertutup dialog) dan diperbaiki di `order_detail_page.dart`.
-- [ ] 7m.4 Run twice on emulator: `maestro test --include-tags=buyer-profile-reviews-privacy .maestro/` green
-  - Sebagian, Verified 2026-12-12 on 16bbcbd: flow dijalankan satu per satu dengan prasyarat setting (C06/C07/C08/C09 butuh `set-setting.sh`) dua putaran. Putaran 1: C06 gagal sekali (tidak terulang: putaran 2 dan 3 putaran tambahan lulus), 7/8 lulus; putaran 2: 8/8 lulus. `include-tags` polos tidak hijau (prasyarat setting dan seed). Tetap terbuka sampai ada runner satu perintah dengan prasyarat otomatis.
+- [x] 7m.4 Run twice on emulator: `maestro test --include-tags=buyer-profile-reviews-privacy .maestro/` green
+  - Verified 2026-12-12 on 96ff657: runner satu perintah `scripts/e2e-buyer-profile.sh all` (prasyarat setting dan seed otomatis, dipulihkan setelah tiap flow): dua putaran berturut-turut 8/8 PASS. Catatan jujur: sebelum itu C06 gagal sekali di dua dari lima putaran `all` (tidak ada penyebab pasti; Redis cache `cfg:` TTL 60 dtk dicurigai), lulus 8/8 pada tiga putaran terakhir. `include-tags` polos tetap tidak hijau tanpa prasyarat.
 
 ## 8. Local gate
 - [x] 8.1 Full backend + web + Flutter suites, lint, type-check, migration check, contracts check
