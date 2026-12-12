@@ -50,8 +50,8 @@
 <svelte:head><title>Pembeli · Admin DariDanKe</title></svelte:head>
 
 <PageHeader title="Pembeli" sub="Cari dan kelola akun pembeli" />
-<form class="flex max-w-xl items-end gap-2" onsubmit={search} role="search">
-	<div class="flex-1">
+<form class="flex max-w-xl flex-wrap items-end gap-2" onsubmit={search} role="search">
+	<div class="min-w-0 flex-1 basis-full sm:basis-0">
 		<Input id="buyer-q" label="Cari nama atau nomor" bind:value={q} data-testid="buyer-search" />
 	</div>
 	<Button type="submit" data-testid="buyer-search-submit">Cari</Button>

@@ -71,8 +71,8 @@
 		Anda tidak memiliki izin untuk tindakan ini.
 	</div>
 {:else}
-	<form class="flex max-w-xl items-end gap-2" onsubmit={apply} role="search">
-		<div class="flex-1">
+	<form class="flex max-w-xl flex-wrap items-end gap-2" onsubmit={apply} role="search">
+		<div class="min-w-0 flex-1 basis-full sm:basis-0">
 			<Input
 				id="audit-action"
 				label="Filter aksi (mis. USER_SUSPEND)"

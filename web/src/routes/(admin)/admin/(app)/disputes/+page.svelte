@@ -63,7 +63,7 @@
 		Anda tidak berhak mengakses halaman ini.
 	</div>
 {:else}
-	<div class="flex max-w-lg gap-3">
+	<div class="grid max-w-lg gap-3 sm:grid-cols-2">
 		<Select
 			id="f-queue"
 			label="Tampilan"

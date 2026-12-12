@@ -66,7 +66,7 @@
 	}
 
 	const link =
-		'flex min-h-touch items-center gap-3 rounded-button px-3 text-sm text-sidebar-fg hover:bg-sidebar-active/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+		'flex min-h-touch items-center gap-3 rounded-button px-3 text-sm hover:bg-sidebar-active/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 	const activeCls = 'bg-sidebar-active font-semibold text-primary-fg';
 </script>
 
@@ -113,7 +113,7 @@
 		{@render navList('nav', rail)}
 		<button
 			type="button"
-			class="{link} mt-auto {rail ? 'justify-center' : ''}"
+			class="{link} mt-auto text-sidebar-fg {rail ? 'justify-center' : ''}"
 			aria-expanded={!rail}
 			aria-label={rail ? 'Perluas menu' : 'Ciutkan menu'}
 			onclick={toggleRail}
