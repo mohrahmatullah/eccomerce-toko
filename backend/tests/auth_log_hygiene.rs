@@ -228,7 +228,7 @@ async fn m06_register_login_reset_logs_hold_no_secrets(pool: sqlx::PgPool) {
 
 #[test]
 fn m06_scrub_masks_sensitive_patterns() {
-    let jwt = "eyJhbGciOiJFZERTQSJ9.eyJzdWIiOiJ1MSJ9.c2lnbmF0dXJl";
+    let jwt = "eyJhbGciOiJFZERTQSJ9.eyJzdWIiOiJ1MSJ9.c2lnbmF0dXJl"; // secret-scan:allow JWT palsu untuk uji penyamaran log
     let line = format!(
         r#"req Authorization: Bearer {jwt} body={{"password":"{PASSWORD}","new_password":"{NEW_PASSWORD}","otp_code":"{OTP}"}} refresh_token=abcDEF123 nik={NIK} ok=1"#
     );

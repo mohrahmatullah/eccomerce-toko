@@ -114,3 +114,19 @@ Tiap skenario memakai nomor dan fingerprint unik; hash blacklist dibersihkan ole
 
 ### Open questions
 None.
+
+## Keputusan saat apply (2026-12-06, ditetapkan agen; konsisten dengan FRD)
+- Port strike = `order_flow::request_strike` yang kini mendelegasikan ke `db::fraud::strike` (`crates/db/src/fraud.rs`, bukan `services/strikes.rs`); efek berjalan pada transaksi yang sama. Pepper HMAC blacklist ada di `OnceLock` crate `db` (`init_pepper` dari `main`).
+- Tier TRUSTED butuh 20 selesai tanpa strike aktif; rating kosong tidak menghalangi, rating < 4,5 menahan di REGULAR `[ASSUMPTION]` karena rating datang di change berikutnya.
+- Strike penjual tidak dipulihkan oleh reset: toko `SUSPENDED` tetap sampai ditinjau di `admin-console`. Reset pembeli memulihkan `SUSPENDED` hanya bila `status_reason='STRIKES_THRESHOLD'`.
+- Auto-blacklist pada 7 strike: akun `BLACKLISTED` + hash PHONE dan DEVICE; cache perangkat bisa basi sampai 5 menit pada jalur otomatis.
+- Pola "jarak mencurigakan" (`pattern_distance_suspicious_m`) belum diimplementasi (frd-review A56).
+- `POST /admin/users/{id}/blacklist` (+ `/revoke`) dibuat di sini agar C05/N01 teruji; `admin-console` memperluas UI-nya. `Permission::ResetStrikes` hanya SUPER_ADMIN.
+- IP tepercaya: elemen TERAKHIR `X-Forwarded-For` bila `TRUST_PROXY` (sebelumnya pertama; klien bisa memalsukan awal rantai).
+- Pesan login suspend kini "Akun Anda ditangguhkan sampai {tanggal}. Alasan: {r}." (N05 auth-rbac-isolation diperbarui). `COD_BLOCKED` pada pembuatan order memuat tanggal; quote mengembalikan `eligibility.cod_blocked_until`. `COD_LIMIT_EXCEEDED` mempertahankan redaksi change cart-checkout ("Total melebihi batas COD akun Anda (Rp 150.000).").
+- Sesi akun `SUSPENDED` mati (SEC), jadi banding lewat `/me/appeals` hanya untuk akun yang masih punya sesi (blokir COD, toko ditangguhkan); banding akun suspend lewat dukungan (frd-review A57).
+- Demosi menghitung `AUTO_CANCELLED` + `REJECTED_BY_SELLER` (penolakan/abaikan); rasio tepat 30% tidak didemosi (strictly greater). Peringatan penjual tepat pada ambang 3 (bukan tiap strike).
+- Alamat `Hidden` menyembunyikan `address_text`, `landmark`, `delivery_point` (bukan telepon) `[ASSUMPTION]`. Teks keselamatan "Bertemu penjual di tempat ramai bila memungkinkan" `[VERIFY]` redaksi final owner.
+- Demosi di discovery: kunci urut + 1e12 untuk toko `demoted` (urutan jarak/rating default), tetap konsisten dengan kursor keyset.
+- Tes backend digabung: `fraud_db.rs` (migrasi, setting, rollback, efek pembeli/penjual, job logic, reset, pola, mock GPS), `fraud_api.rs` (strikes, reset, banding, blacklist + cache, flags, RBAC), `fraud_rules.rs` (domain). Tes sumber IP dan guard COD dicakup E2E (M05, C02, N02).
+

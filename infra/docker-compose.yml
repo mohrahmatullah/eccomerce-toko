@@ -8,6 +8,8 @@ services:
       POSTGRES_USER: daridanke
       POSTGRES_PASSWORD: daridanke
       POSTGRES_DB: daridanke
+    # max_connections dinaikkan: suite tes memakai banyak basis data sqlx::test paralel (flake "UnexpectedEof" saat setup)
+    command: ["postgres", "-c", "max_connections=300"]
     ports: ["127.0.0.1:5433:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
@@ -42,10 +44,14 @@ services:
       AWS_ACCESS_KEY_ID: minioadmin
       AWS_SECRET_ACCESS_KEY: minioadmin
       AWS_DEFAULT_REGION: us-east-1
+    # CORS bucket: web penjual mengunggah berkas KYC langsung dari peramban (presigned POST).
+    volumes: [./s3-cors.json:/s3-cors.json:ro]
     entrypoint: >
       /bin/sh -c "for i in $$(seq 1 30); do
-      aws --endpoint-url http://s3:9000 s3api head-bucket --bucket daridanke-media 2>/dev/null && exit 0;
-      aws --endpoint-url http://s3:9000 s3api create-bucket --bucket daridanke-media 2>/dev/null && exit 0;
+      (aws --endpoint-url http://s3:9000 s3api head-bucket --bucket daridanke-media 2>/dev/null ||
+      aws --endpoint-url http://s3:9000 s3api create-bucket --bucket daridanke-media 2>/dev/null) &&
+      aws --endpoint-url http://s3:9000 s3api put-bucket-cors --bucket daridanke-media --cors-configuration file:///s3-cors.json &&
+      exit 0;
       sleep 2; done; exit 1"
 volumes:
   pgdata:

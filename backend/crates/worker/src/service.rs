@@ -1,7 +1,7 @@
 //! Proses worker: runner job tiap 5 detik (FRD §1.4) + penjadwalan housekeeping harian.
 
 use crate::handlers::outbox_sender::{self, OutboxCtx, Senders};
-use crate::handlers::{housekeeping, orders};
+use crate::handlers::{disputes, housekeeping, orders, privacy, strikes};
 use crate::runner::Runner;
 use domain::clock::{Clock, OffsetClock, SystemClock};
 use sqlx::PgPool;
@@ -23,13 +23,31 @@ pub async fn run(pool: PgPool, mut shutdown: watch::Receiver<bool>) {
     };
     let mut runner = Runner::with_clock(pool.clone(), clock.clone());
     housekeeping::register(&mut runner, clock.clone());
-    orders::register(
+    housekeeping::register_media(
         &mut runner,
-        Arc::new(orders::OrderCtx {
-            pool: pool.clone(),
-            clock: clock.clone(),
-            app_url: cfg.app_url.clone(),
-        }),
+        clock.clone(),
+        integrations::s3::S3Config::from_env()
+            .map(|c| Arc::new(integrations::s3::S3Client::new(c))),
+    );
+    let redis = match var("REDIS_URL") {
+        Some(url) => cache::redis::RedisCache::connect(&url).await.ok(),
+        None => None,
+    };
+    let order_ctx = Arc::new(orders::OrderCtx {
+        pool: pool.clone(),
+        clock: clock.clone(),
+        app_url: cfg.app_url.clone(),
+        redis,
+    });
+    orders::register(&mut runner, order_ctx.clone());
+    disputes::register(&mut runner, order_ctx);
+    strikes::register(&mut runner, pool.clone(), clock.clone());
+    privacy::register(
+        &mut runner,
+        pool.clone(),
+        clock.clone(),
+        integrations::s3::S3Config::from_env()
+            .map(|c| Arc::new(integrations::s3::S3Client::new(c))),
     );
     let outbox = OutboxCtx {
         pool: pool.clone(),
@@ -42,6 +60,9 @@ pub async fn run(pool: PgPool, mut shutdown: watch::Receiver<bool>) {
         let now = clock.now();
         let day = now.date_naive();
         if scheduled_day != Some(day) {
+            if let Err(e) = privacy::ensure_scheduled(&pool, now).await {
+                tracing::error!(error = %e, "gagal menjadwalkan retensi privasi");
+            }
             match housekeeping::ensure_scheduled(&pool, now).await {
                 Ok(n) => {
                     scheduled_day = Some(day);

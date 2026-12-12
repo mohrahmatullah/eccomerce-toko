@@ -1,12 +1,19 @@
 import 'package:buyer/app.dart';
 import 'package:buyer/core/push/push_providers.dart';
+import 'package:buyer/core/location/gps_gate_host.dart';
 import 'package:buyer/core/providers.dart';
 import 'package:buyer/features/auth/presentation/auth_providers.dart';
+import 'package:buyer/core/gate/gate_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:buyer/features/discovery/data/discovery_api.dart';
+
 import 'support/auth_fakes.dart';
+import 'support/discovery_fakes.dart';
+import 'support/location_fakes.dart';
+import 'support/gate_fakes.dart';
 
 Finder byId(String id) => find.bySemanticsIdentifier(id);
 Finder input(String id) =>
@@ -20,8 +27,11 @@ Future<void> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        gateApiProvider.overrideWithValue(FakeGateApi()),
+        locationServiceProvider.overrideWithValue(FakeLocationService()),
         authRepositoryProvider.overrideWithValue(repo),
         secureStoreProvider.overrideWithValue(store ?? MemStore()),
+        discoveryApiProvider.overrideWithValue(EmptyDiscoveryApi()),
         // push tidak diuji di sini (butuh Firebase/Dio nyata)
         pushLifecycleProvider.overrideWith((ref) {}),
       ],

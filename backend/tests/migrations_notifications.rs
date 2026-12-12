@@ -101,6 +101,7 @@ async fn standard_wa_templates_are_seeded_with_valid_variables(pool: PgPool) {
         "order_baru_penjual",
         "otp_verifikasi",
         "pengingat_pesanan",
+        "peringatan_strike_penjual",
         "pesanan_dibatalkan_penjual",
         "status_pesanan_pembeli",
         "toko_disetujui",

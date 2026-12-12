@@ -155,3 +155,282 @@ export const testWaTemplate = async (name: string): Promise<{ status: 'SENT'; me
 /** Pratinjau di klien: `{{i}}` diganti contoh variabel ke-i (mulai 1). Penanda di luar jumlah variabel dibiarkan. */
 export const renderPreview = (body: string, variables: WaVariable[]): string =>
 	body.replace(/\{\{(\d+)\}\}/g, (m, n: string) => variables[Number(n) - 1]?.example ?? m);
+
+// ---- Toko (store-onboarding-kyc 5.3) ----
+export type StoreStatus = 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED';
+
+export interface StoreRow {
+	id: string;
+	name: string;
+	status: StoreStatus;
+	created_at: string;
+	location_pending: boolean;
+}
+
+export interface StoreDetail {
+	id: string;
+	name: string;
+	status: StoreStatus;
+	status_reason: string | null;
+	/** Hanya 4 digit terakhir; NIK utuh tidak pernah dikirim ke peramban. */
+	ktp_last4: string | null;
+	delivery_radius_m: number;
+	documents: Array<{ doc_type: 'KTP' | 'SELFIE_KTP' | 'STORE_FRONT'; media_id: string }>;
+}
+
+export type StoreDecision = 'approve' | 'reject' | 'suspend' | 'activate';
+
+export const listStores = async (status?: StoreStatus): Promise<StoreRow[]> =>
+	(await request<StoreRow[]>(`/admin/stores${status ? `?status=${status}` : ''}`, { app })).data;
+
+export const getStore = async (id: string): Promise<StoreDetail> =>
+	(await request<StoreDetail>(`/admin/stores/${encodeURIComponent(id)}`, { app })).data;
+
+export const decideStore = async (id: string, action: StoreDecision, reason?: string) =>
+	(
+		await request<{ id: string; status: StoreStatus }>(
+			`/admin/stores/${encodeURIComponent(id)}/${action}`,
+			{ app, method: 'POST', csrf: true, body: reason ? { reason } : {} }
+		)
+	).data;
+
+export const decideStoreLocation = async (
+	id: string,
+	action: 'approve' | 'reject',
+	reason?: string
+) =>
+	(
+		await request<{ id: string; location: 'APPROVED' | 'REJECTED' }>(
+			`/admin/stores/${encodeURIComponent(id)}/location/${action}`,
+			{ app, method: 'POST', csrf: true, body: reason ? { reason } : {} }
+		)
+	).data;
+
+/** URL baca dokumen KYC berumur <= 60 detik; setiap permintaan tercatat di audit server. */
+export const kycDocumentUrl = async (id: string, docType: string) =>
+	(
+		await request<{ url: string; expires_in: number }>(
+			`/admin/stores/${encodeURIComponent(id)}/documents/${encodeURIComponent(docType)}/url`,
+			{ app }
+		)
+	).data;
+
+/** Peran yang boleh memutuskan toko (FRD §2.2 ManageStores); API tetap menolak peran lain. */
+export const canManageStores = (role: string | null): boolean => !!role && OPS_ROLES.includes(role);
+
+// ---- Kategori (catalog-products) ----
+export interface CategoryRow {
+	id: string;
+	parent_id: string | null;
+	name: string;
+	slug: string;
+	sort_order: number;
+	is_active: boolean;
+	is_prohibited: boolean;
+	product_count: number;
+}
+export interface CategoryInput {
+	name: string;
+	parent_id?: string | null;
+	sort_order?: number;
+	is_active?: boolean;
+	is_prohibited?: boolean;
+}
+export const listCategories = async (): Promise<CategoryRow[]> =>
+	(await request<CategoryRow[]>('/admin/categories', { app })).data;
+export const createCategory = async (b: CategoryInput) =>
+	(await request<{ id: string }>('/admin/categories', { app, method: 'POST', csrf: true, body: b }))
+		.data;
+export const updateCategory = async (id: string, b: CategoryInput) =>
+	(
+		await request<{ id: string }>(`/admin/categories/${encodeURIComponent(id)}`, {
+			app,
+			method: 'PUT',
+			csrf: true,
+			body: b
+		})
+	).data;
+export const deleteCategory = async (id: string) =>
+	request(`/admin/categories/${encodeURIComponent(id)}`, { app, method: 'DELETE', csrf: true });
+/** Tombol tambah/ubah kategori: hanya OPS_ADMIN/SUPER_ADMIN (API tetap menolak peran lain). */
+export const canManageCategories = (role: string | null): boolean =>
+	!!role && ['OPS_ADMIN', 'SUPER_ADMIN'].includes(role);
+
+// ---- Pesanan (order-lifecycle-handover) ----
+export interface AdminOrderRow {
+	id: string;
+	order_code: string;
+	short_code: string;
+	status: string;
+	total_amount: number;
+	store: { id: string; name: string };
+	created_at: string;
+	updated_at: string;
+	stuck: boolean;
+}
+
+export interface AdminOrderDetail extends AdminOrderRow {
+	items: Array<{ product_name: string; qty: number; unit_price: number; line_total: number }>;
+	timeline: Array<{
+		from: string | null;
+		to: string;
+		actor: string;
+		reason: string | null;
+		at: string;
+	}>;
+}
+
+export async function listAdminOrders(
+	f: { status?: string; stuck?: boolean; cursor?: string } = {}
+): Promise<{ rows: AdminOrderRow[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	if (f.status) q.set('status', f.status);
+	if (f.stuck) q.set('stuck', 'true');
+	if (f.cursor) q.set('cursor', f.cursor);
+	const r = await request<AdminOrderRow[]>(`/admin/orders${q.size ? `?${q}` : ''}`, { app });
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+export const getAdminOrder = async (id: string): Promise<AdminOrderDetail> =>
+	(await request<AdminOrderDetail>(`/admin/orders/${encodeURIComponent(id)}`, { app })).data;
+export const forceCancelOrder = async (id: string, reason: string): Promise<void> => {
+	await request(`/admin/orders/${encodeURIComponent(id)}/force-cancel`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: { reason }
+	});
+};
+/** Peran yang boleh batalkan paksa (sama dengan izin server ForceCancelOrder). */
+export const canForceCancel = (role: string | null): boolean =>
+	!!role && ['OPS_ADMIN', 'DISPUTE_MEDIATOR', 'SUPER_ADMIN'].includes(role);
+
+// ---- Sengketa dan refund (disputes-refunds) ----
+import type { AdminDisputeDetail, DisputeRow } from './disputes';
+export type { AdminDisputeDetail, DisputeRow } from './disputes';
+
+export async function listAdminDisputes(
+	f: { status?: string; queue?: boolean; cursor?: string } = {}
+): Promise<{ rows: DisputeRow[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	if (f.status) q.set('status', f.status);
+	if (f.queue) q.set('queue', 'true');
+	if (f.cursor) q.set('cursor', f.cursor);
+	const r = await request<DisputeRow[]>(`/admin/disputes${q.size ? `?${q}` : ''}`, { app });
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+export const getAdminDispute = async (id: string): Promise<AdminDisputeDetail> =>
+	(await request<AdminDisputeDetail>(`/admin/disputes/${encodeURIComponent(id)}`, { app })).data;
+export interface DecisionInput {
+	decision: string;
+	amount?: number;
+	return_required?: boolean;
+	note: string;
+	false_claim?: boolean;
+}
+export const decideDispute = async (id: string, b: DecisionInput): Promise<void> => {
+	await request(`/admin/disputes/${encodeURIComponent(id)}/decision`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: b
+	});
+};
+export const requestEvidence = async (id: string, to: string, message: string): Promise<void> => {
+	await request(`/admin/disputes/${encodeURIComponent(id)}/request-evidence`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: { to, message }
+	});
+};
+export const markRefundDefaulted = async (refundId: string, note: string): Promise<void> => {
+	await request(`/admin/refunds/${encodeURIComponent(refundId)}/mark-defaulted`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: { note }
+	});
+};
+export const forceRefund = async (refundId: string, note: string): Promise<void> => {
+	await request(`/admin/refunds/${encodeURIComponent(refundId)}/force`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: { note }
+	});
+};
+export const reauthAdmin = async (password: string): Promise<void> => {
+	await request('/auth/admin/reauth', { app, method: 'POST', csrf: true, body: { password } });
+};
+export const adminEvidenceUrl = async (id: string, mediaId: string): Promise<string> =>
+	(
+		await request<{ url: string }>(
+			`/admin/disputes/${encodeURIComponent(id)}/evidence/${encodeURIComponent(mediaId)}/url`,
+			{ app }
+		)
+	).data.url;
+/** Peran yang boleh memutus sengketa (sama dengan izin server DecideDispute). */
+export const canDecideDispute = (role: string | null): boolean =>
+	!!role && ['DISPUTE_MEDIATOR', 'SUPER_ADMIN'].includes(role);
+
+// buyer-profile-reviews-privacy: moderasi ulasan.
+export interface ReviewRow {
+	id: string;
+	store_id: string;
+	store_name: string;
+	order_id: string;
+	buyer_name: string;
+	rating: number;
+	comment: string | null;
+	is_hidden: boolean;
+	hidden_reason: string | null;
+	created_at: string;
+}
+export async function listAdminReviews(
+	f: { storeId?: string; hidden?: boolean; cursor?: string } = {}
+): Promise<{ rows: ReviewRow[]; nextCursor: string | null }> {
+	const q = new URLSearchParams();
+	if (f.storeId) q.set('store_id', f.storeId);
+	if (f.hidden !== undefined) q.set('hidden', String(f.hidden));
+	if (f.cursor) q.set('cursor', f.cursor);
+	const r = await request<ReviewRow[]>(`/admin/reviews${q.size ? `?${q}` : ''}`, { app });
+	return { rows: r.data, nextCursor: (r.meta?.next_cursor as string | null | undefined) ?? null };
+}
+export const hideReview = async (id: string, reason?: string): Promise<void> => {
+	await request(`/admin/reviews/${encodeURIComponent(id)}/hide`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: reason ? { reason } : {}
+	});
+};
+export const unhideReview = async (id: string): Promise<void> => {
+	await request(`/admin/reviews/${encodeURIComponent(id)}/unhide`, {
+		app,
+		method: 'POST',
+		csrf: true,
+		body: {}
+	});
+};
+
+// ---- Flag fraud (fraud-reputation; admin-console A79) ----
+export type FraudFlagStatus = 'OPEN' | 'REVIEWED';
+export interface FraudFlagRow {
+	id: string;
+	kind: string;
+	subject_type: string;
+	subject_id: string;
+	/** Hitungan/ID hasil pola (mis. `{ cancels_24h: 6, accounts: 3 }`); tanpa data kontak. */
+	detail: Record<string, string | number | boolean | null>;
+	status: FraudFlagStatus;
+	created_at: string;
+}
+
+export async function listFraudFlags(
+	f: { status?: FraudFlagStatus; kind?: string } = {}
+): Promise<FraudFlagRow[]> {
+	const q = new URLSearchParams();
+	for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
+	const qs = q.size ? `?${q}` : '';
+	return (await request<FraudFlagRow[]>(`/admin/fraud-flags${qs}`, { app })).data;
+}

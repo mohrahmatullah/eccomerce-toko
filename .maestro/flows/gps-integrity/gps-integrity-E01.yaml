@@ -1,0 +1,13 @@
+# gps-integrity-E01: hanya izin perkiraan -> gate meminta izin presisi.
+appId: com.daridanke.buyer
+tags:
+  - gps-integrity
+  - edge
+---
+- launchApp:
+    clearState: true
+    permissions:
+      android.permission.ACCESS_COARSE_LOCATION: allow
+      android.permission.ACCESS_FINE_LOCATION: deny
+- assertVisible:
+    id: gps_gate_precise_button

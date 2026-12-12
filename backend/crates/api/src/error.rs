@@ -52,35 +52,57 @@ catalog! {
     AUDIENCE_MISMATCH => (StatusCode::FORBIDDEN, "Token tidak berlaku untuk aplikasi ini."),
     ACCOUNT_SUSPENDED => (StatusCode::FORBIDDEN, "Akun Anda ditangguhkan."),
     ACCOUNT_BLACKLISTED => (StatusCode::FORBIDDEN, "Akun Anda diblokir."),
-    MOCK_LOCATION_DETECTED => (StatusCode::FORBIDDEN, "Lokasi palsu terdeteksi."),
+    MOCK_LOCATION_DETECTED => (StatusCode::FORBIDDEN, "Matikan aplikasi lokasi palsu."),
     INTEGRITY_FAILED => (StatusCode::FORBIDDEN, "Verifikasi perangkat gagal."),
-    COD_BLOCKED => (StatusCode::FORBIDDEN, "Pembayaran di tempat tidak tersedia untuk akun Anda."),
+    COD_BLOCKED => (StatusCode::FORBIDDEN, "COD Anda diblokir sementara."),
     // [DERIVED] kode dan pesan auth-rbac-isolation (design.md Gate 0).
     DEVICE_ACCOUNT_LIMIT => (StatusCode::FORBIDDEN, "Perangkat ini sudah dipakai oleh 3 akun."),
     PHONE_NOT_VERIFIED => (StatusCode::FORBIDDEN, "Verifikasi nomor WhatsApp terlebih dahulu."),
     CSRF_INVALID => (StatusCode::FORBIDDEN, "Token keamanan tidak valid."),
+    // [DERIVED] buyer-profile-reviews-privacy (design.md Gate 0).
+    CONSENT_REQUIRED => (StatusCode::FORBIDDEN, "Setujui syarat dan kebijakan privasi terbaru."),
     NOT_FOUND => (StatusCode::NOT_FOUND, "Data tidak ditemukan."),
     INVALID_STATE_TRANSITION => (StatusCode::CONFLICT, "Perubahan status tidak diizinkan."),
     INSUFFICIENT_STOCK => (StatusCode::CONFLICT, "Stok tidak mencukupi."),
     PRICE_CHANGED => (StatusCode::CONFLICT, "Harga berubah. Periksa kembali pesanan Anda."),
     STORE_CLOSED => (StatusCode::CONFLICT, "Toko sedang tutup."),
     VERSION_CONFLICT => (StatusCode::CONFLICT, "Data telah berubah. Muat ulang lalu coba lagi."),
+    // [DERIVED] store-onboarding-kyc (design.md Gate 0).
+    LOCATION_CHANGE_COOLDOWN => (StatusCode::CONFLICT, "Lokasi toko hanya dapat diubah sekali dalam 30 hari."),
     ALREADY_EXISTS => (StatusCode::CONFLICT, "Data sudah ada."),
-    QUOTE_EXPIRED => (StatusCode::GONE, "Penawaran telah kedaluwarsa."),
+    // [DERIVED] admin-console (design.md Gate 0).
+    LAST_SUPER_ADMIN => (StatusCode::CONFLICT, "Super admin terakhir tidak dapat dinonaktifkan."),
+    // [DERIVED] cart-checkout-cod (design.md Gate 0).
+    CART_STORE_MISMATCH => (StatusCode::CONFLICT, "Keranjang berisi produk dari toko lain."),
+    ITEM_UNAVAILABLE => (StatusCode::CONFLICT, "Ada produk yang tidak tersedia."),
+    ADDRESS_CONFIRMATION_REQUIRED => (StatusCode::UNPROCESSABLE_ENTITY, "Konfirmasi titik antar di peta."),
+    // [DERIVED] catalog-products (design.md Gate 0).
+    STORE_NOT_ACTIVE => (StatusCode::CONFLICT, "Toko belum disetujui. Produk belum bisa dipublikasikan."),
+    CATEGORY_NOT_EMPTY => (StatusCode::CONFLICT, "Kategori berisi produk. Nonaktifkan saja."),
+    PROHIBITED_CATEGORY => (StatusCode::UNPROCESSABLE_ENTITY, "Kategori ini tidak diperbolehkan."),
+    QUOTE_EXPIRED => (StatusCode::GONE, "Penawaran sudah kedaluwarsa. Hitung ulang."),
+    EXPORT_EXPIRED => (StatusCode::GONE, "Berkas ekspor sudah kedaluwarsa."),
     PIN_EXPIRED => (StatusCode::GONE, "PIN telah kedaluwarsa."),
-    OUT_OF_RADIUS => (StatusCode::UNPROCESSABLE_ENTITY, "Lokasi di luar jangkauan toko."),
-    BELOW_MIN_ORDER => (StatusCode::UNPROCESSABLE_ENTITY, "Pesanan di bawah minimum."),
-    COD_LIMIT_EXCEEDED => (StatusCode::UNPROCESSABLE_ENTITY, "Nilai pesanan melebihi batas pembayaran di tempat."),
+    // [DERIVED] store-onboarding-kyc: titik toko di luar poligon `service_areas` aktif.
+    OUT_OF_SERVICE_AREA => (StatusCode::UNPROCESSABLE_ENTITY, "Lokasi toko di luar wilayah layanan."),
+    OUT_OF_RADIUS => (StatusCode::UNPROCESSABLE_ENTITY, "Alamat antar di luar jangkauan toko."),
+    BELOW_MIN_ORDER => (StatusCode::UNPROCESSABLE_ENTITY, "Pesanan di bawah minimum order toko."),
+    COD_LIMIT_EXCEEDED => (StatusCode::UNPROCESSABLE_ENTITY, "Total melebihi batas COD akun Anda."),
     IDEMPOTENCY_KEY_REUSED => (StatusCode::UNPROCESSABLE_ENTITY, "Kunci idempotensi sudah dipakai untuk permintaan lain."),
     OTP_INVALID => (StatusCode::UNPROCESSABLE_ENTITY, "Kode OTP tidak valid."),
     PIN_INVALID => (StatusCode::UNPROCESSABLE_ENTITY, "PIN tidak valid."),
+    // [DERIVED] order-lifecycle-handover (design.md Gate 0): jarak dan tunggu T10–T12.
+    OUT_OF_RANGE => (StatusCode::UNPROCESSABLE_ENTITY, "Anda terlalu jauh dari titik antar."),
+    DELIVERY_FAILED_TOO_EARLY => (StatusCode::UNPROCESSABLE_ENTITY, "Tunggu beberapa menit sebelum menandai gagal."),
     COMPLAINT_WINDOW_CLOSED => (StatusCode::UNPROCESSABLE_ENTITY, "Batas waktu pengaduan telah lewat."),
+    // [DERIVED] disputes-refunds (design.md Gate 0).
+    DISPUTE_MESSAGE_LIMIT => (StatusCode::UNPROCESSABLE_ENTITY, "Batas 10 pesan tercapai."),
     PIN_LOCKED => (StatusCode::LOCKED, "PIN terkunci."),
     OTP_LOCKED => (StatusCode::LOCKED, "Verifikasi OTP terkunci sementara."),
     ACCOUNT_LOCKED => (StatusCode::LOCKED, "Akun terkunci sementara."),
     APP_UPGRADE_REQUIRED => (StatusCode::UPGRADE_REQUIRED, "Versi aplikasi terlalu lama. Silakan perbarui."),
     RATE_LIMITED => (StatusCode::TOO_MANY_REQUESTS, "Terlalu banyak permintaan. Coba lagi nanti."),
-    ORDER_LIMIT => (StatusCode::TOO_MANY_REQUESTS, "Batas pesanan tercapai. Coba lagi nanti."),
+    ORDER_LIMIT => (StatusCode::TOO_MANY_REQUESTS, "Batas pesanan aktif tercapai."),
     MAINTENANCE => (StatusCode::SERVICE_UNAVAILABLE, "Sistem sedang dalam pemeliharaan."),
     // [DERIVED] FRD tidak punya kode 500 maupun 503 non-pemeliharaan.
     INTERNAL_ERROR => (StatusCode::INTERNAL_SERVER_ERROR, "Terjadi kesalahan pada server."),
@@ -177,8 +199,8 @@ mod tests {
         codes.sort_unstable();
         codes.dedup();
         assert_eq!(codes.len(), n, "kode ganda");
-        // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED]
-        assert_eq!(n, 40);
+        // 35 kode FRD §6.1 + INTERNAL_ERROR + SERVICE_UNAVAILABLE + 3 kode auth [DERIVED] + OUT_OF_SERVICE_AREA + LOCATION_CHANGE_COOLDOWN + 3 kode catalog-products + 3 kode cart-checkout-cod + DISPUTE_MESSAGE_LIMIT + CONSENT_REQUIRED + EXPORT_EXPIRED
+        assert_eq!(n, 54); // + LAST_SUPER_ADMIN (admin-console)
         for k in ErrorKind::ALL {
             assert!(!k.message().is_empty());
         }

@@ -5,6 +5,7 @@ use crate::registry::job_type;
 use crate::runner::{Outcome, Runner};
 use crate::timers::enqueue_conn;
 use chrono::{DateTime, Duration, Utc};
+use db::order_flow::{self, SystemKind};
 use db::{order_notify, orders};
 use domain::clock::Clock;
 use serde_json::Value;
@@ -16,6 +17,8 @@ pub struct OrderCtx {
     pub pool: PgPool,
     pub clock: Arc<dyn Clock>,
     pub app_url: String,
+    /// Publikasi `ch:orders:*`; `None` = hanya polling.
+    pub redis: Option<cache::redis::RedisCache>,
 }
 
 fn order_id(p: &Value) -> Result<Uuid, String> {
@@ -51,11 +54,65 @@ pub fn register(runner: &mut Runner, ctx: Arc<OrderCtx>) {
             async move { reminder(&c, &p, which).await }
         });
     }
-    let c = ctx;
+    let c = ctx.clone();
     runner.register_outcome(job_type::AUTO_CANCEL_SELLER_TIMEOUT, move |p| {
         let c = c.clone();
         async move { auto_cancel(&c, &p).await }
     });
+    for (kind, which) in [
+        (
+            job_type::AUTO_CANCEL_NOT_DISPATCHED,
+            SystemKind::NotDispatched,
+        ),
+        (job_type::COMPLETE_ORDER, SystemKind::Complete),
+    ] {
+        let c = ctx.clone();
+        runner.register_outcome(kind, move |p| {
+            let c = c.clone();
+            async move { system(&c, &p, which).await }
+        });
+    }
+    let c = ctx;
+    runner.register_outcome(job_type::OUT_FOR_DELIVERY_OVERDUE, move |p| {
+        let c = c.clone();
+        async move { overdue(&c, &p).await }
+    });
+}
+
+/// T9 / T15 lewat `order_flow::apply_system_transition` (idempoten; status berubah -> `Skipped`).
+async fn system(c: &OrderCtx, p: &Value, kind: SystemKind) -> Result<Outcome, String> {
+    let id = order_id(p)?;
+    let expiry = setting(&c.pool, "strike_expiry_days").await?;
+    let mut tx = c.pool.begin().await.map_err(db_err)?;
+    let r = order_flow::apply_system_transition(&mut tx, id, kind, expiry, c.clock.now())
+        .await
+        .map_err(|e| format!("{e:?}"))?;
+    let Some(published) = r else {
+        return Ok(Outcome::Skipped);
+    };
+    tx.commit().await.map_err(db_err)?;
+    if let Some(r) = &c.redis {
+        let msg = published.payload();
+        let _ = r
+            .publish(
+                &cache::keys::ch_orders(&published.store_id.to_string()),
+                &msg,
+            )
+            .await;
+        let _ = r.publish(cache::keys::CH_ORDERS_ADMIN, &msg).await;
+    }
+    Ok(Outcome::Done)
+}
+
+/// PIN kedaluwarsa saat masih `OUT_FOR_DELIVERY`: tidak ada transisi otomatis (penjual menerbitkan ulang
+/// PIN); admin melihat pesanan sebagai macet. Handler hanya mencatat peringatan.
+async fn overdue(c: &OrderCtx, p: &Value) -> Result<Outcome, String> {
+    let id = order_id(p)?;
+    if status_of(&c.pool, id).await?.as_deref() != Some("OUT_FOR_DELIVERY") {
+        return Ok(Outcome::Skipped);
+    }
+    tracing::warn!(order_id = %id, "OUT_FOR_DELIVERY_OVERDUE: pesanan melewati batas antar");
+    Ok(Outcome::Done)
 }
 
 async fn status_of(pool: &PgPool, id: Uuid) -> Result<Option<String>, String> {
@@ -210,21 +267,57 @@ async fn cancel(
         return Ok(Outcome::Skipped);
     }
     if let Some(seller) = strike_seller {
-        sqlx::query(
-            "INSERT INTO strikes (id, target, user_id, order_id, code, points, expires_at, created_by) \
-             VALUES ($1, 'SELLER', $2, $3, 'SELLER_AUTO_CANCEL', 1, $4, 'SYSTEM')",
+        db::fraud::strike(
+            &mut tx,
+            &db::fraud::NewStrike {
+                target: "SELLER",
+                user_id: seller,
+                order_id: Some(id),
+                code: "SELLER_AUTO_CANCEL",
+                note: None,
+                expiry_days: days,
+            },
+            now,
         )
-        .bind(Uuid::new_v4())
-        .bind(seller)
-        .bind(id)
-        .bind(now + Duration::days(days))
-        .execute(&mut *tx)
         .await
         .map_err(db_err)?;
+        close_if_missed_too_often(&mut tx, seller, now, c).await?;
     }
     order_notify::order_cancelled(&mut tx, id, text)
         .await
         .map_err(db_err)?;
     tx.commit().await.map_err(db_err)?;
     Ok(Outcome::Done)
+}
+
+/// Hitung pesanan terlewat beruntun milik toko penjual; mencapai `auto_close_after_missed_orders` menutup
+/// toko (saklar manual mati, `auto_closed_at` terisi) dan mengosongkan penghitung. Dibuka lagi oleh penjual.
+async fn close_if_missed_too_often(
+    tx: &mut sqlx::PgConnection,
+    seller: Uuid,
+    now: DateTime<Utc>,
+    c: &OrderCtx,
+) -> Result<(), String> {
+    let limit = setting(&c.pool, "auto_close_after_missed_orders").await?;
+    let count: Option<i32> = sqlx::query_scalar(
+        "UPDATE stores SET consecutive_missed_orders = consecutive_missed_orders + 1 \
+         WHERE owner_id = $1 RETURNING consecutive_missed_orders",
+    )
+    .bind(seller)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(db_err)?;
+    if count.is_some_and(|n| i64::from(n) >= limit) {
+        sqlx::query(
+            "UPDATE stores SET is_open_manual = false, auto_closed_at = $2, consecutive_missed_orders = 0 \
+             WHERE owner_id = $1",
+        )
+        .bind(seller)
+        .bind(now)
+        .execute(&mut *tx)
+        .await
+        .map_err(db_err)?;
+        tracing::warn!(seller = %seller, "toko ditutup otomatis: pesanan terlewat beruntun");
+    }
+    Ok(())
 }

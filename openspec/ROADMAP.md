@@ -1,6 +1,17 @@
 # Roadmap implementasi DariDanKe
 
-Sumber: `FRD.md` v1.0. Status saat ini: 16 change sudah ditulis dan lolos `openspec validate --all --strict`. Belum ada kode, build, atau test. Semua tugas `[ ]`.
+Status (2026-12-11): 16 change sudah dikerjakan pada branch kerja dan tidak ada baris `planned` lagi di `frd-traceability.md`. Sisa pekerjaan adalah milik pemilik (deploy, keystore CI, akun WhatsApp Business, Firebase, Play Console, domain/TLS) dan verifikasi di emulator (Maestro, cold start, FLAG_SECURE). Tidak ada change yang di-archive dan tidak ada deploy. Bagian di bawah "Mulai dari mana" dan "Sebelum menulis kode" adalah rencana awal dan dipertahankan sebagai riwayat.
+
+## Status per change (2026-12-11)
+
+Tugas selesai/terbuka dihitung dari `tasks.md` masing-masing; yang terbuka hampir seluruhnya aksi pemilik (deploy, AAB dengan keystore CI, akun eksternal) atau verifikasi perangkat. Rincian jujur ada di `dod.md` tiap change.
+
+| Change | Status |
+|---|---|
+| `platform-foundation`, `auth-rbac-isolation`, `media-upload-pipeline`, `gps-integrity`, `notifications-worker` | Kode dan tes lulus; terbuka: deploy staging, integrity REAL, akun WA/Firebase (pemilik) |
+| `store-onboarding-kyc`, `catalog-products`, `discovery-radius`, `cart-checkout-cod`, `order-lifecycle-handover` | Kode dan tes API/web lulus; terbuka: AAB rilis, sebagian Maestro, deploy |
+| `disputes-refunds`, `fraud-reputation`, `seller-landing-dashboard`, `buyer-profile-reviews-privacy`, `admin-console` | Kode dan tes API/web lulus; terbuka: Maestro tertentu, deploy |
+| `hardening-release` | Gerbang keamanan, CI (security, clients, release-android), runbook, matriks RBAC, metrik, pinning, FLAG_SECURE, cache offline; terbuka: Maestro C11/C18/N04, cold start, build AAB nyata, go-live (pemilik) |
 
 ## Mulai dari mana
 

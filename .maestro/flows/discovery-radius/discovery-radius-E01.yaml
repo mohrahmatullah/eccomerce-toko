@@ -1,0 +1,33 @@
+# discovery-radius-E01: area tanpa toko menampilkan keadaan kosong. scripts/e2e-discovery.sh memindahkan lokasi emulator lebih dulu.
+appId: com.daridanke.buyer
+tags:
+  - discovery-radius
+  - edge
+env:
+  ROLE: buyer
+---
+- runScript: ../../scripts/seed-account.js
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- extendedWaitUntil:
+    visible:
+      id: disc_home
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: disc_empty_state
+    timeout: 20000
+- assertNotVisible: ".*Toko Uji A.*"

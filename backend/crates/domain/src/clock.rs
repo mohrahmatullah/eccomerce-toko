@@ -56,3 +56,36 @@ impl Clock for OffsetClock {
         Utc::now() + Duration::seconds(Self::offset_secs())
     }
 }
+
+/// Tenggat sudah terlewat (`now >= at`); `None` = tidak ada tenggat.
+pub fn is_due(now: DateTime<Utc>, at: Option<DateTime<Utc>>) -> bool {
+    at.is_some_and(|t| now >= t)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixed_clock_advances() {
+        let t = Utc::now();
+        let c = FixedClock::new(t);
+        c.advance(Duration::seconds(601));
+        assert_eq!(c.now(), t + Duration::seconds(601));
+    }
+
+    #[test]
+    fn due_boundaries() {
+        let t = Utc::now();
+        assert!(is_due(t, Some(t)));
+        assert!(!is_due(t - Duration::seconds(1), Some(t)));
+        assert!(!is_due(t, None));
+    }
+
+    #[test]
+    fn offset_clock_follows_offset() {
+        let before = OffsetClock.now();
+        OffsetClock::advance(0);
+        assert!(OffsetClock.now() >= before);
+    }
+}

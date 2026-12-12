@@ -1,0 +1,33 @@
+# order-lifecycle-handover-E07: PIN kedaluwarsa disembunyikan, teks minta terbit ulang tampil.
+# Jalankan lewat scripts/e2e-orders.sh E07.
+appId: com.daridanke.buyer
+tags:
+  - order-lifecycle-handover
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: home_orders_button
+- tapOn:
+    id: order_card_${ORDER_CODE}
+- extendedWaitUntil:
+    visible:
+      id: order_pin_btn
+    timeout: 20000
+- tapOn:
+    id: order_pin_btn
+- extendedWaitUntil:
+    visible:
+      id: handover_expired_text
+    timeout: 20000
+- assertVisible: "PIN kedaluwarsa, minta penjual menerbitkan ulang"
+- assertNotVisible:
+    id: handover_pin_text

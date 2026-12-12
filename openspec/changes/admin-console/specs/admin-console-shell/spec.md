@@ -55,3 +55,17 @@ Sistem SHALL menyediakan `GET /admin/dashboard/summary` dan halaman `/admin/dash
 - **WHEN** akun non-admin memanggil endpoint summary
 - **THEN** sistem menolak dengan 403 `AUDIENCE_MISMATCH` dan tidak mengembalikan data
 - **E2E**: admin-console-M05 (playwright; api)
+
+### Requirement: Halaman flag fraud admin
+Sistem SHALL menyediakan halaman `/admin/fraud-flags` (menu "Flag fraud", terlihat oleh semua sub-peran admin, hanya baca) yang memuat `GET /admin/fraud-flags` dan menampilkan waktu, jenis, subjek, detail, dan status (titik + teks) tiap flag, dengan filter status (`OPEN` bawaan, `REVIEWED`) dan jenis; halaman SHALL menampilkan state kosong bila tidak ada flag dan pesan server bila API menolak.
+**FRD**: SEC-24 ("tandai untuk admin"), ADM-FRD-01 [DERIVED]; frd-review A79
+
+#### Scenario: Flag terbuka tampil untuk admin
+- **WHEN** SUPPORT_VIEWER membuka `/admin/fraud-flags` dan ada flag `OPEN` jenis `MOCK_GPS_REPEAT`
+- **THEN** baris flag tampil dengan jenis "GPS palsu berulang", subjek, detail, dan status "Terbuka"
+- **E2E**: admin-console-C11 (playwright; web)
+
+#### Scenario: Tiap menu admin terbuka satu per satu
+- **WHEN** SUPER_ADMIN mengklik menu Pesanan, Toko, Sengketa, Log WA, Flag fraud, Ulasan, Template WA, dan Kategori secara bergantian
+- **THEN** URL berpindah ke halaman menu itu dan judul halamannya tampil
+- **E2E**: admin-console-C10 (playwright; web)

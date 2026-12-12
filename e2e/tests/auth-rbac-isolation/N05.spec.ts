@@ -6,7 +6,8 @@ test('N05 akun disuspend ditolak login', async ({ request }) => {
   const b = await registerBuyer(request);
   sql(`UPDATE users SET status='SUSPENDED', status_reason='Terlalu banyak pembatalan', status_until=now()+interval '3 days' WHERE id='${b.user.id}'`);
   const res = await request.post(`${API}/auth/buyer/login`, { headers: b.headers, data: { phone: b.phone, password: TEST_PASSWORD } });
-  const body = await expectError(res, 403, 'ACCOUNT_SUSPENDED', 'Akun ditangguhkan.');
+  const body = await expectError(res, 403, 'ACCOUNT_SUSPENDED');
+  expect(body.error.message).toMatch(/^Akun Anda ditangguhkan sampai .+ Alasan: Terlalu banyak pembatalan\.$/);
   const d = Object.fromEntries((body.error.details ?? []).map((x) => [x.field, x.issue]));
   expect(d.status_reason).toBe('Terlalu banyak pembatalan');
   expect(new Date(d.status_until).getTime()).toBeGreaterThan(Date.now());

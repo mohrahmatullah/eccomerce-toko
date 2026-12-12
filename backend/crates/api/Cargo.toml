@@ -26,6 +26,7 @@ chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.11.3"
+futures-util = "0.3.34"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "migrate", "uuid", "json"] }
 subtle = "2.6.1"
 thiserror = "2.0.21"
@@ -78,3 +79,63 @@ path = "../../tests/e2e_hooks.rs"
 [[test]]
 name = "notifications_api"
 path = "../../tests/notifications_api.rs"
+
+[[test]]
+name = "store_onboarding_api"
+path = "../../tests/store_onboarding_api.rs"
+
+[[test]]
+name = "gps_api"
+path = "../../tests/gps_api.rs"
+
+[[test]]
+name = "onboarding_wizard"
+path = "../../tests/onboarding_wizard.rs"
+
+[[test]]
+name = "products_api"
+path = "../../tests/products_api.rs"
+
+[[test]]
+name = "checkout_api"
+path = "../../tests/checkout_api.rs"
+
+[[test]]
+name = "discovery_api"
+path = "../../tests/discovery_api.rs"
+
+[[test]]
+name = "order_lifecycle_api"
+path = "../../tests/order_lifecycle_api.rs"
+
+[[test]]
+name = "dispute_api"
+path = "../../tests/dispute_api.rs"
+
+[[test]]
+name = "fraud_api"
+path = "../../tests/fraud_api.rs"
+
+[[test]]
+name = "seller_workspace_api"
+path = "../../tests/seller_workspace_api.rs"
+
+[[test]]
+name = "buyer_profile"
+path = "../../tests/buyer_profile.rs"
+
+[[test]]
+name = "reviews"
+path = "../../tests/reviews.rs"
+
+[[test]]
+name = "admin_console_api"
+path = "../../tests/admin_console_api.rs"
+
+[[test]]
+name = "revoke_all"
+path = "../../tests/revoke_all.rs"
+
+[[test]]
+name = "metrics_series"
+path = "../../tests/metrics_series.rs"

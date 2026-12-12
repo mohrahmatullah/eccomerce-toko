@@ -26,6 +26,11 @@ fn registry_lists_every_required_job_type() {
         "RELEASE_COD_BAN",
         "STRIKE_DECAY",
         "FINALIZE_DELIVERY_FAILED",
+        "PURGE_ORPHAN_MEDIA",
+        "ANONYMISE_USER",
+        "EXPORT_USER_DATA",
+        "PURGE_DISPUTE_EVIDENCE",
+        "PURGE_KYC",
     ];
     for t in want {
         assert!(registry::is_known(t), "{t}");
@@ -78,7 +83,7 @@ async fn owner_handlers_are_registered_and_overridable(pool: PgPool) {
     let due = Utc::now() - Duration::seconds(1);
     let pending = enqueue(
         &pool,
-        job_type::COMPLETE_ORDER,
+        job_type::PURGE_EXPIRED_OTP,
         &json!({"order_id":"x"}),
         due,
         None,
@@ -101,7 +106,7 @@ async fn owner_handlers_are_registered_and_overridable(pool: PgPool) {
 
     let seen = Arc::new(AtomicUsize::new(0));
     let s = seen.clone();
-    r.register(job_type::COMPLETE_ORDER, move |p| {
+    r.register(job_type::PURGE_EXPIRED_OTP, move |p| {
         let s = s.clone();
         async move {
             assert_eq!(p["order_id"], "x");

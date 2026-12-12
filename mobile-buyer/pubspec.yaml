@@ -44,6 +44,11 @@ dependencies:
   firebase_messaging: ^17.1.0
   flutter_local_notifications: ^23.0.4
   connectivity_plus: ^7.3.2
+  crypto: ^3.0.8
+  image_picker: ^1.2.4
+  geolocator: ^14.0.1
+  qr_flutter: ^4.1.0
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

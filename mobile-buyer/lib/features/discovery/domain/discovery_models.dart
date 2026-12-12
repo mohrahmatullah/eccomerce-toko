@@ -1,0 +1,209 @@
+import 'dart:math' as math;
+
+/// Jarak untuk tampilan: "0,8 km" (1 desimal, koma).
+String formatKm(int meters) =>
+    '${(meters / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+
+String formatRupiah(int v) {
+  final s = v.toString();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
+    b.write(s[i]);
+  }
+  return 'Rp$b';
+}
+
+/// Jarak garis lurus (m) antara dua titik; dipakai memutuskan refresh saat pembeli berpindah.
+double haversineM(double lat1, double lng1, double lat2, double lng2) {
+  const r = 6371000.0;
+  double rad(double d) => d * math.pi / 180;
+  final dLat = rad(lat2 - lat1);
+  final dLng = rad(lng2 - lng1);
+  final a =
+      math.pow(math.sin(dLat / 2), 2) +
+      math.cos(rad(lat1)) *
+          math.cos(rad(lat2)) *
+          math.pow(math.sin(dLng / 2), 2);
+  return 2 * r * math.asin(math.sqrt(a));
+}
+
+/// Refresh otomatis bila GPS berubah lebih dari 200 m (BUY-DISC-01).
+const refreshThresholdM = 200.0;
+bool movedEnough(double lat1, double lng1, double lat2, double lng2) =>
+    haversineM(lat1, lng1, lat2, lng2) > refreshThresholdM;
+
+class StoreCard {
+  const StoreCard({
+    required this.id,
+    required this.name,
+    required this.distanceM,
+    required this.rating,
+    required this.ratingCount,
+    required this.isOpen,
+    required this.fee,
+    required this.minOrder,
+  });
+
+  factory StoreCard.fromJson(Map<String, dynamic> j) => StoreCard(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    distanceM: (j['distance_m'] as num).toInt(),
+    rating: (j['rating_avg'] as num?)?.toDouble(),
+    ratingCount: (j['rating_count'] as num?)?.toInt() ?? 0,
+    isOpen: j['is_open'] == true,
+    fee: (j['estimated_fee'] as num?)?.toInt() ?? 0,
+    minOrder: (j['min_order_amount'] as num?)?.toInt() ?? 0,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'distance_m': distanceM,
+    'rating_avg': rating,
+    'rating_count': ratingCount,
+    'is_open': isOpen,
+    'estimated_fee': fee,
+    'min_order_amount': minOrder,
+  };
+
+  final String id;
+  final String name;
+  final int distanceM;
+  final double? rating;
+  final int ratingCount;
+  final bool isOpen;
+  final int fee;
+  final int minOrder;
+}
+
+class ProductCard {
+  const ProductCard({
+    required this.id,
+    required this.name,
+    required this.price,
+    required this.unit,
+    required this.storeName,
+    required this.distanceM,
+    this.stockHint,
+  });
+
+  factory ProductCard.fromJson(Map<String, dynamic> j) => ProductCard(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    price: (j['price'] as num).toInt(),
+    unit: j['unit'] as String,
+    storeName: (j['store'] as Map<String, dynamic>)['name'] as String,
+    distanceM: (j['distance_m'] as num).toInt(),
+    stockHint: j['stock_hint'] as String?,
+  );
+
+  final String id;
+  final String name;
+  final int price;
+  final String unit;
+  final String storeName;
+  final int distanceM;
+  final String? stockHint;
+}
+
+class ProductDetail {
+  const ProductDetail({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.price,
+    required this.unit,
+    required this.isAvailable,
+    required this.stockHint,
+    required this.storeName,
+    this.minQty = 1,
+  });
+
+  factory ProductDetail.fromJson(Map<String, dynamic> j) => ProductDetail(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    description: j['description'] as String?,
+    price: (j['price'] as num).toInt(),
+    unit: j['unit'] as String,
+    isAvailable: j['is_available'] == true,
+    stockHint: j['stock_hint'] as String?,
+    storeName: (j['store'] as Map<String, dynamic>)['name'] as String,
+    minQty: (j['min_qty'] as num?)?.toDouble() ?? 1,
+  );
+
+  final String id;
+  final String name;
+  final String? description;
+  final int price;
+  final String unit;
+  final double minQty;
+  final bool isAvailable;
+  final String? stockHint;
+  final String storeName;
+}
+
+class Review {
+  const Review(this.rating, this.comment);
+  factory Review.fromJson(Map<String, dynamic> j) =>
+      Review((j['rating'] as num).toInt(), j['comment'] as String?);
+  final int rating;
+  final String? comment;
+}
+
+class StoreDetail {
+  const StoreDetail({
+    required this.card,
+    required this.description,
+    required this.radiusM,
+  });
+  factory StoreDetail.fromJson(Map<String, dynamic> j) => StoreDetail(
+    card: StoreCard.fromJson(j),
+    description: j['description'] as String?,
+    radiusM: (j['delivery_radius_m'] as num).toInt(),
+  );
+  final StoreCard card;
+  final String? description;
+  final int radiusM;
+}
+
+/// Filter pencarian (BUY-DISC-03).
+class DiscoveryFilter {
+  const DiscoveryFilter({
+    this.categoryId,
+    this.minPrice,
+    this.maxPrice,
+    this.openOnly = false,
+    this.productSort = 'distance',
+  });
+  final String? categoryId;
+
+  /// distance, price_asc, price_desc, newest (hanya untuk produk).
+  final String productSort;
+  final int? minPrice;
+  final int? maxPrice;
+  final bool openOnly;
+
+  Map<String, dynamic> toQuery() => {
+    'category_id': ?categoryId,
+    'min_price': ?minPrice,
+    'max_price': ?maxPrice,
+    if (openOnly) 'open_only': true,
+  };
+}
+
+/// Validasi filter harga: min <= max, tidak negatif.
+String? validatePriceRange(String min, String max) {
+  final a = min.trim().isEmpty ? null : int.tryParse(min.trim());
+  final b = max.trim().isEmpty ? null : int.tryParse(max.trim());
+  if ((min.trim().isNotEmpty && a == null) ||
+      (max.trim().isNotEmpty && b == null) ||
+      (a != null && a < 0) ||
+      (b != null && b < 0)) {
+    return 'Harga harus bilangan bulat tidak negatif.';
+  }
+  if (a != null && b != null && a > b) {
+    return 'Harga minimum tidak boleh lebih besar dari maksimum.';
+  }
+  return null;
+}

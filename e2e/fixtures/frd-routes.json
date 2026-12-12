@@ -1,0 +1,896 @@
+[
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/buyer/otp/request"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/buyer/register"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/buyer/login"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/buyer/refresh"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/buyer/logout"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/buyer/password/reset"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/seller/otp/request"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/seller/register"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/seller/login"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/seller/refresh"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/seller/logout"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/seller/password/reset"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/admin/login"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/admin/mfa/verify"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "POST"
+  ],
+  "path": "/auth/admin/logout"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "GET"
+  ],
+  "path": "/me"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "GET",
+   "DELETE"
+  ],
+  "path": "/me/sessions"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "GET",
+   "DELETE"
+  ],
+  "path": "/me/sessions/{id}"
+ },
+ {
+  "section": "6.3",
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/me"
+ },
+ {
+  "section": "6.4",
+  "methods": [
+   "GET"
+  ],
+  "path": "/public/config"
+ },
+ {
+  "section": "6.4",
+  "methods": [
+   "GET"
+  ],
+  "path": "/public/stats"
+ },
+ {
+  "section": "6.4",
+  "methods": [
+   "GET"
+  ],
+  "path": "/public/categories"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "POST"
+  ],
+  "path": "/buyer/location/check"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET"
+  ],
+  "path": "/buyer/discover/stores"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET"
+  ],
+  "path": "/buyer/discover/products"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET"
+  ],
+  "path": "/buyer/stores/{id}"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET"
+  ],
+  "path": "/buyer/stores/{id}/products"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET"
+  ],
+  "path": "/buyer/products/{id}"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET"
+  ],
+  "path": "/buyer/stores/{id}/reviews"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET"
+  ],
+  "path": "/buyer/cart"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "PUT"
+  ],
+  "path": "/buyer/cart/items/{product_id}"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "DELETE"
+  ],
+  "path": "/buyer/cart"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "path": "/buyer/addresses"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "PUT",
+   "DELETE"
+  ],
+  "path": "/buyer/addresses/{id}"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "POST"
+  ],
+  "path": "/buyer/checkout/quote"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "POST"
+  ],
+  "path": "/buyer/orders"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET"
+  ],
+  "path": "/buyer/orders"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET"
+  ],
+  "path": "/buyer/orders/{id}"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "POST"
+  ],
+  "path": "/buyer/orders/{id}/cancel"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET"
+  ],
+  "path": "/buyer/orders/{id}/handover"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "POST"
+  ],
+  "path": "/buyer/orders/{id}/confirm-received"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "path": "/buyer/orders/{id}/messages"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "POST"
+  ],
+  "path": "/buyer/orders/{id}/disputes"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET"
+  ],
+  "path": "/buyer/disputes"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "GET"
+  ],
+  "path": "/buyer/disputes/{id}"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "POST"
+  ],
+  "path": "/buyer/disputes/{id}/messages"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "POST"
+  ],
+  "path": "/buyer/disputes/{id}/refund/confirm"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "POST"
+  ],
+  "path": "/buyer/orders/{id}/review"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "POST"
+  ],
+  "path": "/buyer/media/presign"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "POST"
+  ],
+  "path": "/buyer/media/{id}/complete"
+ },
+ {
+  "section": "6.5",
+  "methods": [
+   "PUT"
+  ],
+  "path": "/buyer/devices/fcm"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "GET",
+   "PUT"
+  ],
+  "path": "/seller/store"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/store/onboarding"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "PUT"
+  ],
+  "path": "/seller/store/location"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "PUT"
+  ],
+  "path": "/seller/store/radius"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "PUT"
+  ],
+  "path": "/seller/store/open"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "PUT"
+  ],
+  "path": "/seller/store/hours"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "PUT"
+  ],
+  "path": "/seller/store/delivery-fee"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/heartbeat"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "path": "/seller/products"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "GET",
+   "PUT",
+   "DELETE"
+  ],
+  "path": "/seller/products/{id}"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "PATCH"
+  ],
+  "path": "/seller/products/{id}/stock"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "PATCH"
+  ],
+  "path": "/seller/products/{id}/status"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "GET"
+  ],
+  "path": "/seller/orders"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "GET"
+  ],
+  "path": "/seller/orders/{id}"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/orders/{id}/accept"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/orders/{id}/reject"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/orders/{id}/preparing"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/orders/{id}/dispatch"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/orders/{id}/deliver"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/orders/{id}/delivery-failed"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/orders/{id}/cancel"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/orders/{id}/handover/reissue"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "GET",
+   "POST"
+  ],
+  "path": "/seller/orders/{id}/messages"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "GET"
+  ],
+  "path": "/seller/disputes"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "GET"
+  ],
+  "path": "/seller/disputes/{id}"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/disputes/{id}/respond"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/refunds/{id}/mark-paid"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "GET"
+  ],
+  "path": "/seller/dashboard"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "GET"
+  ],
+  "path": "/seller/strikes"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/media/presign"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "POST"
+  ],
+  "path": "/seller/media/{id}/complete"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "PUT"
+  ],
+  "path": "/seller/devices/fcm"
+ },
+ {
+  "section": "6.6",
+  "methods": [
+   "PUT"
+  ],
+  "path": "/seller/web-push/subscribe"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/dashboard/summary"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/stores"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/stores/{id}"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/stores/{id}/approve"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/stores/{id}/reject"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/stores/{id}/suspend"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/stores/{id}/activate"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/stores/{id}/location/approve"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/stores/{id}/location/reject"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/stores/{id}/documents/{doc_id}/url"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/buyers"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/buyers/{id}"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/users/{id}/suspend"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/users/{id}/activate"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/users/{id}/blacklist"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/users/{id}/strikes/reset"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/orders"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/orders/{id}"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/orders/{id}/force-cancel"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/disputes"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/disputes/{id}"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/disputes/{id}/decision"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/disputes/{id}/request-evidence"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/refunds/{id}/mark-defaulted"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/refunds/{id}/force"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/notifications"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "POST"
+  ],
+  "path": "/admin/notifications/{id}/retry"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET",
+   "PUT"
+  ],
+  "path": "/admin/settings"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET",
+   "PUT"
+  ],
+  "path": "/admin/settings/{key}"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET",
+   "POST",
+   "PUT"
+  ],
+  "path": "/admin/wa-templates"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET",
+   "POST",
+   "PUT",
+   "DELETE"
+  ],
+  "path": "/admin/categories"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET",
+   "POST",
+   "PUT"
+  ],
+  "path": "/admin/admins"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/audit-logs"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/reports/orders.csv"
+ },
+ {
+  "section": "6.7",
+  "methods": [
+   "GET"
+  ],
+  "path": "/admin/reports/stores.csv"
+ },
+ {
+  "section": "6.8",
+  "methods": [
+   "GET"
+  ],
+  "path": "/webhooks/whatsapp"
+ },
+ {
+  "section": "6.8",
+  "methods": [
+   "POST"
+  ],
+  "path": "/webhooks/whatsapp"
+ },
+ {
+  "section": "6.9",
+  "methods": [
+   "GET"
+  ],
+  "path": "/healthz"
+ },
+ {
+  "section": "6.9",
+  "methods": [
+   "GET"
+  ],
+  "path": "/readyz"
+ },
+ {
+  "section": "6.9",
+  "methods": [
+   "GET"
+  ],
+  "path": "/metrics"
+ },
+ {
+  "section": "6.9",
+  "methods": [
+   "GET"
+  ],
+  "path": "/openapi.json"
+ }
+]

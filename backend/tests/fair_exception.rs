@@ -55,6 +55,7 @@ async fn setup(pool: &PgPool, error_code: &str, last_seen_ago: Duration) -> Fx {
             pool: pool.clone(),
             clock: clock.clone(),
             app_url: APP.into(),
+            redis: None,
         }),
     );
     Fx {

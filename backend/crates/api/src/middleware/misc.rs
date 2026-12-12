@@ -62,7 +62,9 @@ pub async fn timeout(req: Request, next: Next) -> Response {
 
 pub async fn count_metrics(State(state): State<AppState>, req: Request, next: Next) -> Response {
     state.metrics.requests_total.fetch_add(1, Ordering::Relaxed);
+    let started = std::time::Instant::now();
     let res = next.run(req).await;
+    state.metrics.observe_latency(started.elapsed());
     let counter = match res.status().as_u16() {
         400..=499 => Some(&state.metrics.responses_4xx),
         500..=599 => Some(&state.metrics.responses_5xx),
@@ -74,7 +76,8 @@ pub async fn count_metrics(State(state): State<AppState>, req: Request, next: Ne
     res
 }
 
-/// IP klien: elemen pertama `X-Forwarded-For` bila `TRUST_PROXY`, selain itu alamat soket.
+/// IP klien: elemen TERAKHIR `X-Forwarded-For` bila `TRUST_PROXY` (proxy tepercaya menambahkan IP klien nyata
+/// di ujung; elemen sebelumnya dikirim klien dan bisa dipalsukan), selain itu alamat soket.
 pub fn client_ip(state: &AppState, req: &Request) -> String {
     ip_from(state, req.headers(), req.extensions())
 }
@@ -88,7 +91,7 @@ pub fn ip_from(
         if let Some(ip) = headers
             .get("x-forwarded-for")
             .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.split(',').next())
+            .and_then(|v| v.rsplit(',').next())
             .map(str::trim)
             .filter(|v| !v.is_empty())
         {

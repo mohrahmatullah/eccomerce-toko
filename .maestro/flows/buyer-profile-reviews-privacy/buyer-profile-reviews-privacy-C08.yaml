@@ -1,0 +1,35 @@
+# buyer-profile-reviews-privacy-C08: versi privasi baru memunculkan consent_screen; setuju membawa ke beranda.
+# BELUM DIVERIFIKASI di emulator (lihat dod.md). Prasyarat: bash e2e/support/set-setting.sh privacy_version '"2"' sebelum flow; kembalikan ke "1" sesudahnya.
+appId: com.daridanke.buyer
+tags:
+  - buyer-profile-reviews-privacy
+  - consent
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runScript:
+    file: ../../scripts/seed-account.js
+    env:
+      ROLE: buyer
+# login-buyer menunggu disc_home, yang tertutup gerbang persetujuan: login manual sampai OTP.
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: auth_otp_input
+- inputText: "123456"
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- assertVisible:
+    id: consent_screen
+- tapOn:
+    id: consent_accept
+- extendedWaitUntil:
+    visible:
+      id: disc_home
+    timeout: 30000

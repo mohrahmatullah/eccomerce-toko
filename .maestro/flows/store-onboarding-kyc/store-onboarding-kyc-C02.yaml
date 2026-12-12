@@ -1,0 +1,44 @@
+# store-onboarding-kyc-C02: penjual baru membuka "Toko saya", diarahkan ke wizard, validasi langkah 1, lalu maju ke langkah 2.
+# Pemilihan foto KYC (galeri sistem) tidak diotomasi di sini; alur kirim penuh diuji di widget test dan Playwright API.
+# Butuh backend E2E (`bash e2e/support/start-api.sh &`) dan APK dengan API_BASE_URL=http://10.0.2.2:8080/api/v1.
+appId: com.daridanke.seller
+tags:
+  - store-onboarding-kyc
+  - common
+env:
+  ROLE: seller
+---
+- runScript: ../../scripts/seed-account.js
+- launchApp:
+    clearState: true
+- runFlow:
+    file: ../../subflows/login.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: auth_submit_button
+- assertVisible:
+    id: seller_home
+- tapOn:
+    id: seller_open_store_button
+- assertVisible:
+    id: reg_progress
+- assertVisible: "Langkah 1 dari 4"
+- tapOn:
+    id: reg_next_button
+- assertVisible: "Nama toko 3 sampai 60 karakter."
+- tapOn:
+    id: reg_name_input
+- inputText: "Warung Bu Sri"
+- tapOn:
+    id: reg_address_input
+- inputText: "Jl. Mawar 5"
+- hideKeyboard
+- tapOn:
+    id: reg_next_button
+- assertVisible: "Langkah 2 dari 4"

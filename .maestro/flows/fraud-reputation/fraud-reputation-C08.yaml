@@ -1,0 +1,31 @@
+# fraud-reputation-C08: pembeli membuka rincian COD di checkout dan melihat teks keselamatan.
+# Jalankan lewat scripts/e2e-fraud.sh C08 (seed-fraud.mjs cod-ok).
+appId: com.daridanke.buyer
+tags:
+  - fraud-reputation
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: home_cart_button
+- extendedWaitUntil:
+    visible:
+      id: cart_screen
+    timeout: 20000
+- tapOn:
+    id: cart_checkout
+- extendedWaitUntil:
+    visible:
+      id: cod_safety_text
+    timeout: 30000
+- assertVisible: "Bertemu penjual di tempat ramai bila memungkinkan"
+- assertNotVisible:
+    id: cod_blocked_banner

@@ -1,14 +1,31 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../features/disputes/presentation/dispute_detail_page.dart';
+import '../../features/disputes/presentation/disputes_page.dart';
+import '../../features/strikes/presentation/strikes_page.dart';
+import '../../features/dashboard/presentation/dashboard_page.dart';
+import '../../features/landing/presentation/landing_page.dart';
+import '../../features/notifications/presentation/notifications_page.dart';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/orders/presentation/handover_page.dart';
+import '../../features/orders/presentation/order_detail_page.dart';
+import '../../features/orders/presentation/orders_page.dart';
+import '../../features/products/presentation/product_form_page.dart';
+import '../../features/products/presentation/products_page.dart';
 import '../../features/auth/presentation/auth_providers.dart';
 import '../../features/auth/presentation/forgot_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/sessions_page.dart';
+import '../../features/debug/seller_gps_probe.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/onboarding/presentation/onboarding_page.dart';
+import '../../features/store/presentation/store_page.dart';
 
-const _publicRoutes = {'/login', '/forgot'};
+const _publicRoutes = {'/landing', '/login', '/forgot'};
 
 /// Guard auth: tanpa sesi hanya rute publik; dengan sesi, rute publik mengarah ke beranda.
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -26,7 +43,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return loc == '/splash' ? null : '/splash';
       }
       if (auth.status == AuthStatus.signedOut) {
-        return _publicRoutes.contains(loc) ? null : '/login';
+        return _publicRoutes.contains(loc) ? null : '/landing';
       }
       return (loc == '/splash' || _publicRoutes.contains(loc)) ? '/' : null;
     },
@@ -37,9 +54,43 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             const Scaffold(body: Center(child: CircularProgressIndicator())),
       ),
       GoRoute(path: '/', builder: (_, _) => const HomePage()),
+      if (kDebugMode)
+        GoRoute(
+          path: '/debug/gps-probe',
+          builder: (_, _) => const SellerGpsProbe(),
+        ),
+      GoRoute(path: '/landing', builder: (_, _) => const LandingPage()),
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       GoRoute(path: '/forgot', builder: (_, _) => const ForgotPage()),
       GoRoute(path: '/sessions', builder: (_, _) => const SessionsPage()),
+      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingPage()),
+      GoRoute(path: '/orders', builder: (_, _) => const OrdersPage()),
+      GoRoute(
+        path: '/orders/:id',
+        builder: (_, st) => OrderDetailPage(orderId: st.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/orders/:id/handover',
+        builder: (_, st) => HandoverPage(orderId: st.pathParameters['id']!),
+      ),
+      GoRoute(path: '/dashboard', builder: (_, _) => const DashboardPage()),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, _) => const NotificationsPage(),
+      ),
+      GoRoute(path: '/strikes', builder: (_, _) => const StrikesPage()),
+      GoRoute(path: '/disputes', builder: (_, _) => const DisputesPage()),
+      GoRoute(
+        path: '/disputes/:id',
+        builder: (_, st) =>
+            DisputeDetailPage(disputeId: st.pathParameters['id']!),
+      ),
+      GoRoute(path: '/products', builder: (_, _) => const ProductsPage()),
+      GoRoute(
+        path: '/products/new',
+        builder: (_, _) => const ProductFormPage(),
+      ),
+      GoRoute(path: '/store', builder: (_, _) => const StorePage()),
     ],
   );
   ref.onDispose(router.dispose);

@@ -3,7 +3,7 @@ on:
   # Alur: feature/* -> develop (tanpa CI) -> main (CI penuh). PR ke main hanya dari develop.
   pull_request:
     branches: [main]
-    paths: ["backend/**", "openapi/**", "e2e/**", "infra/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "openapi/**", "e2e/**", "infra/**", "scripts/**", "docs/runbooks/**", ".github/workflows/backend.yml"]
   push:
     branches: [main]
   schedule:
@@ -34,6 +34,7 @@ jobs:
       run: { working-directory: backend }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # check-migration-compat.sh origin/main membandingkan dengan main
       - uses: dtolnay/rust-toolchain@stable
         with: { components: "rustfmt, clippy" }
       - uses: Swatinem/rust-cache@v2
@@ -46,6 +47,8 @@ jobs:
         run: cargo clippy --all-targets -- -D warnings
       - name: sql-concat-lint (SEC-31)
         run: python3 scripts/sql_concat_lint.py .
+      - name: runbook insiden data (PRV-04)
+        run: bash ../scripts/check-runbooks.sh
       - name: test
         run: cargo test --workspace
       - name: sqlx prepare check (SEC-31)
@@ -58,6 +61,22 @@ jobs:
         run: cargo deny check
       - name: cargo audit
         run: cargo audit
+      - name: katalog kode galat mutakhir (DOD-07)
+        run: |
+          cargo run -q -p api -- error-codes > ../openapi/error_codes.json
+          git diff --exit-code ../openapi/error_codes.json
+      - name: migrasi bersih dua kali, skema identik (DOD-02)
+        run: bash ../scripts/checks/hardening-release-C02.sh
+      - name: biner lama pada skema baru (guard expand/contract, NFR-02)
+        run: bash ../scripts/check-migration-compat.sh origin/main
+      - name: latihan pemulihan backup (NFR-04)
+        run: bash ../scripts/checks/hardening-release-E10.sh
+      - name: tarik image promtool (E09 gagal bila promtool tidak ada)
+        run: docker pull prom/prometheus
+      - name: metrik dan aturan alert (NFR-05)
+        run: bash ../scripts/checks/hardening-release-E09.sh
+      - name: checklist go-live (logika; staging nyata dijalankan owner)
+        run: bash ../scripts/checks/hardening-release-C13.sh
 
   e2e:
     if: github.event_name != 'pull_request' || github.head_ref == 'develop'
@@ -74,7 +93,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm ci --prefix web
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: docker compose -f infra/docker-compose.yml up -d --wait postgres redis s3
       - run: docker compose -f infra/docker-compose.yml run --rm s3-init
       - name: Playwright dua kali (gerbang merge)
@@ -86,6 +105,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: playwright-report, path: playwright-report/ }
+
+  docker-image:
+    # A94: memastikan backend/Dockerfile tetap terbangun. Tanpa push image.
+    if: github.event_name != 'pull_request' || github.head_ref == 'develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --build-arg CARGO_BUILD_JOBS=2 -t daridanke-api:ci backend/
+      - name: Image berjalan sebagai non-root
+        run: test "$(docker run --rm --entrypoint id daridanke-api:ci -u)" != "0"
 
   k6-budget:
     # Anggaran §7.5 (p95) diperiksa terjadwal, bukan tiap PR (menyemai 5.000 toko dan memanaskan build release).

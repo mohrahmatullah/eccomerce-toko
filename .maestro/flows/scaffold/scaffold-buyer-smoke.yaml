@@ -5,6 +5,8 @@ tags:
 ---
 - launchApp:
     clearState: true
+    permissions:
+      location: allow
 - assertVisible:
     id: auth_submit_button
 - tapOn:

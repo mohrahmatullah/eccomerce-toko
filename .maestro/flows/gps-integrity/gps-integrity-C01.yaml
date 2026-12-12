@@ -1,0 +1,14 @@
+# gps-integrity-C01: izin dan GPS aktif -> tanpa gate; token uji terkirim (login memakai X-Integrity-Token tidak diperlukan).
+appId: com.daridanke.buyer
+tags:
+  - gps-integrity
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- assertVisible:
+    id: auth_go_register_button
+- assertNotVisible:
+    id: gps_gate_root

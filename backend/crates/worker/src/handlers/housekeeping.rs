@@ -12,6 +12,9 @@ use std::sync::Arc;
 
 pub const PURGE_EXPIRED_OTP: &str = "PURGE_EXPIRED_OTP";
 pub const PURGE_EXPIRED_TOKENS: &str = "PURGE_EXPIRED_TOKENS";
+pub const PURGE_ORPHAN_MEDIA: &str = "PURGE_ORPHAN_MEDIA";
+/// Usia (hari) media tak terverifikasi/tak terpakai sebelum dihapus, FRD SYS-05.
+pub const ORPHAN_MEDIA_DAYS: i64 = 7;
 pub const ARCHIVE_LOGS: &str = "ARCHIVE_LOGS";
 /// Usia log (bulan) sebelum diarsipkan, FRD SYS-05.
 pub const LOG_ARCHIVE_MONTHS: i32 = 12;
@@ -92,6 +95,25 @@ pub fn register(runner: &mut Runner, clock: Arc<dyn Clock>) {
     });
 }
 
+/// Handler purge media yatim. Tanpa S3 terkonfigurasi job gagal terlihat (`S3_NOT_CONFIGURED`), bukan selesai diam-diam.
+pub fn register_media(
+    runner: &mut Runner,
+    clock: Arc<dyn Clock>,
+    s3: Option<Arc<integrations::s3::S3Client>>,
+) {
+    let pool = runner.pool().clone();
+    runner.register(PURGE_ORPHAN_MEDIA, move |_| {
+        let (p, c, s3) = (pool.clone(), clock.clone(), s3.clone());
+        async move {
+            let s3 = s3.ok_or_else(|| "S3_NOT_CONFIGURED".to_owned())?;
+            services::media::purge_orphan_media(&p, &s3, c.now(), ORPHAN_MEDIA_DAYS)
+                .await
+                .map(|_| ())
+                .map_err(|e| format!("{e:?}"))
+        }
+    });
+}
+
 /// Antrekan job harian (idempoten lewat `dedupe_key` per tanggal). Mengembalikan jumlah job baru.
 pub async fn ensure_scheduled(pool: &PgPool, now: DateTime<Utc>) -> Result<usize, sqlx::Error> {
     let day = now.format("%Y-%m-%d");
@@ -99,6 +121,8 @@ pub async fn ensure_scheduled(pool: &PgPool, now: DateTime<Utc>) -> Result<usize
     for (job_type, payload) in [
         (PURGE_EXPIRED_OTP, json!({})),
         (PURGE_EXPIRED_TOKENS, json!({})),
+        (PURGE_ORPHAN_MEDIA, json!({})),
+        (crate::registry::job_type::STRIKE_DECAY, json!({})),
         (
             ARCHIVE_LOGS,
             json!({ "max_age_months": LOG_ARCHIVE_MONTHS }),

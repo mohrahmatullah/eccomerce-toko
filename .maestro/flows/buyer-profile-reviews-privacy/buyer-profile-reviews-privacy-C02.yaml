@@ -1,0 +1,27 @@
+# buyer-profile-reviews-privacy-C02: toggle notifikasi WhatsApp di Profil.
+# BELUM DIVERIFIKASI di emulator (lihat dod.md). Butuh E2E backend (:8080) dan APK dev.
+appId: com.daridanke.buyer
+tags:
+  - buyer-profile-reviews-privacy
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runScript:
+    file: ../../scripts/seed-account.js
+    env:
+      ROLE: buyer
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: home_profile_button
+- tapOn:
+    id: profile_notif_wa_toggle
+- assertVisible:
+    id: profile_notif_wa_toggle
+    checked: true

@@ -8,6 +8,7 @@ R _map<T, R>(T v, R Function(T v) f) => f(v);
 /// Profil ringkas pada respons autentikasi.
 class AuthUser {
   const AuthUser({
+    this.adminRole,
     required this.fullName,
     required this.id,
     required this.phoneE164,
@@ -16,6 +17,7 @@ class AuthUser {
   });
 
   factory AuthUser.fromJson(Map<String, dynamic> j) => AuthUser(
+    adminRole: _opt<String>(j['admin_role'], (v) => v as String),
     fullName: _req<String>(j['full_name'], (v) => v as String),
     id: _req<String>(j['id'], (v) => v as String),
     phoneE164: _req<String>(j['phone_e164'], (v) => v as String),
@@ -23,6 +25,7 @@ class AuthUser {
     status: _req<String>(j['status'], (v) => v as String),
   );
 
+  final String? adminRole;
   final String fullName;
   final String id;
   final String phoneE164;
@@ -30,6 +33,7 @@ class AuthUser {
   final String status;
 
   Map<String, dynamic> toJson() => {
+    if (adminRole != null) 'admin_role': adminRole,
     'full_name': fullName,
     'id': id,
     'phone_e164': phoneE164,

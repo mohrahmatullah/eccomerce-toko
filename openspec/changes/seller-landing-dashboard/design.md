@@ -107,3 +107,14 @@ Test file: `e2e/tests/seller-landing-dashboard/<id>.spec.ts` (web/api); `.maestr
 
 ### Open questions
 None.
+
+## Keputusan saat apply (2026-12-06, ditetapkan agen; konsisten dengan FRD)
+- Config build-time web: `VITE_PLAY_STORE_SELLER_URL` (tautan APK; tanpa nilai jatuh ke `#unduh-apk`) dan `VITE_VAPID_PUBLIC_KEY`. SvelteKit 3 tidak punya `$env/dynamic/public`, jadi dipakai `import.meta.env.VITE_*`. URL Play Store nyata dari pemilik (0.2) `[VERIFY]`.
+- Daftar notifikasi = baris `notification_outbox` kanal FCM milik pemanggil, diringkas per (order, template, menit) dengan `DISTINCT ON`, keyset `created_at,id`; `read` berasal dari `notification_reads`; tandai dibaca idempoten, baris orang lain 404.
+- Dasbor: `period` today/7d/30d; awal jendela = awal hari di `stores.timezone` dikurangi (hari-1); `cash_today` dijumlah menurut `delivered_at`. Toko non-ACTIVE: metrik nol, `rating`/`accept_rate` null, peringatan `STORE_SUSPENDED`. `STRIKE_WARNING` bila strike aktif mencapai ambang peringatan. `store_id` di query diabaikan. `accept_rate` sudah persen (0-100).
+- Langganan Web Push memakai `POST /seller/web-push/subscribe` (rancangan awal menulis PUT; route yang ada POST).
+- Service worker scope `/`, ikon hanya SVG (PNG untuk instalabilitas penuh dicatat di frd-review A63). SW melewati `/api/` dan non-GET; navigasi network-first, aset cache-first.
+- Preferensi suara lokal saja: `localStorage` (web) dan `SecureStore` kunci `ddk_notif_sound` (Flutter); tidak ke server (sesuai design).
+- Sesi ADMIN membuka `/seller/dashboard|notifications|strikes` melihat penolakan di layar, bukan redirect (daftar `ADMIN_DENIED`).
+- Flutter: layar sambutan `/landing` menjadi tujuan tanpa sesi (sebelumnya `/login`); subflow Maestro `login.yaml` mengetuk `landing_cta_login` bila tampil. CTA "Daftar" mengarah ke login karena belum ada layar pendaftaran akun di app maupun web (A62). Tautan "Gunakan versi web" memakai `--dart-define=SELLER_WEB_URL`.
+- Nada notifikasi Flutter (bawaan/lonceng/senyap) baru pilihan tersimpan; pemutaran nada kanal FCM di perangkat belum dibuat (frd-review A64).

@@ -1,0 +1,23 @@
+# seller-landing-dashboard-C06: penjual baru melihat layar sambutan dan CTA Masuk membuka login.
+# Jalankan lewat scripts/e2e-workspace.sh C06.
+appId: com.daridanke.seller
+tags:
+  - seller-landing-dashboard
+  - common
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: landing_hero
+    timeout: 20000
+- assertVisible:
+    id: landing_cta_register
+- assertVisible:
+    id: landing_web_link
+- tapOn:
+    id: landing_cta_login
+- extendedWaitUntil:
+    visible:
+      id: auth_phone_input
+    timeout: 10000

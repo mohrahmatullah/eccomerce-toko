@@ -1,5 +1,5 @@
 # auth-rbac-isolation-C06: pembeli baru mendaftar di APK Pembeli (journey 1) lalu melihat home_buyer.
-# Catatan: layar gps_gate (change gps-integrity) belum ada; journey akan memuatnya setelah change itu.
+# Izin lokasi diberikan agar layar gps_gate (gps-integrity) tidak muncul.
 appId: com.daridanke.buyer
 tags:
   - auth-rbac-isolation
@@ -8,6 +8,8 @@ tags:
 - runScript: ../../scripts/unique-phone.js
 - launchApp:
     clearState: true
+    permissions:
+      location: allow
 - tapOn:
     id: auth_go_register_button
 - tapOn:

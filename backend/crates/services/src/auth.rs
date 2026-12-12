@@ -364,6 +364,9 @@ impl AuthService {
         ctx: &ClientCtx,
     ) -> Result<LoginOutcome, AuthError> {
         let now = self.clock.now();
+        if self.origin_blocked(&ctx.device_id, &ctx.ip).await? {
+            return Err(AuthError::Blacklisted);
+        }
         let find = |r: Role| {
             sqlx::query_as::<_, LoginRow>(
                 "SELECT id, password_hash, full_name, status::text, status_reason, status_until, locked_until \
@@ -396,6 +399,9 @@ impl AuthService {
         if !self.verify_pw(hash, input.password).await? {
             self.record_failure(user_id, now).await?;
             return Err(AuthError::InvalidCredentials);
+        }
+        if self.phone_blacklisted(&input.phone).await? {
+            return Err(AuthError::Blacklisted);
         }
         match status.as_str() {
             "ACTIVE" => {}
@@ -636,12 +642,13 @@ impl AuthService {
         }
         // Sumber kebenaran: perangkat masih punya refresh token hidup dan akun ACTIVE. Ini menutup
         // logout, reuse, reset/ganti password, dan suspend tanpa membandingkan `iat` (resolusi detik).
-        let alive: bool = sqlx::query_scalar(
+        let (alive, min_iat): (bool, i64) = sqlx::query_as(
             "SELECT EXISTS (SELECT 1 FROM refresh_tokens r JOIN users u ON u.id = r.user_id \
              JOIN devices d ON d.id = r.device_id \
              WHERE r.user_id=$1 AND r.device_id=$2 AND r.revoked_at IS NULL AND r.expires_at > $3 \
              AND d.session_valid_after <= to_timestamp($4::float8) \
-             AND u.status='ACTIVE' AND u.deleted_at IS NULL)",
+             AND u.status='ACTIVE' AND u.deleted_at IS NULL), \
+             COALESCE((SELECT (value #>> '{}')::bigint FROM system_settings WHERE key='auth_min_iat'), 0)",
         )
         .bind(user_id)
         .bind(device_id)
@@ -649,6 +656,10 @@ impl AuthService {
         .bind(claims.iat as f64)
         .fetch_one(&self.pool)
         .await?;
+        // Pencabutan massal (`sessions:revoke-all`): token yang terbit sebelum ambang dianggap kedaluwarsa.
+        if claims.iat < min_iat {
+            return Err(AuthError::TokenExpired);
+        }
         alive.then_some(claims).ok_or(AuthError::Unauthenticated)
     }
 
@@ -795,6 +806,50 @@ impl AuthService {
         })
     }
 
+    /// Perangkat (cache `dev:blocked:{fp}` 5 menit, jatuh ke DB bila Redis mati) atau IP ada di blacklist.
+    pub async fn origin_blocked(&self, device_id: &str, ip: &str) -> Result<bool, AuthError> {
+        let now = self.clock.now();
+        let fp = hex(&Sha256::digest(device_id.as_bytes()));
+        let key = keys::device_blocked(&keys::Digest::of(&fp));
+        let cached = match &self.redis {
+            Some(r) => r.get(&key).await.ok().flatten(),
+            None => None,
+        };
+        let device = match cached.as_deref() {
+            Some("1") => true,
+            Some("0") => false,
+            _ => {
+                let h = blacklist_hash(&self.pepper, "DEVICE", &fp);
+                let mut conn = self.pool.acquire().await?;
+                let hit = db::fraud::is_blacklisted(&mut conn, "DEVICE", &h, now).await?;
+                if let Some(r) = &self.redis {
+                    let _ = r.set(&key, if hit { "1" } else { "0" }).await;
+                }
+                hit
+            }
+        };
+        if device {
+            return Ok(true);
+        }
+        let h = blacklist_hash(&self.pepper, "IP", ip);
+        let mut conn = self.pool.acquire().await?;
+        Ok(db::fraud::is_blacklisted(&mut conn, "IP", &h, now).await?)
+    }
+
+    /// Hapus cache blokir perangkat (admin menambah atau mencabut blacklist DEVICE).
+    pub async fn invalidate_device_cache(&self, fingerprint: &str) {
+        if let Some(r) = &self.redis {
+            let _ = r
+                .del(&keys::device_blocked(&keys::Digest::of(fingerprint)))
+                .await;
+        }
+    }
+
+    /// HMAC nilai blacklist dengan pepper layanan.
+    pub fn hash_blacklist(&self, kind: &str, value: &str) -> Vec<u8> {
+        blacklist_hash(&self.pepper, kind, value)
+    }
+
     async fn phone_blacklisted(&self, phone: &str) -> Result<bool, AuthError> {
         let hash = blacklist_hash(&self.pepper, "PHONE", phone);
         let hit: bool = sqlx::query_scalar(
@@ -843,6 +898,11 @@ impl AuthService {
         .bind(role.as_str())
         .fetch_one(&self.pool)
         .await?)
+    }
+
+    /// Cabut semua sesi pengguna (dipakai admin saat suspend/blokir).
+    pub async fn revoke_all_sessions(&self, user_id: Uuid) -> Result<(), AuthError> {
+        self.revoke_sessions(user_id, None).await
     }
 
     /// Cabut refresh token user dan naikkan epoch access token (semua perangkat, atau semua kecuali satu).
@@ -1015,6 +1075,16 @@ impl AuthService {
         .bind(now)
         .execute(&mut *tx)
         .await?;
+        // PRV-03: scrub snapshot order dan data turunan dikerjakan job idempoten (satu per akun).
+        sqlx::query(
+            "INSERT INTO jobs (id, job_type, run_at, payload, dedupe_key) \
+             VALUES (gen_random_uuid(), 'ANONYMISE_USER', $1, $2, $3) ON CONFLICT (dedupe_key) DO NOTHING",
+        )
+        .bind(now)
+        .bind(serde_json::json!({ "user_id": user_id }))
+        .bind(format!("ANONYMISE_USER:{user_id}"))
+        .execute(&mut *tx)
+        .await?;
         tx.commit().await?;
         Ok(())
     }
@@ -1096,7 +1166,9 @@ impl AuthService {
         input: RegisterInput,
         ctx: &ClientCtx,
     ) -> Result<Session, AuthError> {
-        if self.phone_blacklisted(&input.phone).await? {
+        if self.phone_blacklisted(&input.phone).await?
+            || self.origin_blocked(&ctx.device_id, &ctx.ip).await?
+        {
             return Err(AuthError::Blacklisted);
         }
         if role == Role::Buyer {
@@ -1167,6 +1239,9 @@ impl AuthService {
         .bind(now)
         .execute(&mut *tx)
         .await?;
+        if role == Role::Buyer {
+            db::fraud::check_multi_account(&mut tx, &fingerprint).await?;
+        }
         let refresh_raw = Self::insert_refresh(&mut tx, user_id, device_id, aud, None, now).await?;
         tx.commit().await?;
 

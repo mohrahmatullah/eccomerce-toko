@@ -1,0 +1,132 @@
+name: release-android
+# NFR-11, SEC-40: AAB rilis kedua aplikasi, masing-masing dengan keystore sendiri dari secret CI.
+# Dipicu manual atau tag `v*`; tidak pernah pada push biasa. Pengajuan ke Play Console dan deploy = keputusan pemilik.
+#
+# Secret yang dibutuhkan (Settings > Secrets and variables > Actions):
+#   ANDROID_BUYER_KEYSTORE_B64   ANDROID_BUYER_STORE_PASSWORD   ANDROID_BUYER_KEY_PASSWORD   ANDROID_BUYER_KEY_ALIAS
+#   ANDROID_SELLER_KEYSTORE_B64  ANDROID_SELLER_STORE_PASSWORD  ANDROID_SELLER_KEY_PASSWORD  ANDROID_SELLER_KEY_ALIAS
+#   FIREBASE_BUYER_GOOGLE_SERVICES_B64  FIREBASE_SELLER_GOOGLE_SERVICES_B64   (google-services.json, rahasia)
+# Variabel (bukan rahasia): API_BASE_URL (https), SPKI_PINS (pin SPKI aktif + cadangan, dipisah koma)
+# Tanpa salah satu secret/variabel, job GAGAL: tidak ada fallback ke kunci debug.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+env:
+  FLUTTER_VERSION: "3.50.2"
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: gagal bila ada keystore, profil, atau kunci API di repo (N05)
+        run: python3 scripts/scan_secrets.py
+
+  build:
+    needs: guard
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { app: buyer, dir: mobile-buyer, id: com.daridanke.buyer }
+          - { app: seller, dir: mobile-seller, id: com.daridanke.seller }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+      - name: pastikan secret dan variabel lengkap
+        env:
+          KS: ${{ secrets[format('ANDROID_{0}_KEYSTORE_B64', matrix.app == 'buyer' && 'BUYER' || 'SELLER')] }}
+          SP: ${{ secrets[format('ANDROID_{0}_STORE_PASSWORD', matrix.app == 'buyer' && 'BUYER' || 'SELLER')] }}
+          KP: ${{ secrets[format('ANDROID_{0}_KEY_PASSWORD', matrix.app == 'buyer' && 'BUYER' || 'SELLER')] }}
+          KA: ${{ secrets[format('ANDROID_{0}_KEY_ALIAS', matrix.app == 'buyer' && 'BUYER' || 'SELLER')] }}
+          GS: ${{ secrets[format('FIREBASE_{0}_GOOGLE_SERVICES_B64', matrix.app == 'buyer' && 'BUYER' || 'SELLER')] }}
+          API: ${{ vars.API_BASE_URL }}
+          PINS: ${{ vars.SPKI_PINS }}
+        run: |
+          for v in KS SP KP KA GS API PINS; do
+            if [ -z "${!v}" ]; then echo "::error::secret/variabel $v untuk ${{ matrix.app }} kosong; rilis dibatalkan"; exit 1; fi
+          done
+          case "$API" in https://*) ;; *) echo "::error::API_BASE_URL harus https"; exit 1 ;; esac
+          [ "$(echo "$PINS" | tr ',' '\n' | grep -c .)" -ge 2 ] || { echo "::error::SPKI_PINS butuh minimal 2 pin (aktif + cadangan)"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/keys"
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/keys/${{ matrix.app }}.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/keys/${{ matrix.app }}.jks"
+            echo "storePassword=$SP"
+            echo "keyPassword=$KP"
+            echo "keyAlias=$KA"
+          } > "${{ matrix.dir }}/android/key.properties"
+          echo "$GS" | base64 -d > "${{ matrix.dir }}/android/app/google-services.json"
+      - name: build AAB rilis (obfuscate, split-debug-info)
+        working-directory: ${{ matrix.dir }}
+        run: |
+          flutter pub get
+          flutter build appbundle --release --flavor prod \
+            --obfuscate --split-debug-info=build/symbols \
+            --dart-define=API_BASE_URL=${{ vars.API_BASE_URL }} \
+            --dart-define=SPKI_PINS=${{ vars.SPKI_PINS }} \
+            --dart-define=APP_VERSION=${GITHUB_REF_NAME:-0.0.0}
+      - name: verifikasi applicationId dan tanda tangan bukan kunci debug
+        run: |
+          aab="${{ matrix.dir }}/build/app/outputs/bundle/prodRelease/app-prod-release.aab"
+          keytool -printcert -jarfile "$aab" | tee /tmp/cert.txt
+          if grep -qi 'CN=Android Debug' /tmp/cert.txt; then echo "::error::AAB bertanda tangan kunci debug"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aab-${{ matrix.app }}
+          path: |
+            ${{ matrix.dir }}/build/app/outputs/bundle/prodRelease/app-prod-release.aab
+            ${{ matrix.dir }}/build/app/outputs/mapping/prodRelease/mapping.txt
+            ${{ matrix.dir }}/build/symbols
+          if-no-files-found: error
+      - name: hapus keystore dari runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys" "${{ matrix.dir }}/android/key.properties" "${{ matrix.dir }}/android/app/google-services.json"
+
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: actions/download-artifact@v4
+        with: { name: aab-buyer, path: out/buyer }
+      - uses: actions/download-artifact@v4
+        with: { name: aab-seller, path: out/seller }
+      - name: sertifikat dan applicationId kedua artefak berbeda (C05)
+        env:
+          BUYER_AAB: out/buyer/app-prod-release.aab
+          SELLER_AAB: out/seller/app-prod-release.aab
+        run: bash scripts/checks/hardening-release-C05.sh
+
+  maestro:
+    # Smoke Maestro di emulator memakai APK debug flavor dev (backend E2E). TODO(verify): belum dijalankan di CI ini.
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", channel: stable, cache: true }
+      - name: build APK debug dev
+        run: |
+          (cd mobile-buyer && flutter build apk --debug --flavor dev --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1)
+          (cd mobile-seller && flutter build apk --debug --flavor dev --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1)
+      - run: curl -Ls "https://get.maestro.mobile.dev" | bash && echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 26
+          arch: x86_64
+          script: |
+            adb install -r mobile-buyer/build/app/outputs/flutter-apk/app-dev-debug.apk
+            adb install -r mobile-seller/build/app/outputs/flutter-apk/app-dev-debug.apk
+            maestro test --include-tags=scaffold .maestro/

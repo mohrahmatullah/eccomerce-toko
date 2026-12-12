@@ -1,0 +1,37 @@
+# disputes-refunds-E07: jaringan putus di form komplain: banner offline, kirim dinonaktifkan; jaringan kembali, kirim aktif.
+# Antrean ulang unggah bukti ("Mengunggah ulang…") butuh galeri sistem dan diuji di widget test
+# (mobile-buyer/test/disputes/disputes_test.dart); di sini hanya perilaku offline form (NEEDS-HUMAN untuk unggah nyata).
+# Jalankan lewat scripts/e2e-disputes.sh E07.
+appId: com.daridanke.buyer
+tags:
+  - disputes-refunds
+  - edge
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/seed-dispute.yaml
+- extendedWaitUntil:
+    visible:
+      id: order_dispute_btn
+    timeout: 20000
+- tapOn:
+    id: order_dispute_btn
+- extendedWaitUntil:
+    visible:
+      id: dispute_submit_btn
+    timeout: 20000
+- setAirplaneMode: enabled
+- extendedWaitUntil:
+    visible:
+      id: offline_banner
+    timeout: 20000
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible:
+      id: offline_banner
+    timeout: 30000
+- assertVisible:
+    id: dispute_submit_btn

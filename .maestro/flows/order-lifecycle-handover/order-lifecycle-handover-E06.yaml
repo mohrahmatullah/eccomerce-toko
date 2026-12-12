@@ -1,0 +1,31 @@
+# order-lifecycle-handover-E06: jaringan mati di layar daftar; cache terakhir tampil dengan banner offline.
+# Jalankan lewat scripts/e2e-orders.sh E06.
+appId: com.daridanke.buyer
+tags:
+  - order-lifecycle-handover
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: home_orders_button
+- extendedWaitUntil:
+    visible:
+      id: order_card_${ORDER_CODE}
+    timeout: 20000
+- setAirplaneMode: enabled
+- extendedWaitUntil:
+    visible:
+      id: offline_banner
+    timeout: 30000
+- assertVisible:
+    id: order_card_${ORDER_CODE}
+- assertVisible: "Anda sedang offline"
+- setAirplaneMode: disabled

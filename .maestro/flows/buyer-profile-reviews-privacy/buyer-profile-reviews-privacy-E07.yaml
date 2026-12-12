@@ -1,0 +1,34 @@
+# buyer-profile-reviews-privacy-E07: tema gelap bertahan setelah app dibuka ulang.
+# BELUM DIVERIFIKASI di emulator (lihat dod.md). Butuh E2E backend (:8080) dan APK dev.
+appId: com.daridanke.buyer
+tags:
+  - buyer-profile-reviews-privacy
+  - common
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- runScript:
+    file: ../../scripts/seed-account.js
+    env:
+      ROLE: buyer
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${output.phone}
+      PASSWORD: ${output.password}
+- tapOn:
+    id: home_profile_button
+- tapOn:
+    id: profile_theme_dark
+- assertVisible:
+    id: profile_theme_current
+    text: ".*Gelap.*"
+- stopApp
+- launchApp
+- tapOn:
+    id: home_profile_button
+- assertVisible:
+    id: profile_theme_current
+    text: ".*Gelap.*"

@@ -72,6 +72,10 @@ pub struct AuthSettings {
     pub kek_keys: String,
     /// `KEK_CURRENT`: versi kunci yang dipakai mengenkripsi.
     pub kek_current: String,
+    /// `INTEGRITY_MODE` (`STUB`/`REAL`); bawaan `REAL` di prod, `STUB` di dev/test. STUB dilarang di prod (M06).
+    pub integrity_mode: String,
+    /// `PLAY_INTEGRITY_CERT_SHA256_BUYER/SELLER` digabung, dipisah koma.
+    pub integrity_certs: String,
 }
 
 impl AuthSettings {
@@ -88,7 +92,24 @@ impl AuthSettings {
             &self.jwt_issuer,
         )?;
         services::crypto::Keyring::from_spec(&self.kek_keys, &self.kek_current)?;
+        self.integrity_config()?;
         Ok(())
+    }
+
+    /// Konfigurasi Play Integrity; galat bila mode tidak dikenal atau STUB di prod.
+    pub fn integrity_config(&self) -> Result<services::integrity::IntegrityConfig, String> {
+        let mode = services::integrity::IntegrityMode::parse(&self.integrity_mode)
+            .ok_or("INTEGRITY_MODE harus STUB atau REAL")?;
+        mode.validate_for_env(&self.app_env)?;
+        Ok(services::integrity::IntegrityConfig {
+            mode,
+            cert_allowlist: self
+                .integrity_certs
+                .split(',')
+                .map(|c| c.trim().to_owned())
+                .filter(|c| !c.is_empty())
+                .collect(),
+        })
     }
 
     /// Placeholder untuk proses tanpa HTTP (worker); tidak valid dan tidak boleh dipakai melayani permintaan.
@@ -103,6 +124,8 @@ impl AuthSettings {
             tos_version: String::new(),
             kek_keys: String::new(),
             kek_current: String::new(),
+            integrity_mode: "REAL".into(),
+            integrity_certs: String::new(),
         }
     }
 
@@ -124,6 +147,8 @@ impl AuthSettings {
                 base64::Engine::encode(&base64::engine::general_purpose::STANDARD, [9u8; 32])
             ),
             kek_current: "1".into(),
+            integrity_mode: "STUB".into(),
+            integrity_certs: String::new(),
         }
     }
 }
@@ -203,6 +228,21 @@ impl Config {
                     kek_keys: var("KEK_KEYS").ok_or("variabel lingkungan KEK_KEYS wajib diisi")?,
                     kek_current: var("KEK_CURRENT")
                         .ok_or("variabel lingkungan KEK_CURRENT wajib diisi")?,
+                    integrity_mode: var("INTEGRITY_MODE").unwrap_or_else(|| {
+                        if var("APP_ENV").as_deref() == Some("prod") {
+                            "REAL".into()
+                        } else {
+                            "STUB".into()
+                        }
+                    }),
+                    integrity_certs: [
+                        var("PLAY_INTEGRITY_CERT_SHA256_BUYER"),
+                        var("PLAY_INTEGRITY_CERT_SHA256_SELLER"),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<_>>()
+                    .join(","),
                 }
             } else {
                 AuthSettings::unused()

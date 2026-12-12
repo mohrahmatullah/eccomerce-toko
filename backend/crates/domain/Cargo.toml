@@ -11,3 +11,42 @@ workspace = true
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 serde_json = "1.0.154"
 thiserror = "2.0.21"
+
+[[test]]
+name = "media_policy"
+path = "../../tests/media_policy.rs"
+
+[[test]]
+name = "store_rules"
+path = "../../tests/store_rules.rs"
+
+[[test]]
+name = "store_hours"
+path = "../../tests/store_hours.rs"
+
+[[test]]
+name = "gps_validate"
+path = "../../tests/gps_validate.rs"
+
+[[test]]
+name = "gps_risk"
+path = "../../tests/gps_risk.rs"
+[[test]]
+name = "state_machine_props"
+path = "../../tests/state_machine_props.rs"
+
+[[test]]
+name = "dispute_rules"
+path = "../../tests/dispute_rules.rs"
+
+[[test]]
+name = "fraud_rules"
+path = "../../tests/fraud_rules.rs"
+
+[[test]]
+name = "csv_escape"
+path = "../../tests/csv_escape.rs"
+
+[[test]]
+name = "id_format"
+path = "../../tests/id_format.rs"

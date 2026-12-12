@@ -1,0 +1,1 @@
+{"CORSRules":[{"AllowedOrigins":["http://localhost:4173","http://localhost:5173"],"AllowedMethods":["POST","PUT","GET","HEAD"],"AllowedHeaders":["*"],"MaxAgeSeconds":3600}]}

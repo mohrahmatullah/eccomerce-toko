@@ -1,3 +1,4 @@
+import 'package:seller/core/gate/gate_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import 'package:seller/core/providers.dart';
 import 'package:seller/features/auth/presentation/auth_providers.dart';
 
 import 'support/auth_fakes.dart';
+import 'support/gate_fakes.dart';
 
 Finder byId(String id) => find.bySemanticsIdentifier(id);
 Finder input(String id) =>
@@ -16,6 +18,7 @@ Future<void> pumpApp(WidgetTester tester, FakeAuthRepository repo) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        gateApiProvider.overrideWithValue(FakeGateApi()),
         authRepositoryProvider.overrideWithValue(repo),
         secureStoreProvider.overrideWithValue(MemStore()),
         // push tidak diuji di sini (butuh Firebase/Dio nyata)
@@ -25,6 +28,11 @@ Future<void> pumpApp(WidgetTester tester, FakeAuthRepository repo) async {
     ),
   );
   await tester.pumpAndSettle();
+  // Tanpa sesi, penjual mendarat di layar sambutan; lanjut ke login.
+  if (byId('landing_hero').evaluate().isNotEmpty) {
+    await tester.tap(byId('landing_cta_login'));
+    await tester.pumpAndSettle();
+  }
 }
 
 Future<void> type(WidgetTester tester, String id, String text) async {
@@ -186,7 +194,7 @@ void main() {
       await tapId(tester, 'auth_logout_button');
       expect(repo.calls, ['logout']);
       expect(byId('seller_home'), findsNothing);
-      expect(byId('auth_submit_button'), findsOneWidget);
+      expect(byId('landing_hero'), findsOneWidget);
     });
   });
 
