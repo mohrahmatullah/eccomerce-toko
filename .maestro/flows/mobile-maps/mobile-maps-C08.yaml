@@ -23,6 +23,9 @@ tags:
     from:
       id: store_map_picker
     direction: LEFT
+- swipe:
+    start: 50%, 40%
+    end: 50%, 10%
 - tapOn:
     id: store_location_submit_button
 - extendedWaitUntil:

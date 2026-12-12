@@ -22,6 +22,9 @@ tags:
 - tapOn:
     id: store_use_my_location
 - assertVisible: "Titik: -6.198.*"
+- swipe:
+    start: 50%, 40%
+    end: 50%, 10%
 - tapOn:
     id: store_location_submit_button
 - extendedWaitUntil:

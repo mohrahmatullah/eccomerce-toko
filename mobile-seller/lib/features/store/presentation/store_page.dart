@@ -166,28 +166,66 @@ class _StorePageState extends ConsumerState<StorePage> {
           if (s.statusReason != null)
             Semantics(
               identifier: 'store_reason',
-              child: Text('Alasan: ${s.statusReason}'),
+              container: true,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: DdkNotice(
+                  'Alasan: ${s.statusReason}',
+                  icon: Icons.info_outline,
+                  tone: DdkTone.danger,
+                ),
+              ),
             ),
           if (s.status == 'ACTIVE' && s.offline)
             Semantics(
               identifier: 'store_offline',
-              child: const Text(
-                'Toko terlihat offline. Buka aplikasi agar pesanan masuk.',
+              container: true,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: DdkNotice(
+                  'Toko terlihat offline. Buka aplikasi agar pesanan masuk.',
+                  icon: Icons.cloud_off_outlined,
+                  tone: DdkTone.warning,
+                ),
               ),
             ),
           if (s.locationPending)
             Semantics(
               identifier: 'store_location_pending',
-              child: const Text('Perubahan lokasi menunggu persetujuan.'),
+              container: true,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: DdkNotice(
+                  'Perubahan lokasi menunggu persetujuan.',
+                  icon: Icons.schedule_outlined,
+                  tone: DdkTone.warning,
+                ),
+              ),
             ),
         ],
         if (_notice != null)
-          Semantics(identifier: 'store_notice', child: Text(_notice!)),
+          Semantics(
+            identifier: 'store_notice',
+            container: true,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: DdkNotice(
+                _notice!,
+                icon: Icons.check_circle_outline,
+                tone: DdkTone.ok,
+              ),
+            ),
+          ),
         if (s != null && s.autoClosed)
           Semantics(
             identifier: 'store_auto_closed',
-            child: const Text(
-              'Toko ditutup otomatis karena pesanan tidak direspons. Buka kembali bila siap.',
+            container: true,
+            child: const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: DdkNotice(
+                'Toko ditutup otomatis karena pesanan tidak direspons. Buka kembali bila siap.',
+                icon: Icons.schedule_outlined,
+              ),
             ),
           ),
         if (s != null && s.status == 'REJECTED')
@@ -200,8 +238,12 @@ class _StorePageState extends ConsumerState<StorePage> {
           const SizedBox(height: 8),
           Semantics(
             identifier: 'store_open_state',
-            child: Text(
-              s.openEffective ? 'Toko sedang buka.' : 'Toko sedang tutup.',
+            container: true,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: s.openEffective
+                  ? const DdkStatusPill.ok('Toko sedang buka.')
+                  : const DdkStatusPill('Toko sedang tutup.'),
             ),
           ),
           AuthLinkButton(

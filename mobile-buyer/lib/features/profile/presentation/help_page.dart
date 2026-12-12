@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/error_mapper.dart';
 import '../../../core/providers.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../data/profile_api.dart';
 
 const dpoCacheKey = 'ddk_dpo_contact';
@@ -61,38 +62,52 @@ class _HelpPageState extends ConsumerState<HelpPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Bantuan')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            'Pertanyaan umum',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          Semantics(
-            identifier: 'help_faq_list',
-            container: true,
-            child: Column(
-              children: [
-                for (final f in faqs)
-                  ExpansionTile(title: Text(f.$1), children: [Text(f.$2)]),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Pelindungan data pribadi',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (_loading)
-            const CircularProgressIndicator()
-          else if (_dpo != null && _dpo!.isNotEmpty)
+      body: DdkViewport(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            const DdkSectionHeader('Pertanyaan umum'),
             Semantics(
-              identifier: 'help_dpo_contact',
-              child: Text('Hubungi petugas DPO: $_dpo'),
-            )
-          else
-            const Text('Kontak DPO belum tersedia.'),
-        ],
+              identifier: 'help_faq_list',
+              container: true,
+              child: Card(
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    for (final f in faqs)
+                      ExpansionTile(
+                        shape: const Border(),
+                        collapsedShape: const Border(),
+                        title: Text(f.$1),
+                        childrenPadding: const EdgeInsets.fromLTRB(
+                          16,
+                          0,
+                          16,
+                          16,
+                        ),
+                        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                        children: [Text(f.$2)],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const DdkSectionHeader('Pelindungan data pribadi'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : (_dpo != null && _dpo!.isNotEmpty)
+                    ? Semantics(
+                        identifier: 'help_dpo_contact',
+                        child: Text('Hubungi petugas DPO: $_dpo'),
+                      )
+                    : const Text('Kontak DPO belum tersedia.'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
