@@ -1,5 +1,6 @@
 import type { RequestHandler } from './$types';
 import { apiUrl } from '#lib/server/api.ts';
+import { upstreamUrl } from '#lib/server/proxy-path.ts';
 
 // Proxy same-origin ke API. Cookie sesi admin (HttpOnly, Secure, SameSite=Strict) harus
 // jatuh ke origin web, jadi peramban tidak boleh memanggil API lintas-origin.
@@ -15,6 +16,16 @@ const FORWARD = [
 ];
 
 const handler: RequestHandler = async ({ request, params, url, getClientAddress }) => {
+	const target = upstreamUrl(apiUrl(), params.path, url.search);
+	if (!target) {
+		return new Response(
+			JSON.stringify({ error: { code: 'NOT_FOUND', message: 'Tidak ditemukan.' } }),
+			{
+				status: 404,
+				headers: { 'content-type': 'application/json' }
+			}
+		);
+	}
 	const headers = new Headers();
 	for (const name of FORWARD) {
 		const v = request.headers.get(name);
@@ -22,7 +33,7 @@ const handler: RequestHandler = async ({ request, params, url, getClientAddress 
 	}
 	headers.set('x-forwarded-for', request.headers.get('x-forwarded-for') ?? getClientAddress());
 	const hasBody = !['GET', 'HEAD'].includes(request.method);
-	const upstream = await fetch(`${apiUrl()}/api/${params.path}${url.search}`, {
+	const upstream = await fetch(target, {
 		method: request.method,
 		headers,
 		body: hasBody ? await request.arrayBuffer() : undefined,

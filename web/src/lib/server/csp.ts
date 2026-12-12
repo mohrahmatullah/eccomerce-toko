@@ -20,3 +20,21 @@ export function adminCsp(nonce: string): string {
 /** Beri nonce pada setiap `<script` di HTML yang dirender. */
 export const withNonce = (html: string, nonce: string): string =>
 	html.replaceAll('<script', `<script nonce="${nonce}"`);
+
+const scoped = (pathname: string): boolean =>
+	['/admin', '/seller'].some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
+/**
+ * Header keamanan untuk setiap respons. `/admin` dan `/seller` (token penjual ada di localStorage)
+ * mendapat CSP ber-nonce penuh; rute lain minimal tidak boleh di-frame (anti-clickjacking).
+ * HSTS diatur di edge (TLS berakhir di luar aplikasi ini).
+ */
+export function securityHeaders(pathname: string, nonce: string): Record<string, string> {
+	return {
+		'Content-Security-Policy': scoped(pathname) ? adminCsp(nonce) : "frame-ancestors 'none'",
+		'X-Content-Type-Options': 'nosniff',
+		'Referrer-Policy': 'strict-origin-when-cross-origin'
+	};
+}
+
+export const needsNonce = scoped;
