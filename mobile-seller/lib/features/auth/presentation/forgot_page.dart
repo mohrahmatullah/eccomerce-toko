@@ -56,31 +56,29 @@ class _ForgotPageState extends ConsumerState<ForgotPage> {
 
   @override
   Widget build(BuildContext context) {
-    return AuthScaffold(
+    return AuthShell(
       title: 'Lupa password',
       subtitle: _sent
           ? 'Jika nomor terdaftar, kode dikirim ke WhatsApp.'
           : 'Kami kirim kode verifikasi ke WhatsApp Anda.',
-      children: [
+      body: [
         AuthTextField(
           id: 'auth_phone_input',
           label: 'Nomor WhatsApp',
           controller: _phone,
           keyboard: TextInputType.phone,
+          icon: Icons.phone_outlined,
           enabled: !_sent,
         ),
         if (_sent) ...[
-          AuthTextField(
-            id: 'auth_otp_input',
-            label: 'Kode OTP',
-            controller: _otp,
-            keyboard: TextInputType.number,
-          ),
+          AuthOtpField(id: 'auth_otp_input', controller: _otp),
           AuthTextField(
             id: 'auth_new_password_input',
             label: 'Password baru',
             controller: _newPassword,
             obscure: true,
+            icon: Icons.lock_outline,
+            helper: '8-128 karakter.',
           ),
         ],
         AuthErrorText(_error),
@@ -90,6 +88,8 @@ class _ForgotPageState extends ConsumerState<ForgotPage> {
           onPressed: _submit,
           loading: _loading,
         ),
+      ],
+      footer: [
         AuthLinkButton(
           id: 'auth_back_button',
           label: 'Kembali ke login',

@@ -7,6 +7,18 @@ abstract interface class AuthRepository {
   /// Mengirim OTP reset password ke WhatsApp. Mengembalikan detik tunggu sebelum boleh kirim ulang.
   Future<int> requestResetOtp(String phone);
 
+  /// Mengirim OTP pendaftaran ke WhatsApp. Mengembalikan detik tunggu sebelum boleh kirim ulang.
+  Future<int> requestRegisterOtp(String phone);
+
+  /// Mendaftar akun penjual (SEL-AUTH-01 langkah akun); sesi langsung dibuat.
+  Future<AuthSession> register({
+    required String phone,
+    required String otpCode,
+    required String fullName,
+    required String password,
+    required bool acceptTos,
+  });
+
   Future<LoginResult> login({
     required String phone,
     required String password,

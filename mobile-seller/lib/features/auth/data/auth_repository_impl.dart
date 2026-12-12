@@ -72,6 +72,33 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<int> requestRegisterOtp(String phone) async {
+    final r = await _post('/otp/request', {
+      'phone': phone,
+      'purpose': 'REGISTER',
+    });
+    return OtpRequested.fromJson(_data(r)).resendAfterSec;
+  }
+
+  @override
+  Future<AuthSession> register({
+    required String phone,
+    required String otpCode,
+    required String fullName,
+    required String password,
+    required bool acceptTos,
+  }) async {
+    final r = await _post('/register', {
+      'phone': phone,
+      'otp_code': otpCode,
+      'full_name': fullName,
+      'password': password,
+      'accept_tos': acceptTos,
+    });
+    return _saveSession(_data(r));
+  }
+
+  @override
   Future<LoginResult> login({
     required String phone,
     required String password,
