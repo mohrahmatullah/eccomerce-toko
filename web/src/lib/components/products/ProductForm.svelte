@@ -98,7 +98,7 @@
 				media_ids: mediaIds
 			});
 			if (r.message) notice = r.message;
-			await goto(resolve('/(seller)/seller/products'));
+			await goto(resolve('/(seller)/seller/(app)/products'));
 		} catch (err) {
 			error = messageOf(err);
 		} finally {
