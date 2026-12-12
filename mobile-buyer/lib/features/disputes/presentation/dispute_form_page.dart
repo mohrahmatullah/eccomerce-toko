@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/connectivity.dart';
 import '../../../core/network/error_mapper.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../../cart/domain/cart_models.dart';
 import '../../orders/data/orders_api.dart';
 import '../../orders/domain/order_models.dart';
@@ -182,121 +184,156 @@ class _DisputeFormPageState extends ConsumerState<DisputeFormPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Ajukan komplain')),
       body: _order == null && _error != null
-          ? Center(child: Text(_error!))
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (offline)
-                  Semantics(
-                    identifier: 'offline_banner',
-                    child: const Text('Anda sedang offline'),
-                  ),
-                Text('Alasan', style: Theme.of(context).textTheme.titleMedium),
-                RadioGroup<String>(
-                  groupValue: _reason,
-                  onChanged: (v) => setState(() {
-                    _reason = v;
-                    _reasonError = null;
-                  }),
-                  child: Column(
-                    children: [
-                      for (final e in disputeReasons.entries)
-                        Semantics(
-                          identifier: 'dispute_reason_${e.key}',
-                          child: RadioListTile<String>(
-                            value: e.key,
-                            title: Text(e.value),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (_reasonError != null)
-                  Semantics(
-                    identifier: 'dispute_error_reason',
-                    child: Text(_reasonError!),
-                  ),
-                const SizedBox(height: 8),
-                Semantics(
-                  identifier: 'dispute_description',
-                  child: TextField(
-                    controller: _description,
-                    maxLines: 4,
-                    maxLength: descriptionMax,
-                    decoration: InputDecoration(
-                      labelText: 'Deskripsi masalah',
-                      errorText: _descError,
-                    ),
-                  ),
-                ),
-                if (_descError != null)
-                  Semantics(
-                    identifier: 'dispute_error_description',
-                    child: Text(_descError!),
-                  ),
-                Semantics(
-                  identifier: 'dispute_amount',
-                  child: TextField(
-                    controller: _amount,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: 'Nominal refund (Rp)',
-                      errorText: _amountError,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Bukti foto (${_evidence.length}/$maxPhotos)',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                for (var i = 0; i < _evidence.length; i++)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          identifier: 'dispute_upload_state_$i',
-                          child: Text(
-                            '${_evidence[i].file.name}: ${_stateText(_evidence[i])}',
-                          ),
+          ? DdkErrorState(message: _error!, onRetry: _load)
+          : DdkViewport(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (offline)
+                    Semantics(
+                      identifier: 'offline_banner',
+                      container: true,
+                      child: const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: DdkNotice(
+                          'Anda sedang offline',
+                          icon: Icons.wifi_off_outlined,
                         ),
                       ),
-                      if (_evidence[i].state == UploadState.failed)
-                        Semantics(
-                          identifier: 'dispute_upload_retry',
-                          child: TextButton(
-                            onPressed: () => _upload(_evidence[i]),
-                            child: const Text('Coba lagi'),
+                    ),
+                  const DdkSectionHeader('Alasan'),
+                  Card(
+                    child: RadioGroup<String>(
+                      groupValue: _reason,
+                      onChanged: (v) => setState(() {
+                        _reason = v;
+                        _reasonError = null;
+                      }),
+                      child: Column(
+                        children: [
+                          for (final e in disputeReasons.entries)
+                            Semantics(
+                              identifier: 'dispute_reason_${e.key}',
+                              child: RadioListTile<String>(
+                                value: e.key,
+                                title: Text(e.value),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_reasonError != null)
+                    Semantics(
+                      identifier: 'dispute_error_reason',
+                      child: Text(
+                        _reasonError!,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppTokens.danger),
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  Semantics(
+                    identifier: 'dispute_description',
+                    child: TextField(
+                      controller: _description,
+                      maxLines: 4,
+                      maxLength: descriptionMax,
+                      decoration: InputDecoration(
+                        labelText: 'Deskripsi masalah',
+                        errorText: _descError,
+                      ),
+                    ),
+                  ),
+                  if (_descError != null)
+                    Semantics(
+                      identifier: 'dispute_error_description',
+                      child: Text(
+                        _descError!,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppTokens.danger),
+                      ),
+                    ),
+                  Semantics(
+                    identifier: 'dispute_amount',
+                    child: TextField(
+                      controller: _amount,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Nominal refund (Rp)',
+                        errorText: _amountError,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DdkSectionHeader(
+                    'Bukti foto (${_evidence.length}/$maxPhotos)',
+                  ),
+                  for (var i = 0; i < _evidence.length; i++)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            identifier: 'dispute_upload_state_$i',
+                            child: Text(
+                              '${_evidence[i].file.name}: ${_stateText(_evidence[i])}',
+                            ),
                           ),
                         ),
-                    ],
-                  ),
-                if (_photoError != null)
+                        if (_evidence[i].state == UploadState.failed)
+                          Semantics(
+                            identifier: 'dispute_upload_retry',
+                            child: TextButton(
+                              onPressed: () => _upload(_evidence[i]),
+                              child: const Text('Coba lagi'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  if (_photoError != null)
+                    Semantics(
+                      identifier: 'dispute_error_photo',
+                      child: Text(
+                        _photoError!,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppTokens.danger),
+                      ),
+                    ),
                   Semantics(
-                    identifier: 'dispute_error_photo',
-                    child: Text(_photoError!),
+                    identifier: 'dispute_add_photo',
+                    child: OutlinedButton(
+                      onPressed: _evidence.length >= maxPhotos ? null : _add,
+                      child: const Text('Tambah foto'),
+                    ),
                   ),
-                Semantics(
-                  identifier: 'dispute_add_photo',
-                  child: OutlinedButton(
-                    onPressed: _evidence.length >= maxPhotos ? null : _add,
-                    child: const Text('Tambah foto'),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Semantics(
+                      identifier: 'dispute_error',
+                      container: true,
+                      child: DdkNotice(
+                        _error!,
+                        icon: Icons.error_outline,
+                        tone: DdkTone.danger,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Semantics(
+                    identifier: 'dispute_submit_btn',
+                    enabled: canSubmit,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppTokens.accent,
+                        foregroundColor: AppTokens.onAccent,
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      onPressed: canSubmit ? _submit : null,
+                      child: const Text('Kirim komplain'),
+                    ),
                   ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Semantics(identifier: 'dispute_error', child: Text(_error!)),
                 ],
-                const SizedBox(height: 16),
-                Semantics(
-                  identifier: 'dispute_submit_btn',
-                  enabled: canSubmit,
-                  child: FilledButton(
-                    onPressed: canSubmit ? _submit : null,
-                    child: const Text('Kirim komplain'),
-                  ),
-                ),
-              ],
+              ),
             ),
     );
   }

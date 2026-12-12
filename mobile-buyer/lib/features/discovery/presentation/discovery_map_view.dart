@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/map/ddk_map.dart';
 import '../../../core/map/store_pin.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../domain/discovery_models.dart';
 import 'discovery_widgets.dart';
 
@@ -80,8 +82,11 @@ class _DiscoveryMapViewState extends State<DiscoveryMapView> {
             identifier: 'map_empty',
             container: true,
             child: const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text('Belum ada toko di radius ini'),
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: DdkNotice(
+                'Belum ada toko di radius ini',
+                icon: Icons.storefront_outlined,
+              ),
             ),
           ),
         if (sel != null)
@@ -101,11 +106,12 @@ class _DiscoveryMapViewState extends State<DiscoveryMapView> {
                     ),
                   ),
           ),
-        const Padding(
-          padding: EdgeInsets.only(top: 4),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
           child: Text(
             'Lokasi toko perkiraan (±100 m). Alamat lengkap tampil setelah pesanan diterima.',
-            style: TextStyle(fontSize: 12),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppTokens.mutedForeground),
           ),
         ),
       ],

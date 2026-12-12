@@ -70,3 +70,22 @@ Sistem SHALL menampilkan checkout dengan ringkasan total pada kartu, catatan COD
 - **WHEN** sebuah layar gagal dimuat
 - **THEN** pesan galat dan tombol Coba lagi tampil, dan Coba lagi memanggil ulang pemuatan
 - **E2E**: mobile-screens-ui-polish-E04 (flutter widget test; android)
+
+### Requirement: Ulasan, profil, bantuan, form komplain, dan filter pembeli rapi
+Sistem SHALL menampilkan form ulasan (kartu penilaian bintang, tombol Kirim oranye), profil (bagian Akun, Preferensi, Bantuan dan data dalam kartu, galat dan info sebagai pita), pusat bantuan (FAQ dan kontak DPO dalam kartu), form komplain (alasan dalam kartu, galat per kolom, pita offline, Kirim oranye), dan sheet filter (harga berdampingan, dropdown selebar kolom, galat sebagai pita), tanpa overflow pada 320x568 skala 1,3 dan tablet 800x1280.
+**FRD**: BUY-RVW-01, BUY-PRF, BUY-DSP-01, BUY-DISC-03
+
+#### Scenario: Ulasan
+- **WHEN** form ulasan dibuka pada 320x568 skala 1,3 dan 800x1280
+- **THEN** tidak ada overflow dan tombol Kirim ulasan tersedia
+- **E2E**: mobile-screens-ui-polish-C10 (flutter widget test; android)
+
+#### Scenario: Profil dan bantuan
+- **WHEN** profil dan pusat bantuan dibuka pada 320x568 skala 1,3 dan 800x1280
+- **THEN** tidak ada overflow dan identifier lama tetap ada
+- **E2E**: mobile-screens-ui-polish-C11 (flutter widget test; android)
+
+#### Scenario: Form komplain dan filter
+- **WHEN** form komplain dan sheet filter dibuka pada 320x568 skala 1,3 dan 800x1280
+- **THEN** tidak ada overflow dan tombol Terapkan tersedia
+- **E2E**: mobile-screens-ui-polish-C12 (flutter widget test; android)

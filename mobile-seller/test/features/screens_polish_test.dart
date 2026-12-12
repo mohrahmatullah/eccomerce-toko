@@ -9,6 +9,11 @@ import 'package:seller/features/dashboard/presentation/dashboard_page.dart';
 
 import '../disputes/disputes_test.dart' as dsp;
 import 'dashboard/dashboard_test.dart' as dsh;
+import 'onboarding/onboarding_test.dart' as onb;
+
+import 'package:seller/features/onboarding/presentation/onboarding_page.dart';
+import 'package:seller/features/store/presentation/store_page.dart';
+
 import '../orders/orders_test.dart' as ord;
 import '../strikes/strikes_test.dart' as stk;
 import 'notifications/notifications_test.dart' as ntf;
@@ -116,5 +121,24 @@ void main() {
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });
+
+    testWidgets(
+      'C13: toko saya aktif dan wizard langkah 1 tanpa overflow pada $name',
+      (t) async {
+        final api = onb.FakeStoreApi()..store = onb.storeWith('ACTIVE');
+        await onb.pump(t, const StorePage(), api);
+        await shrink(t, size, scale);
+        expect(byId('store_name'), findsOneWidget);
+        expect(byId('store_open_state'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+        await onb.pump(t, const OnboardingPage(), onb.FakeStoreApi());
+        await shrink(t, size, scale);
+        expect(byId('reg_progress'), findsOneWidget);
+        expect(byId('reg_next_button'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
   }
 }

@@ -36,3 +36,12 @@ Sistem SHALL menampilkan daftar sengketa penjual sebagai kartu dengan pil status
 - **WHEN** daftar dan detail sengketa dibuka pada 320x568 skala 1,3 dan 800x1280
 - **THEN** tidak ada overflow dan identifier lama tetap ada
 - **E2E**: mobile-screens-ui-polish-C08 (flutter widget test; android)
+
+### Requirement: Toko saya dan wizard pendaftaran toko rapi
+Sistem SHALL menampilkan Toko saya dengan pesan status (alasan penolakan, toko offline, lokasi menunggu, tutup otomatis, pemberitahuan) sebagai pita berikon dan status buka sebagai pil, serta wizard pendaftaran toko dengan lencana langkah, bilah kemajuan, dan ringkasan langkah 4 dalam kartu, tanpa overflow pada 320x568 skala 1,3 dan tablet 800x1280.
+**FRD**: SEL-STO-02, SEL-AUTH-01
+
+#### Scenario: Toko saya dan wizard
+- **WHEN** Toko saya (aktif) dan wizard langkah 1 dibuka pada 320x568 skala 1,3 dan 800x1280
+- **THEN** tidak ada overflow, status buka dan tombol Lanjut tersedia
+- **E2E**: mobile-screens-ui-polish-C13 (flutter widget test; android)

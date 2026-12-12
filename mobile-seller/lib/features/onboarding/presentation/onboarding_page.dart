@@ -230,9 +230,16 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       children: [
         Semantics(
           identifier: 'reg_progress',
-          child: Text('Langkah $_step dari 4'),
+          container: true,
+          child: AuthStepBadge(_step, 4),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
+        LinearProgressIndicator(
+          value: _step / 4,
+          minHeight: 6,
+          borderRadius: BorderRadius.circular(3),
+        ),
+        const SizedBox(height: 16),
         if (_step == 1) ...[
           AuthTextField(
             id: 'reg_name_input',
@@ -279,11 +286,24 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           _docButton('SELFIE', 'Selfie dengan KTP', 'reg_selfie_button'),
           _docButton('STORE', 'Foto depan toko', 'reg_front_button'),
         ] else ...[
-          Text('Nama: ${_name.text}'),
-          Text('Alamat: ${_address.text}'),
-          Text('Radius: ${_radius.text} m'),
-          Text(
-            'NIK: •••• •••• •••• ${_nik.text.substring(_nik.text.length - 4)}',
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Nama: ${_name.text}'),
+                  const SizedBox(height: 4),
+                  Text('Alamat: ${_address.text}'),
+                  const SizedBox(height: 4),
+                  Text('Radius: ${_radius.text} m'),
+                  const SizedBox(height: 4),
+                  Text(
+                    'NIK: •••• •••• •••• ${_nik.text.substring(_nik.text.length - 4)}',
+                  ),
+                ],
+              ),
+            ),
           ),
           Semantics(
             identifier: 'reg_accept_checkbox',

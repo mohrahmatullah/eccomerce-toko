@@ -24,6 +24,12 @@
   - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-seller (commit hash in PR): screens_polish_test 10 tes lulus (320x568 skala 1,3 dan tablet; menemukan overflow nyata di kartu notifikasi, diperbaiki dengan aksi di baris bawah); tes lama dashboard, notifications, strikes, orders, disputes lulus; flutter analyze lib dan test bersih
   - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-seller (commit hash in PR): Maestro lama yang menyentuh layar ini lulus: runner orders (seluruh), fraud C06 dan C06E, workspace C07 (dashboard), disputes (seluruh); flow fraud C06-empty disesuaikan ke regex karena teks keadaan kosong kini digabung dengan teks bantuan dalam satu simpul semantik
 
-## 4. Sisa (belum dikerjakan)
-- [ ] 4.1 Layar pembeli: form sengketa, ulasan, bantuan, profil, filter, peta
-- [ ] 4.2 Layar penjual: wizard toko (langkah 1-4), pengaturan toko, daftar produk dan form produk (sudah memakai kerangka baru dari mobile-auth-ui-polish; belum ditinjau ulang)
+## 4. Sisa layar pembeli dan penjual
+- [x] 4.1 Mockup S8-S11 (ulasan, profil, form komplain, toko saya) di mockups.html
+  - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-rest (commit hash in PR): dirender dengan Playwright dan diperiksa visual
+- [x] 4.2 TEST lalu implementasi pembeli: ulasan, profil, bantuan, form komplain, sheet filter, notifikasi peta (C10, C11, C12)
+  - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-rest (commit hash in PR): rest_screens_polish_test 6 tes lulus (320x568 skala 1,3 dan tablet; menemukan overflow nyata di sheet filter pada 320, diperbaiki dengan dropdown isExpanded); tes lama profile, reviews, discovery, disputes lulus; analyze bersih
+- [x] 4.3 TEST lalu implementasi penjual: Toko saya dan wizard pendaftaran toko (C13)
+  - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-rest (commit hash in PR): screens_polish_test 12 tes lulus; tes lama onboarding dan home lulus; analyze bersih
+- [x] 4.4 Maestro lama yang menyentuh layar ini
+  - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-rest (commit hash in PR): lulus: buyer-profile 8/8 (profil, bantuan, ulasan), reviews, disputes, maps C01 C02 C03 E01 C07 C10, store-onboarding-kyc C02 (wizard); maps C08 dan C09 gagal karena kartu Toko saya bertambah tinggi (pita offline dan pil status) sehingga tombol Ajukan lokasi baru turun di bawah layar, flow disesuaikan dengan swipe di area non-peta lalu lulus
