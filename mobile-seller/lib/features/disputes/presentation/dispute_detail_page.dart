@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/connectivity.dart';
 import '../../../core/network/error_mapper.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../../onboarding/data/store_api.dart';
 import '../../onboarding/presentation/onboarding_page.dart'
     show filePickerProvider;
@@ -83,153 +85,217 @@ class _DisputeDetailPageState extends ConsumerState<DisputeDetailPage> {
     return Scaffold(
       appBar: AppBar(title: Text(d?.orderCode ?? 'Sengketa')),
       body: d == null
-          ? Center(
-              child: _error != null
-                  ? Text(_error!)
-                  : const CircularProgressIndicator(),
-            )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Semantics(
-                  identifier: 'seller_dispute_status',
-                  child: Text(
-                    statusLabel(d.status),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                Text(
-                  '${reasonLabels[d.reason] ?? d.reason} · diminta ${rupiah(d.requestedAmount)}',
-                ),
-                const SizedBox(height: 8),
-                Text(d.description),
-                if (d.canRespond)
-                  Semantics(
-                    identifier: 'seller_dispute_deadline',
-                    child: Text(
-                      '${remaining(d.sellerDeadline, DateTime.now())} untuk menanggapi',
+          ? (_error != null
+                ? DdkErrorState(message: _error!, onRetry: _load)
+                : const DdkLoadingList(count: 3, height: 110))
+          : DdkViewport(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            identifier: 'seller_dispute_status',
+                            container: true,
+                            child: DdkStatusPill(statusLabel(d.status)),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            '${reasonLabels[d.reason] ?? d.reason} · diminta ${rupiah(d.requestedAmount)}',
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(d.description),
+                        ],
+                      ),
                     ),
                   ),
-                for (final m in d.messages) Text(m),
-                if (_error != null)
-                  Semantics(
-                    identifier: 'seller_dispute_error',
-                    child: Text(_error!),
-                  ),
-                if (d.canRespond && !_contesting)
-                  Row(
-                    children: [
-                      Semantics(
-                        identifier: 'seller_dispute_accept_btn',
-                        child: FilledButton(
-                          onPressed: enabled
-                              ? () => _act(() => api.accept(d.id))
-                              : null,
-                          child: const Text('Setuju refund'),
+                  if (d.canRespond) ...[
+                    const SizedBox(height: 12),
+                    Semantics(
+                      identifier: 'seller_dispute_deadline',
+                      container: true,
+                      child: DdkNotice(
+                        '${remaining(d.sellerDeadline, DateTime.now())} untuk menanggapi',
+                        icon: Icons.schedule_outlined,
+                      ),
+                    ),
+                  ],
+                  if (d.messages.isNotEmpty) ...[
+                    const DdkSectionHeader('Percakapan'),
+                    for (final m in d.messages)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTokens.surface,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(m),
+                      ),
+                  ],
+                  if (_error != null)
+                    Semantics(
+                      identifier: 'seller_dispute_error',
+                      container: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: DdkNotice(
+                          _error!,
+                          icon: Icons.error_outline,
+                          tone: DdkTone.danger,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Semantics(
-                        identifier: 'seller_dispute_contest_btn',
-                        child: OutlinedButton(
-                          onPressed: enabled
-                              ? () => setState(() => _contesting = true)
-                              : null,
-                          child: const Text('Bantah'),
-                        ),
-                      ),
-                    ],
-                  ),
-                if (d.canRespond && _contesting) ...[
-                  Semantics(
-                    identifier: 'seller_dispute_message',
-                    child: TextField(
-                      controller: _message,
-                      maxLines: 3,
-                      maxLength: 1000,
-                      decoration: const InputDecoration(
-                        labelText: 'Alasan bantahan',
-                      ),
                     ),
-                  ),
-                  Semantics(
-                    identifier: 'seller_dispute_photo_count',
-                    child: Text('Foto bukti: ${_media.length}'),
-                  ),
-                  Semantics(
-                    identifier: 'seller_dispute_add_photo',
-                    child: OutlinedButton(
-                      onPressed: enabled ? _addPhoto : null,
-                      child: const Text('Tambah foto'),
-                    ),
-                  ),
-                  Semantics(
-                    identifier: 'seller_dispute_submit_btn',
-                    child: FilledButton(
-                      onPressed: enabled
-                          ? () => _act(
-                              () => api.contest(
-                                d.id,
-                                _message.text.trim(),
-                                _media,
-                              ),
-                            )
-                          : null,
-                      child: const Text('Kirim bantahan'),
-                    ),
-                  ),
-                ],
-                if (d.status == 'SELLER_RESPONDED')
-                  Semantics(
-                    identifier: 'seller_dispute_waiting',
-                    child: const Text('Bantahan terkirim, menunggu mediator.'),
-                  ),
-                if (d.refund != null) ...[
                   const SizedBox(height: 12),
-                  Semantics(
-                    identifier: 'seller_refund_status',
-                    child: Text(
-                      '${refundLabels[d.refund!.status] ?? d.refund!.status} · ${rupiah(d.refund!.amount)}',
+                  if (d.canRespond && !_contesting)
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Semantics(
+                          identifier: 'seller_dispute_accept_btn',
+                          child: FilledButton(
+                            onPressed: enabled
+                                ? () => _act(() => api.accept(d.id))
+                                : null,
+                            child: const Text('Setuju refund'),
+                          ),
+                        ),
+                        Semantics(
+                          identifier: 'seller_dispute_contest_btn',
+                          child: OutlinedButton(
+                            onPressed: enabled
+                                ? () => setState(() => _contesting = true)
+                                : null,
+                            child: const Text('Bantah'),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  if (d.refund!.canMarkPaid) ...[
+                  if (d.canRespond && _contesting) ...[
                     Semantics(
-                      identifier: 'seller_refund_note',
+                      identifier: 'seller_dispute_message',
                       child: TextField(
-                        controller: _note,
-                        maxLength: 300,
+                        controller: _message,
+                        maxLines: 3,
+                        maxLength: 1000,
                         decoration: const InputDecoration(
-                          labelText: 'Catatan pembayaran',
+                          labelText: 'Alasan bantahan',
                         ),
                       ),
                     ),
                     Semantics(
-                      identifier: 'seller_refund_mark_paid_btn',
+                      identifier: 'seller_dispute_photo_count',
+                      child: Text('Foto bukti: ${_media.length}'),
+                    ),
+                    const SizedBox(height: 8),
+                    Semantics(
+                      identifier: 'seller_dispute_add_photo',
+                      child: OutlinedButton(
+                        onPressed: enabled ? _addPhoto : null,
+                        child: const Text('Tambah foto'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Semantics(
+                      identifier: 'seller_dispute_submit_btn',
                       child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
                         onPressed: enabled
                             ? () => _act(
-                                () => api.markPaid(
-                                  d.refund!.id,
-                                  _note.text.trim(),
+                                () => api.contest(
+                                  d.id,
+                                  _message.text.trim(),
+                                  _media,
                                 ),
                               )
                             : null,
-                        child: const Text('Tandai sudah dibayar'),
+                        child: const Text('Kirim bantahan'),
+                      ),
+                    ),
+                  ],
+                  if (d.status == 'SELLER_RESPONDED')
+                    Semantics(
+                      identifier: 'seller_dispute_waiting',
+                      container: true,
+                      child: const DdkNotice(
+                        'Bantahan terkirim, menunggu mediator.',
+                        icon: Icons.hourglass_empty,
+                      ),
+                    ),
+                  if (d.refund != null) ...[
+                    const SizedBox(height: 12),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Semantics(
+                              identifier: 'seller_refund_status',
+                              child: Text(
+                                '${refundLabels[d.refund!.status] ?? d.refund!.status} · ${rupiah(d.refund!.amount)}',
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            if (d.refund!.canMarkPaid) ...[
+                              const SizedBox(height: 8),
+                              Semantics(
+                                identifier: 'seller_refund_note',
+                                child: TextField(
+                                  controller: _note,
+                                  maxLength: 300,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Catatan pembayaran',
+                                  ),
+                                ),
+                              ),
+                              Semantics(
+                                identifier: 'seller_refund_mark_paid_btn',
+                                child: FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(48),
+                                  ),
+                                  onPressed: enabled
+                                      ? () => _act(
+                                          () => api.markPaid(
+                                            d.refund!.id,
+                                            _note.text.trim(),
+                                          ),
+                                        )
+                                      : null,
+                                  child: const Text('Tandai sudah dibayar'),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (d.canPickUpReturn) ...[
+                    const SizedBox(height: 12),
+                    Semantics(
+                      identifier: 'seller_return_picked_up_btn',
+                      child: OutlinedButton(
+                        onPressed: enabled
+                            ? () => _act(() => api.returnPickedUp(d.id))
+                            : null,
+                        child: const Text('Barang retur sudah diambil'),
                       ),
                     ),
                   ],
                 ],
-                if (d.canPickUpReturn)
-                  Semantics(
-                    identifier: 'seller_return_picked_up_btn',
-                    child: OutlinedButton(
-                      onPressed: enabled
-                          ? () => _act(() => api.returnPickedUp(d.id))
-                          : null,
-                      child: const Text('Barang retur sudah diambil'),
-                    ),
-                  ),
-              ],
+              ),
             ),
     );
   }

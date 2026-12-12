@@ -435,20 +435,15 @@ class DdkErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.error_outline,
-              size: 40,
-              color: AppTokens.danger,
-            ),
+            const Icon(Icons.error_outline, size: 40, color: AppTokens.danger),
             const SizedBox(height: 12),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: t.bodyLarge,
-            ),
+            Text(message, textAlign: TextAlign.center, style: t.bodyLarge),
             if (onRetry != null) ...[
               const SizedBox(height: 16),
-              OutlinedButton(onPressed: onRetry, child: const Text('Coba lagi')),
+              OutlinedButton(
+                onPressed: onRetry,
+                child: const Text('Coba lagi'),
+              ),
             ],
           ],
         ),
@@ -519,9 +514,8 @@ class DdkNotice extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: AppTokens.foreground),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: AppTokens.foreground),
               ),
             ),
           ],

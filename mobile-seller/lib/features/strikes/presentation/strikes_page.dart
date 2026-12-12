@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/error_mapper.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../data/strikes_api.dart';
 import '../domain/strike_models.dart';
 
@@ -66,86 +68,143 @@ class _StrikesPageState extends ConsumerState<StrikesPage> {
         leading: BackButton(onPressed: () => context.go('/')),
       ),
       body: _error != null && d == null
-          ? Center(child: Text(_error!))
+          ? DdkErrorState(message: _error!, onRetry: _load)
           : d == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (d.warning)
-                  Semantics(
-                    identifier: 'strikes_warning_banner',
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.errorContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Text(
-                        'Satu strike lagi menangguhkan toko Anda',
+          ? const DdkLoadingList()
+          : DdkViewport(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (d.warning)
+                    Semantics(
+                      identifier: 'strikes_warning_banner',
+                      container: true,
+                      child: const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: DdkNotice(
+                          'Satu strike lagi menangguhkan toko Anda',
+                          icon: Icons.warning_amber_outlined,
+                          tone: DdkTone.danger,
+                        ),
                       ),
                     ),
-                  ),
-                if (d.items.isEmpty)
-                  Semantics(
-                    identifier: 'strikes_empty_text',
-                    child: const Text('Belum ada strike'),
-                  )
-                else
-                  Semantics(
-                    identifier: 'strikes_list',
-                    child: Column(
-                      children: [
-                        for (final s in d.items)
-                          Semantics(
-                            identifier: 'strike_item_${s.id}',
-                            child: ListTile(
-                              title: Text(strikeLabels[s.code] ?? s.code),
-                              subtitle: Text(
-                                '${idDate(s.createdAt)} · Kedaluwarsa ${idDate(s.expiresAt)}',
+                  if (d.items.isEmpty)
+                    Semantics(
+                      identifier: 'strikes_empty_text',
+                      container: true,
+                      child: const DdkEmptyState(
+                        icon: Icons.verified_outlined,
+                        title: 'Belum ada strike',
+                        message: 'Pertahankan respons cepat dan pengantaran tepat waktu.',
+                      ),
+                    )
+                  else
+                    Semantics(
+                      identifier: 'strikes_list',
+                      child: Column(
+                        children: [
+                          for (final s in d.items)
+                            Semantics(
+                              identifier: 'strike_item_${s.id}',
+                              child: Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              strikeLabels[s.code] ?? s.code,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleSmall
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              '${idDate(s.createdAt)} · Kedaluwarsa ${idDate(s.expiresAt)}',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall
+                                                  ?.copyWith(
+                                                    color: AppTokens
+                                                        .mutedForeground,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      s.active
+                                          ? const DdkStatusPill.danger('Aktif')
+                                          : const DdkStatusPill('Selesai'),
+                                    ],
+                                  ),
+                                ),
                               ),
-                              trailing: Text(s.active ? 'Aktif' : 'Selesai'),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                if (_info != null)
-                  Semantics(
-                    identifier: 'strike_appeal_done',
-                    child: Text(_info!),
-                  ),
-                if (_error != null) Text(_error!),
-                Semantics(
-                  identifier: 'strike_appeal_btn',
-                  child: TextButton(
-                    onPressed: () => setState(() => _appealOpen = !_appealOpen),
-                    child: const Text('Ajukan banding'),
-                  ),
-                ),
-                if (_appealOpen) ...[
-                  Semantics(
-                    identifier: 'strike_appeal_reason',
-                    child: TextField(
-                      controller: _reason,
-                      maxLength: 1000,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Alasan banding',
+                        ],
                       ),
-                      onChanged: (_) => setState(() {}),
                     ),
-                  ),
+                  if (_info != null)
+                    Semantics(
+                      identifier: 'strike_appeal_done',
+                      container: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: DdkNotice(
+                          _info!,
+                          icon: Icons.check_circle_outline,
+                          tone: DdkTone.ok,
+                        ),
+                      ),
+                    ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: DdkNotice(
+                        _error!,
+                        icon: Icons.error_outline,
+                        tone: DdkTone.danger,
+                      ),
+                    ),
+                  const SizedBox(height: 8),
                   Semantics(
-                    identifier: 'strike_appeal_submit',
-                    child: FilledButton(
-                      onPressed: _reason.text.trim().isEmpty ? null : _appeal,
-                      child: const Text('Kirim banding'),
+                    identifier: 'strike_appeal_btn',
+                    child: TextButton(
+                      onPressed: () =>
+                          setState(() => _appealOpen = !_appealOpen),
+                      child: const Text('Ajukan banding'),
                     ),
                   ),
+                  if (_appealOpen) ...[
+                    Semantics(
+                      identifier: 'strike_appeal_reason',
+                      child: TextField(
+                        controller: _reason,
+                        maxLength: 1000,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          labelText: 'Alasan banding',
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                    Semantics(
+                      identifier: 'strike_appeal_submit',
+                      child: FilledButton(
+                        onPressed: _reason.text.trim().isEmpty ? null : _appeal,
+                        child: const Text('Kirim banding'),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
     );
   }

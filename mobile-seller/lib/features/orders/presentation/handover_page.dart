@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/network/error_mapper.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../data/orders_api.dart';
 import '../domain/order_models.dart';
 
@@ -80,29 +82,43 @@ class _HandoverPageState extends ConsumerState<HandoverPage> {
     final valid = RegExp(r'^\d{6}$').hasMatch(_pin.text);
     return Scaffold(
       appBar: AppBar(title: const Text('Serah-terima')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: DdkViewport(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
             if (d != null)
-              Semantics(
-                identifier: 'deliver_cash_text',
-                child: Text(
-                  'Terima tunai ${rupiah(d.row.total)}',
-                  style: Theme.of(context).textTheme.titleLarge,
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Semantics(
+                    identifier: 'deliver_cash_text',
+                    child: Text(
+                      'Terima tunai ${rupiah(d.row.total)}',
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 ),
               ),
             const SizedBox(height: 12),
             if (locked)
               Semantics(
                 identifier: 'deliver_lockout_text',
-                child: const Text(
+                container: true,
+                child: const DdkNotice(
                   'Terlalu banyak percobaan. Coba lagi 30 menit.',
+                  icon: Icons.lock_outline,
+                  tone: DdkTone.danger,
                 ),
               )
             else if (h != null)
-              Text('Sisa percobaan PIN: ${h.attemptsLeft}'),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: DdkStatusPill.warning(
+                  'Sisa percobaan PIN: ${h.attemptsLeft}',
+                ),
+              ),
+            const SizedBox(height: 12),
             Semantics(
               identifier: 'deliver_pin_input',
               child: TextField(
@@ -123,11 +139,27 @@ class _HandoverPageState extends ConsumerState<HandoverPage> {
               ),
             ),
             if (_error != null)
-              Semantics(identifier: 'deliver_error_text', child: Text(_error!)),
-            const SizedBox(height: 8),
+              Semantics(
+                identifier: 'deliver_error_text',
+                container: true,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: DdkNotice(
+                    _error!,
+                    icon: Icons.error_outline,
+                    tone: DdkTone.danger,
+                  ),
+                ),
+              ),
+            const SizedBox(height: 12),
             Semantics(
               identifier: 'deliver_submit_btn',
               child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTokens.accent,
+                  foregroundColor: AppTokens.onAccent,
+                  minimumSize: const Size.fromHeight(52),
+                ),
                 onPressed: valid && !locked && !_busy
                     ? () => _deliver(pin: _pin.text)
                     : null,
