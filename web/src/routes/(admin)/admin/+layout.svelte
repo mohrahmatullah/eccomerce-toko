@@ -1,21 +1,22 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
+	import SkipLink from '#lib/components/shell/SkipLink.svelte';
 	let { children }: { children: Snippet } = $props();
 
-	// Halaman data (grup `(app)`) memakai lebar penuh; login/MFA tetap kartu sempit.
-	const wide = $derived(page.route.id?.includes('/(app)/') ?? false);
+	// Halaman data (grup `(app)`) memakai AdminShell; login/MFA tetap kartu sempit.
+	const shell = $derived(page.route.id?.includes('/(app)/') ?? false);
 </script>
 
-{#if wide}
-	<!-- Cangkang (sidebar, topbar) disediakan (app)/+layout.svelte. -->
+{#if shell}
 	{@render children()}
 {:else}
-	<div class="min-h-screen bg-surface-admin">
+	<SkipLink />
+	<div class="min-h-dvh bg-surface-admin">
 		<main
-			class="mx-auto flex min-h-screen w-full flex-col gap-4 p-4 {wide
-				? 'max-w-7xl md:p-6'
-				: 'max-w-md justify-center'}"
+			id="konten"
+			tabindex="-1"
+			class="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-4 p-4 focus:outline-none"
 		>
 			{@render children()}
 		</main>

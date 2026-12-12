@@ -48,7 +48,7 @@ export default {
 				'table-head': v('table-header-height')
 			},
 			minWidth: { touch: v('touch-min') },
-			width: { sidebar: v('sidebar-width') }
+			width: { sidebar: v('sidebar-width'), rail: '4.5rem' }
 		}
 	}
 } satisfies Config;
