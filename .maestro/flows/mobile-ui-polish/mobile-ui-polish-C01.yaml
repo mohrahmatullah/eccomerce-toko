@@ -1,0 +1,27 @@
+# mobile-ui-polish-C01: Beranda penjual setelah login: sapaan, status toko, dua angka hari ini, pintasan.
+appId: com.daridanke.seller
+tags:
+  - mobile-ui-polish
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- runFlow:
+    file: ../../subflows/login-seller.yaml
+    env:
+      PHONE: ${SELLER_PHONE}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: seller_home
+- assertVisible:
+    id: home_store_status
+- assertVisible:
+    id: home_stat_orders
+- assertVisible:
+    id: home_stat_cash
+- assertVisible:
+    id: seller_open_products_button
+- assertVisible:
+    id: seller_nav_account
