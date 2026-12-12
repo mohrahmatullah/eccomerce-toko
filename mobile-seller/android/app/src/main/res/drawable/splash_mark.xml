@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sumber: design-system/daridanke/logo/daridanke-mark.svg + titik tujuan oranye dari app icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="#047857"
+        android:pathData="M32,3C19.8,3 10,12.6 10,24.8 10,41 32,61 32,61s22,-20 22,-36.2C54,12.6 44.2,3 32,3z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M17.6,25a3.4,3.4 0,1 0,6.8 0a3.4,3.4 0,1 0,-6.8 0z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M27.5,25H42M36,18.5L42.5,25L36,31.5" />
+</vector>
