@@ -32,9 +32,10 @@ class FakeDisputesApi implements DisputesApi {
   var uploadCalls = 0;
   var failUploadsBeforeSuccess = 0;
   Dispute detailValue = dispute();
+  var listEmpty = false;
 
   @override
-  Future<List<Dispute>> list() async => [detailValue];
+  Future<List<Dispute>> list() async => listEmpty ? const [] : [detailValue];
 
   @override
   Future<Dispute> detail(String id) async => detailValue;

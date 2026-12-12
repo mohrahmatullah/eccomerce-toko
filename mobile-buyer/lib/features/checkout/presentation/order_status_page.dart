@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/ddk_layout.dart';
 import '../../cart/domain/cart_models.dart';
 
 /// Status "Menunggu penjual": hitung mundur ke batas respons. Pembatalan oleh pembeli (T4) dan pelacakan
@@ -51,43 +52,70 @@ class _OrderStatusPageState extends State<OrderStatusPage> {
   @override
   Widget build(BuildContext context) {
     final expired = _left == Duration.zero;
+    final t = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Pesanan')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Semantics(
-          identifier: 'order_status_pending',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                widget.order.code,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(expired ? 'Penjual belum merespons.' : 'Menunggu penjual'),
-              Semantics(
-                identifier: 'order_countdown',
-                child: Text(
-                  expired ? 'Waktu respons habis' : 'Sisa waktu $_clock',
-                  style: Theme.of(context).textTheme.headlineSmall,
+      body: DdkViewport(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Semantics(
+            identifier: 'order_status_pending',
+            child: ListView(
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.order.code,
+                          style: t.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        expired
+                            ? const DdkStatusPill.warning(
+                                'Penjual belum merespons.',
+                              )
+                            : const DdkStatusPill.warning('Menunggu penjual'),
+                        const SizedBox(height: 16),
+                        Semantics(
+                          identifier: 'order_countdown',
+                          child: Text(
+                            expired
+                                ? 'Waktu respons habis'
+                                : 'Sisa waktu $_clock',
+                            style: t.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text('Siapkan uang pas ${rupiah(widget.order.total)}'),
-              const Spacer(),
-              Semantics(
-                identifier: 'order_cancel_button',
-                child: const OutlinedButton(
-                  onPressed: null,
-                  child: Text('Batalkan'),
+                const SizedBox(height: 12),
+                DdkNotice(
+                  'Siapkan uang pas ${rupiah(widget.order.total)}',
+                  icon: Icons.payments_outlined,
                 ),
-              ),
-              TextButton(
-                onPressed: () => context.go('/'),
-                child: const Text('Kembali ke beranda'),
-              ),
-            ],
+                const SizedBox(height: 24),
+                Semantics(
+                  identifier: 'order_cancel_button',
+                  child: const OutlinedButton(
+                    onPressed: null,
+                    child: Text('Batalkan'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => context.go('/'),
+                  child: const Text('Kembali ke beranda'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

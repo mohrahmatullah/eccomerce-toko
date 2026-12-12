@@ -9,6 +9,7 @@ import '../../../core/map/ddk_map.dart';
 import '../../../core/network/connectivity.dart';
 import '../../../core/network/error_mapper.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../../cart/domain/cart_models.dart';
 import '../data/orders_api.dart';
 import '../domain/order_models.dart';
@@ -144,34 +145,75 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     return Scaffold(
       appBar: AppBar(title: Text(d?.summary.code ?? 'Pesanan')),
       body: _error != null && d == null
-          ? Center(child: Text(_error!))
+          ? DdkErrorState(message: _error!, onRetry: _load)
           : d == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const DdkLoadingList(count: 3, height: 110)
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Semantics(
-                  identifier: 'order_status',
-                  child: Text(
-                    statusLabel(d.status),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Semantics(
-                  identifier: 'order_timeline',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final t in d.timeline)
-                        Text('${statusLabel(t.to)} · ${_clock(t.at)}'),
-                    ],
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          identifier: 'order_status',
+                          container: true,
+                          child: DdkStatusPill(
+                            statusLabel(d.status),
+                            tone: toneForOrderStatus(d.status),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Semantics(
+                          identifier: 'order_timeline',
+                          container: true,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final t in d.timeline)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Text(
+                                    '${statusLabel(t.to)} · ${_clock(t.at)}',
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: AppTokens.mutedForeground,
+                                        ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
-                for (final i in d.items)
-                  Text('${formatQty(i.qty)} ${i.unit} ${i.name}'),
-                Text('Total ${rupiah(d.summary.total)} · bayar tunai (COD)'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final i in d.items)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text(
+                              '${formatQty(i.qty)} ${i.unit} ${i.name}',
+                            ),
+                          ),
+                        const Divider(height: 24),
+                        Text(
+                          'Total ${rupiah(d.summary.total)} · bayar tunai (COD)',
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 if (d.showsMap) _deliveryMap(d),
                 if (d.whatsappVisible)
@@ -191,6 +233,11 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                   Semantics(
                     identifier: 'order_pin_btn',
                     child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppTokens.accent,
+                        foregroundColor: AppTokens.onAccent,
+                        minimumSize: const Size.fromHeight(52),
+                      ),
                       onPressed: enabled
                           ? () => context.push('/orders/${d.summary.id}/pin')
                           : null,
@@ -201,6 +248,11 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                   Semantics(
                     identifier: 'order_confirm_received_btn',
                     child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppTokens.accent,
+                        foregroundColor: AppTokens.onAccent,
+                        minimumSize: const Size.fromHeight(52),
+                      ),
                       onPressed: enabled ? () => _confirm(d) : null,
                       child: const Text('Pesanan Diterima Baik'),
                     ),

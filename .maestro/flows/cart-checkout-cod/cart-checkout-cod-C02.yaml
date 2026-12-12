@@ -60,6 +60,7 @@ env:
 - tapOn:
     id: chk_addr_text
 - inputText: Jl. Melati 12
+- pressKey: Enter
 - tapOn:
     id: chk_addr_save
 - extendedWaitUntil:

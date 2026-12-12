@@ -51,3 +51,22 @@ Sistem SHALL menampilkan detail produk dengan tombol Tambah ke keranjang tetap d
 - **WHEN** server menjawab 404 untuk toko di luar jangkauan
 - **THEN** pesan server tampil apa adanya
 - **E2E**: mobile-screens-ui-polish-E03 (flutter widget test; android)
+
+### Requirement: Checkout, status pesanan, PIN, dan sengketa pembeli rapi
+Sistem SHALL menampilkan checkout dengan ringkasan total pada kartu, catatan COD dan peringatan sebagai pita berikon, galat sebagai pita merah, tombol Pesan oranye tunggal; status pesanan menunggu dengan kartu kode, pil status dan hitung mundur; detail pesanan dengan pil status, linimasa, rincian item; PIN serah-terima pada kartu; serta daftar dan detail sengketa berkartu dengan keadaan kosong, memuat, dan galat, semua tanpa overflow pada 320x568 skala 1,3 dan tablet 800x1280.
+**FRD**: BUY-CHK-01, BUY-ORD-01, BUY-DSP-02
+
+#### Scenario: Status pesanan dan sengketa pada layar kecil dan tablet
+- **WHEN** status pesanan menunggu serta daftar dan detail sengketa dibuka pada 320x568 skala 1,3 dan 800x1280
+- **THEN** tidak ada overflow dan identifier lama tetap ada
+- **E2E**: mobile-screens-ui-polish-C04 (flutter widget test; android)
+
+#### Scenario: Daftar sengketa kosong
+- **WHEN** pembeli belum punya sengketa
+- **THEN** keadaan kosong "Belum ada sengketa" tampil
+- **E2E**: mobile-screens-ui-polish-N03 (flutter widget test; android)
+
+#### Scenario: Galat dapat diulang
+- **WHEN** sebuah layar gagal dimuat
+- **THEN** pesan galat dan tombol Coba lagi tampil, dan Coba lagi memanggil ulang pemuatan
+- **E2E**: mobile-screens-ui-polish-E04 (flutter widget test; android)
