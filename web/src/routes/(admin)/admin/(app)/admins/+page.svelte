@@ -142,6 +142,7 @@
 		testid="admin-accounts"
 		rowTestid="admin-row"
 		rowAttrs={(a) => ({ 'data-email': a.email ?? '' })}
+		pageSize={200}
 		{columns}
 		{rows}
 		{loading}
