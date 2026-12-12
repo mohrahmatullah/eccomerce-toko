@@ -16,7 +16,7 @@ Token pembeli/admin ke `/seller/*`: 403 `FORBIDDEN_ROLE`. Tabel baru: `notificat
 - `/` landing prerender (hero, manfaat, 4 langkah, radius, statistik publik, FAQ, CTA). Statistik tersembunyi bila `/api/v1/public/stats` gagal. Anggaran gzip JS/CSS 120 KB dicek `npm run lint` (`web/scripts/check-budget.mjs`).
 - `/seller/dashboard`, `/seller/notifications` (polling 30 dtk, tombol suara `ddk_notif_sound`, izin Web Push).
 - Service worker `/sw.js` (scope `/`): navigasi network-first, aset cache-first, `/api/` dilewati.
-- Build-time: `VITE_PLAY_STORE_SELLER_URL`, `VITE_VAPID_PUBLIC_KEY`.
+- Build-time: `VITE_PLAY_STORE_SELLER_URL`, `VITE_VAPID_PUBLIC_KEY`. v1 mengisi URL pertama dengan GitHub Releases: `https://github.com/mohrahmatullah/eccomerce-toko/releases/latest/download/daridanke-seller.apk` (nama berkas aset harus persis `daridanke-seller.apk`). Nilai kosong: tombol jatuh ke `#unduh-apk`.
 
 ## Flutter (mobile-seller)
 - `/landing` (tanpa sesi), `/dashboard`, `/notifications`. Pilihan nada disimpan di `SecureStore` (`ddk_notif_sound`).

@@ -1,7 +1,8 @@
 ## 0. Gate 0
 - [x] 0.1 Gate 0 decisions complete in design.md
   - Verified 2026-12-11 on 2bf5894: design.md lengkap, `openspec validate --strict` valid
-- [ ] 0.2 Owner supplies `dpo_contact` and legal text versions [VERIFY]
+- [x] 0.2 Owner supplies `dpo_contact` and legal text versions (DUMMY, wajib diganti sebelum go-live)
+  - 2026-12-12: pemilik setuju dummy `dpo_contact=privacy@example.com`, `tos_version`/`privacy_version=2026-12-12-draft`, dipasang lewat `bash e2e/support/set-setting.sh <key> '<json>'` (CLI `settings:set`); nilai final dan teks hukum tetap NEEDS-HUMAN (10.1 B1).
   - Terbuka: milik pemilik; `dpo_contact` kosong dan versi dasar "1".
 
 ## 1. Data model and migration

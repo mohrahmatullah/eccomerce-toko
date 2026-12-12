@@ -1,8 +1,8 @@
 ## 0. Gate 0
 - [x] 0.1 Gate 0 decisions complete in design.md
   - Verified 2026-12-11 on e22a4be: design.md memuat aktor, API, galat, halaman, skenario; bagian Open questions: None
-- [ ] 0.2 `PLAY_STORE_SELLER_URL` supplied by owner [VERIFY]
-  - Open 2026-12-11: nilai dari pemilik (B1); web jatuh ke `#unduh-apk` tanpa nilai.
+- [x] 0.2 `PLAY_STORE_SELLER_URL` supplied by owner
+  - Decided 2026-12-12 (A65): v1 memakai GitHub Releases (repo publik), bukan Play Store; URL di `docs/seller-workspace.md`. Aset APK bertanda tangan baru ada setelah rilis (9.2); sebelum itu tautan belum menyala.
 
 ## 1. Data model and migration
 - [x] 1.1 TEST `notification_reads` migration on fresh DB in `backend/tests/migrations_notif_reads.rs`: fail, then implement migration
