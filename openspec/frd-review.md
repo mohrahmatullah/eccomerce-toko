@@ -86,7 +86,7 @@ Other `[DERIVED]` settings/codes/tables are listed per change in `frd-traceabili
 | A62 | SEL-LAND-01 | CTA "Daftar" landing: belum ada pendaftaran akun penjual di web maupun app (hanya login) | Mengarah ke login/wizard toko; pendaftaran akun menunggu keputusan pemilik | OPEN [VERIFY] |
 | A63 | SEL-LAND-02 | PWA butuh ikon PNG 192/512 untuk instalabilitas penuh | Sementara hanya SVG di `web/static/icons/` | OPEN [VERIFY] |
 | A64 | SEL-NOTIF-01 | Nada notifikasi Flutter: pilihan tersimpan lokal, belum memilih kanal/nada FCM nyata | Pilihan UI + persistensi saja | OPEN [VERIFY] |
-| A65 | SEL-LAND-03 | URL Play Store penjual (`PLAY_STORE_SELLER_URL`) belum ada | Fallback `#unduh-apk` | OPEN [VERIFY] |
+| A65 | SEL-LAND-03 | URL Play Store penjual (`PLAY_STORE_SELLER_URL`) belum ada | v1 distribusi APK langsung lewat GitHub Releases (repo publik, aset `daridanke-seller.apk`, URL `.../releases/latest/download/daridanke-seller.apk`) lewat `VITE_PLAY_STORE_SELLER_URL`; Play Store menyusul pasca-v1; kosong tetap fallback `#unduh-apk`. Keputusan pemilik 2026-12-12 | DECIDED |
 
 ## Added during `buyer-profile-reviews-privacy` apply (2026-12-11)
 | # | FRD | Gap | Keputusan | Status |

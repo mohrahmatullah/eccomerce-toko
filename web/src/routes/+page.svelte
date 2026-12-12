@@ -6,7 +6,7 @@
 	import StatTile from '#lib/components/landing/StatTile.svelte';
 	import Stepper from '#lib/components/landing/Stepper.svelte';
 
-	// URL Play Store diisi owner lewat PUBLIC_PLAY_STORE_SELLER_URL [VERIFY].
+	// Tautan unduh APK penjual lewat VITE_PLAY_STORE_SELLER_URL (v1: GitHub Releases, A65); kosong jatuh ke #unduh-apk.
 	const playStore = import.meta.env.VITE_PLAY_STORE_SELLER_URL || '#unduh-apk';
 	const title = 'DariDanKe untuk Penjual: jualan ke tetangga sekitar';
 	const desc =
@@ -122,13 +122,13 @@
 	</section>
 
 	<section id="unduh-apk" class="flex flex-col gap-2">
-		<!-- eslint-disable svelte/no-navigation-without-resolve -- URL Play Store eksternal dari konfigurasi -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- URL unduhan eksternal dari konfigurasi -->
 		<a
 			class="text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			href={playStore}
 			data-testid="landing-apk-link"
 		>
-			Unduh APK Penjual (Play Store)
+			Unduh APK Penjual
 		</a>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		<a
