@@ -114,6 +114,8 @@ class OrderDetail {
     required this.waitedMinutes,
     required this.minWaitMinutes,
     this.handover,
+    this.deliveryLat,
+    this.deliveryLng,
   });
   factory OrderDetail.fromJson(Map<String, dynamic> j) => OrderDetail(
     row: OrderRow.fromJson(j),
@@ -136,6 +138,12 @@ class OrderDetail {
     ],
     waitedMinutes: (j['waited_minutes'] as num?)?.toInt(),
     minWaitMinutes: (j['delivery_failed_min_wait_min'] as num?)?.toInt() ?? 15,
+    deliveryLat:
+        ((j['delivery_point'] as Map<String, dynamic>?)?['lat'] as num?)
+            ?.toDouble(),
+    deliveryLng:
+        ((j['delivery_point'] as Map<String, dynamic>?)?['lng'] as num?)
+            ?.toDouble(),
     handover: j['handover'] == null
         ? null
         : HandoverState.fromJson(j['handover'] as Map<String, dynamic>),
@@ -148,6 +156,11 @@ class OrderDetail {
   final int? waitedMinutes;
   final int minWaitMinutes;
   final HandoverState? handover;
+
+  /// Titik antar; server hanya mengirimnya sejak ACCEPTED (sebelumnya penjual hanya melihat jarak).
+  final double? deliveryLat;
+  final double? deliveryLng;
+  bool get hasDeliveryPoint => deliveryLat != null && deliveryLng != null;
 
   String get status => row.status;
 

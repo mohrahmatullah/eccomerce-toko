@@ -281,7 +281,8 @@ pub async fn get_store(
     let row = sqlx::query(
         "SELECT id, name, status::text AS status, status_reason, delivery_radius_m, is_open_manual, closed_until, \
                 last_seen_at, timezone, pending_location IS NOT NULL AS location_pending, \
-                auto_closed_at IS NOT NULL AS auto_closed \
+                auto_closed_at IS NOT NULL AS auto_closed, \
+                ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng \
          FROM stores WHERE owner_id = $1",
     )
     .bind(owner_id(&auth))
@@ -330,6 +331,8 @@ pub async fn get_store(
         "offline": domain::store_hours::is_offline(last_seen, after, now),
         "location_pending": row.get::<bool, _>("location_pending"),
         "auto_closed": row.get::<bool, _>("auto_closed"),
+        // titik toko milik penjual sendiri (pin di peta; mobile-maps C08)
+        "location": json!({ "lat": row.get::<f64, _>("lat"), "lng": row.get::<f64, _>("lng") }),
     })))
 }
 

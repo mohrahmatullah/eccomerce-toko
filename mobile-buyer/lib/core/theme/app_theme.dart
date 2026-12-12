@@ -33,7 +33,9 @@ ThemeData buildAppTheme({Brightness brightness = Brightness.light}) {
         );
   return ThemeData(
     colorScheme: scheme,
-    scaffoldBackgroundColor: dark ? AppTokens.darkBackground : AppTokens.background,
+    scaffoldBackgroundColor: dark
+        ? AppTokens.darkBackground
+        : AppTokens.background,
     // Inter dibundel di assets/fonts (pubspec.yaml).
     fontFamily: 'Inter',
     visualDensity: VisualDensity.standard,

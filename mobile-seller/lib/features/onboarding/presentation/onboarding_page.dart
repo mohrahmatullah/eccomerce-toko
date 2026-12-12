@@ -2,8 +2,11 @@ import '../../../core/platform/secure_screen.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/location/gps_gate_host.dart';
+import '../../../core/map/map_pin_picker.dart';
 import '../../../core/network/error_mapper.dart';
 import '../../auth/presentation/widgets/auth_widgets.dart';
 import '../data/image_file_picker.dart';
@@ -40,6 +43,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   var _accept = false;
   var _busy = false;
   String? _error;
+  LatLng? _center;
 
   final _secure = const SecureScreen();
 
@@ -48,7 +52,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     super.initState();
     _secure
         .enable(); // KTP, selfie, dan NIK tidak boleh tertangkap layar (SEC-40)
-    _resume();
+    _radius.addListener(() => setState(() {}));
+    _resume().then((_) => _initCenter());
   }
 
   @override
@@ -80,6 +85,45 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     }
   }
 
+  /// Pusat peta awal: titik draft, atau GPS asli bila ada, atau Jakarta. Pin baru dianggap dipilih
+  /// hanya setelah digeser atau memakai "Gunakan lokasi saya" (lat/lng tetap kosong sebelum itu).
+  Future<void> _initCenter() async {
+    var c = parsePoint(_lat.text, _lng.text);
+    LatLng? at = c == null ? null : LatLng(c.lat, c.lng);
+    if (at == null) {
+      try {
+        final f = await ref.read(locationServiceProvider).currentFix();
+        if (f != null && !f.isMock) at = LatLng(f.lat, f.lng);
+      } catch (_) {
+        // tanpa GPS: peta tetap bisa digeser dari titik bawaan
+      }
+    }
+    if (mounted) setState(() => _center = at ?? const LatLng(-6.2, 106.8166));
+  }
+
+  Future<LatLng?> _myLocation() async {
+    final f = await ref.read(locationServiceProvider).currentFix();
+    if (f == null) {
+      if (mounted) setState(() => _error = 'Lokasi belum tersedia. Coba lagi.');
+      return null;
+    }
+    if (f.isMock) {
+      if (mounted) {
+        setState(
+          () => _error = 'Lokasi palsu terdeteksi. Matikan lokasi palsu.',
+        );
+      }
+      return null;
+    }
+    return LatLng(f.lat, f.lng);
+  }
+
+  void _pin(LatLng p) {
+    _lat.text = p.latitude.toStringAsFixed(6);
+    _lng.text = p.longitude.toStringAsFixed(6);
+    setState(() {});
+  }
+
   String? _validate() {
     switch (_step) {
       case 1:
@@ -89,7 +133,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         if (_address.text.trim().isEmpty) return 'Alamat wajib diisi.';
       case 2:
         if (parsePoint(_lat.text, _lng.text) == null) {
-          return 'Isi lintang dan bujur yang valid.';
+          return 'Geser pin ke titik toko atau gunakan lokasi saya.';
         }
         if ((int.tryParse(_radius.text) ?? 0) <= 0) {
           return 'Radius harus bilangan bulat.';
@@ -206,24 +250,18 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             controller: _address,
           ),
         ] else if (_step == 2) ...[
-          AuthTextField(
-            id: 'reg_lat_input',
-            label: 'Lintang',
-            controller: _lat,
-            keyboard: const TextInputType.numberWithOptions(
-              decimal: true,
-              signed: true,
+          if (_center == null)
+            const Center(child: CircularProgressIndicator())
+          else
+            MapPinPicker(
+              semanticsId: 'store_map_picker',
+              label: 'Pilih titik toko di peta',
+              initial: _center!,
+              radiusM: (int.tryParse(_radius.text) ?? 0).toDouble(),
+              onChanged: _pin,
+              onUseMyLocation: _myLocation,
+              useMyLocationId: 'store_use_my_location',
             ),
-          ),
-          AuthTextField(
-            id: 'reg_lng_input',
-            label: 'Bujur',
-            controller: _lng,
-            keyboard: const TextInputType.numberWithOptions(
-              decimal: true,
-              signed: true,
-            ),
-          ),
           AuthTextField(
             id: 'reg_radius_input',
             label: 'Radius antar (meter)',

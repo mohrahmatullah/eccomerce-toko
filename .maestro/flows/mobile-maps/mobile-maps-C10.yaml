@@ -1,0 +1,39 @@
+# mobile-maps-C10: pesanan PENDING_SELLER tanpa peta titik antar; setelah diterima peta muncul.
+appId: com.daridanke.seller
+tags:
+  - mobile-maps
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- runFlow:
+    file: ../../subflows/login-seller.yaml
+    env:
+      PHONE: ${SELLER_PHONE}
+      PASSWORD: ${PASSWORD}
+- tapOn:
+    id: seller_open_orders_button
+- extendedWaitUntil:
+    visible:
+      id: orders_new_header
+    timeout: 20000
+- tapOn:
+    id: order_card_${ORDER_CODE}
+- extendedWaitUntil:
+    visible:
+      id: new_order_countdown
+    timeout: 20000
+- assertNotVisible:
+    id: order_buyer_map
+- tapOn:
+    id: new_order_accept_btn
+- extendedWaitUntil:
+    visible:
+      id: seller_preparing_btn
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: order_buyer_map
+    timeout: 20000

@@ -33,6 +33,20 @@ const refreshThresholdM = 200.0;
 bool movedEnough(double lat1, double lng1, double lat2, double lng2) =>
     haversineM(lat1, lng1, lat2, lng2) > refreshThresholdM;
 
+/// Titik toko untuk peta: sudah dibulatkan server (~100 m); koordinat persis tidak pernah diterima.
+class MapPoint {
+  const MapPoint(this.lat, this.lng);
+
+  static MapPoint? fromJson(Object? j) => j is Map<String, dynamic>
+      ? MapPoint((j['lat'] as num).toDouble(), (j['lng'] as num).toDouble())
+      : null;
+
+  Map<String, dynamic> toJson() => {'lat': lat, 'lng': lng};
+
+  final double lat;
+  final double lng;
+}
+
 class StoreCard {
   const StoreCard({
     required this.id,
@@ -43,6 +57,7 @@ class StoreCard {
     required this.isOpen,
     required this.fee,
     required this.minOrder,
+    this.mapPoint,
   });
 
   factory StoreCard.fromJson(Map<String, dynamic> j) => StoreCard(
@@ -54,6 +69,7 @@ class StoreCard {
     isOpen: j['is_open'] == true,
     fee: (j['estimated_fee'] as num?)?.toInt() ?? 0,
     minOrder: (j['min_order_amount'] as num?)?.toInt() ?? 0,
+    mapPoint: MapPoint.fromJson(j['map_point']),
   );
 
   Map<String, dynamic> toJson() => {
@@ -65,6 +81,7 @@ class StoreCard {
     'is_open': isOpen,
     'estimated_fee': fee,
     'min_order_amount': minOrder,
+    'map_point': mapPoint?.toJson(),
   };
 
   final String id;
@@ -75,6 +92,7 @@ class StoreCard {
   final bool isOpen;
   final int fee;
   final int minOrder;
+  final MapPoint? mapPoint;
 }
 
 class ProductCard {
@@ -86,6 +104,9 @@ class ProductCard {
     required this.storeName,
     required this.distanceM,
     this.stockHint,
+    this.storeId,
+    this.storeOpen = false,
+    this.storeMapPoint,
   });
 
   factory ProductCard.fromJson(Map<String, dynamic> j) => ProductCard(
@@ -96,6 +117,11 @@ class ProductCard {
     storeName: (j['store'] as Map<String, dynamic>)['name'] as String,
     distanceM: (j['distance_m'] as num).toInt(),
     stockHint: j['stock_hint'] as String?,
+    storeId: (j['store'] as Map<String, dynamic>)['id'] as String?,
+    storeOpen: (j['store'] as Map<String, dynamic>)['is_open'] == true,
+    storeMapPoint: MapPoint.fromJson(
+      (j['store'] as Map<String, dynamic>)['map_point'],
+    ),
   );
 
   final String id;
@@ -105,6 +131,46 @@ class ProductCard {
   final String storeName;
   final int distanceM;
   final String? stockHint;
+  final String? storeId;
+  final bool storeOpen;
+  final MapPoint? storeMapPoint;
+}
+
+/// Pin toko pada peta pencarian: dari kartu toko, ditambah toko pemilik produk hasil pencarian.
+class StorePinData {
+  const StorePinData({
+    required this.id,
+    required this.name,
+    required this.open,
+    required this.point,
+    this.card,
+  });
+  final String id;
+  final String name;
+  final bool open;
+  final MapPoint point;
+  final StoreCard? card;
+}
+
+List<StorePinData> pinsFor(List<StoreCard> stores, List<ProductCard> products) {
+  final out = <StorePinData>[];
+  final seen = <String>{};
+  for (final s in stores) {
+    final p = s.mapPoint;
+    if (p == null || !seen.add(s.id)) continue;
+    out.add(
+      StorePinData(id: s.id, name: s.name, open: s.isOpen, point: p, card: s),
+    );
+  }
+  for (final pr in products) {
+    final id = pr.storeId;
+    final p = pr.storeMapPoint;
+    if (id == null || p == null || !seen.add(id)) continue;
+    out.add(
+      StorePinData(id: id, name: pr.storeName, open: pr.storeOpen, point: p),
+    );
+  }
+  return out;
 }
 
 class ProductDetail {

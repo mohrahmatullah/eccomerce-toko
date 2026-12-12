@@ -45,7 +45,7 @@ const fn at_least(min: i64) -> Rule {
 }
 
 /// Semua key yang disemai `9000_seed.sql` (34 + 4 login [DERIVED]) beserta aturannya.
-const RULES: [(&str, Rule); 84] = [
+const RULES: [(&str, Rule); 85] = [
     ("radius_global_min_m", int(200, 2000)),
     ("radius_global_max_m", int(2000, 25000)),
     ("buyer_radius_options_m", Rule::IntList),
@@ -59,6 +59,7 @@ const RULES: [(&str, Rule); 84] = [
     ("refund_settlement_hours", int(12, 120)),
     ("handover_max_distance_m", int(50, 500)),
     ("address_gps_mismatch_m", int(100, 2000)),
+    ("store_map_precision_m", int(50, 1000)),
     ("cod_max_amount_new_buyer", at_least(0)),
     ("cod_max_amount_trusted", at_least(0)),
     ("max_active_orders_per_buyer", int(1, 10)),

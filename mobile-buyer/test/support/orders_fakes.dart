@@ -1,6 +1,8 @@
 import 'package:buyer/core/network/error_mapper.dart';
 import 'package:buyer/features/orders/data/orders_api.dart';
 import 'package:buyer/features/orders/data/secure_screen.dart';
+import 'package:buyer/features/discovery/domain/discovery_models.dart'
+    show MapPoint;
 import 'package:buyer/features/orders/domain/order_models.dart';
 
 OrderSummary summary(
@@ -22,6 +24,7 @@ OrderDetail sampleDetail(
   String status, {
   String impact = 'NONE',
   String? phone = '+628111',
+  MapPoint? point,
 }) => OrderDetail(
   summary: summary(status),
   timeline: [
@@ -36,6 +39,7 @@ OrderDetail sampleDetail(
   ],
   cancelImpact: impact,
   sellerPhone: phone,
+  deliveryPoint: point,
 );
 
 class FakeOrdersApi implements OrdersApi {
