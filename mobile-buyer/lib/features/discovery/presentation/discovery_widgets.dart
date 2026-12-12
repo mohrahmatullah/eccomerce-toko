@@ -133,3 +133,79 @@ class DiscoveryEmpty extends StatelessWidget {
     ),
   );
 }
+
+/// Baris produk di halaman toko: nama, harga per satuan, petunjuk stok; ketuk membuka detail.
+class StoreProductTile extends StatelessWidget {
+  const StoreProductTile({
+    super.key,
+    required this.product,
+    required this.onTap,
+  });
+  final ProductCard product;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      identifier: 'disc_product_card_${product.id}',
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppTokens.primarySoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.inventory_2_outlined,
+                    color: AppTokens.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${formatRupiah(product.price)} / ${product.unit}',
+                        style: t.bodyMedium?.copyWith(
+                          color: AppTokens.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (product.stockHint != null) ...[
+                        const SizedBox(height: 4),
+                        DdkStatusPill.warning(product.stockHint!),
+                      ],
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right,
+                  color: AppTokens.mutedForeground,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
