@@ -1,6 +1,6 @@
 import type { Handle } from '@sveltejs/kit/hooks';
 import { apiUrl } from '#lib/server/api.ts';
-import { adminCsp, newNonce, withNonce } from '#lib/server/csp.ts';
+import { needsNonce, newNonce, securityHeaders, withNonce } from '#lib/server/csp.ts';
 
 const PUBLIC_ADMIN = ['/admin/login', '/admin/mfa'];
 
@@ -33,11 +33,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.adminDenied = guarded && !session;
 	event.locals.adminRole = session?.role ?? null;
 	event.locals.adminName = session?.name ?? null;
-	if (!isAdmin) return resolve(event);
 	const nonce = newNonce();
-	const res = await resolve(event, {
-		transformPageChunk: ({ html }) => withNonce(html, nonce)
-	});
-	res.headers.set('Content-Security-Policy', adminCsp(nonce));
+	const res = await resolve(
+		event,
+		needsNonce(pathname) ? { transformPageChunk: ({ html }) => withNonce(html, nonce) } : undefined
+	);
+	for (const [k, v] of Object.entries(securityHeaders(pathname, nonce))) res.headers.set(k, v);
 	return res;
 };
