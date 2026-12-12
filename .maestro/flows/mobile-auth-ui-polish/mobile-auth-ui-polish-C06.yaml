@@ -1,0 +1,44 @@
+# mobile-auth-ui-polish-C06 (buyer): daftar dengan lencana langkah, OTP, lalu beranda pembeli.
+appId: com.daridanke.buyer
+tags:
+  - mobile-auth-ui-polish
+---
+- runScript: ../../scripts/unique-phone.js
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- tapOn:
+    id: auth_go_register_button
+- assertVisible:
+    id: auth_brand
+- assertVisible: "Langkah 1 dari 2"
+- tapOn:
+    id: auth_name_input
+- inputText: "Budi Maestro"
+- tapOn:
+    id: auth_phone_input
+- inputText: ${output.phone}
+- tapOn:
+    id: auth_password_input
+- inputText: ${output.password}
+- hideKeyboard
+- tapOn:
+    id: auth_tos_checkbox
+- tapOn:
+    id: auth_request_otp_button
+- extendedWaitUntil:
+    visible:
+      id: auth_otp_input
+    timeout: 15000
+- assertVisible: "Langkah 2 dari 2"
+- tapOn:
+    id: auth_otp_input
+- inputText: ${output.otp}
+- tapOn:
+    id: auth_submit_button
+- extendedWaitUntil:
+    visible:
+      id: home_buyer
+    timeout: 30000

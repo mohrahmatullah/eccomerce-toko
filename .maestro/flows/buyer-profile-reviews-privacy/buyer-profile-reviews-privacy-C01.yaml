@@ -24,7 +24,6 @@ tags:
     id: profile_name_input
 - eraseText: 40
 - inputText: "Budi Santoso"
-- hideKeyboard
 - tapOn:
     id: profile_save
 - assertVisible: "Profil tersimpan"

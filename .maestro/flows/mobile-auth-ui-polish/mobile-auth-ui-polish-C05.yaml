@@ -1,0 +1,44 @@
+# mobile-auth-ui-polish-C05 (buyer): layar masuk bermerek, tombol lihat password, lalu masuk dengan OTP perangkat baru.
+appId: com.daridanke.buyer
+tags:
+  - mobile-auth-ui-polish
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- runFlow:
+    when:
+      visible:
+        id: landing_cta_login
+    commands:
+      - tapOn:
+          id: landing_cta_login
+- assertVisible:
+    id: auth_brand
+- tapOn:
+    id: auth_phone_input
+- inputText: ${BUYER_PHONE}
+- tapOn:
+    id: auth_password_input
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: auth_password_input_toggle
+- assertVisible: ${PASSWORD}
+- tapOn:
+    id: auth_submit_button
+- extendedWaitUntil:
+    visible:
+      id: auth_otp_input
+    timeout: 15000
+- tapOn:
+    id: auth_otp_input
+- inputText: "123456"
+- tapOn:
+    id: auth_submit_button
+- extendedWaitUntil:
+    visible:
+      id: disc_home
+    timeout: 30000

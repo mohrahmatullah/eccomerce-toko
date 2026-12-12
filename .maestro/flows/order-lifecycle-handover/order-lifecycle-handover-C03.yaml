@@ -61,7 +61,6 @@ tags:
 - tapOn:
     id: deliver_pin_input
 - inputText: ${output.pin}
-- hideKeyboard
 - tapOn:
     id: deliver_submit_btn
 - extendedWaitUntil:
