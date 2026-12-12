@@ -348,3 +348,33 @@ test('M02 admin tanpa scroll horizontal pada 360, 768, 1280', async ({ browser, 
   }
   await ctx.close();
 });
+
+// Bukti visual untuk dod.md: hanya berjalan bila SHOTS_DIR diisi (bukan bagian regresi).
+test('tangkapan layar nyata seller dan admin pada 360, 768, 1280', async ({ page, browser, baseURL, api }) => {
+  test.skip(!process.env.SHOTS_DIR, 'set SHOTS_DIR untuk menyimpan tangkapan layar');
+  test.setTimeout(180_000);
+  const dir = process.env.SHOTS_DIR!;
+  const w = await dashboardFixture(api);
+  await loginSeller(page, w.seller);
+  for (const vp of [PHONE, TABLET, DESKTOP]) {
+    await page.setViewportSize(vp);
+    for (const name of ['dashboard', 'orders', 'products', 'store']) {
+      await page.goto(`/seller/${name}`);
+      await page.waitForLoadState('networkidle');
+      await page.screenshot({ path: `${dir}/seller-${name}-${vp.width}.png` });
+    }
+  }
+  const sa = await makeAdmin(api, 'SUPER_ADMIN');
+  const b = await seedBuyer(api, `Pembeli Foto ${Date.now()}`);
+  seedAdminOrder(b.user.id);
+  const a = await adminPage(browser, baseURL!, sa, 'SUPER_ADMIN');
+  for (const vp of [PHONE, TABLET, DESKTOP]) {
+    await a.page.setViewportSize(vp);
+    for (const name of ['dashboard', 'orders', 'settings']) {
+      await a.page.goto(`/admin/${name}`);
+      await a.page.waitForLoadState('networkidle');
+      await a.page.screenshot({ path: `${dir}/admin-${name}-${vp.width}.png` });
+    }
+  }
+  await a.ctx.close();
+});
