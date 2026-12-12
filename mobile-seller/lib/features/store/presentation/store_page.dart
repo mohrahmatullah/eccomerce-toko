@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/location/gps_gate_host.dart';
+import '../../../core/map/map_pin_picker.dart';
 import '../../../core/network/error_mapper.dart';
 import '../../auth/presentation/widgets/auth_widgets.dart';
 import '../../onboarding/data/store_api.dart';
-import '../../onboarding/domain/rules.dart';
 
 /// Status toko: menunggu tinjauan, ditolak (alasan), ditangguhkan, atau aktif.
 class StorePage extends ConsumerStatefulWidget {
@@ -22,12 +24,12 @@ class _StorePageState extends ConsumerState<StorePage> {
   var _busy = false;
   String? _notice;
   final _radius = TextEditingController();
-  final _lat = TextEditingController();
-  final _lng = TextEditingController();
+  LatLng? _picked;
 
   @override
   void initState() {
     super.initState();
+    _radius.addListener(() => setState(() {}));
     _load();
   }
 
@@ -53,8 +55,6 @@ class _StorePageState extends ConsumerState<StorePage> {
   @override
   void dispose() {
     _radius.dispose();
-    _lat.dispose();
-    _lng.dispose();
     super.dispose();
   }
 
@@ -85,15 +85,33 @@ class _StorePageState extends ConsumerState<StorePage> {
   }
 
   void _requestLocation() {
-    final p = parsePoint(_lat.text, _lng.text);
+    final p = _picked;
     if (p == null) {
-      setState(() => _error = 'Isi lintang dan bujur yang valid.');
+      setState(() => _error = 'Geser pin ke titik toko yang baru.');
       return;
     }
     _run(
-      (api) => api.requestLocation(p.lat, p.lng),
+      (api) => api.requestLocation(p.latitude, p.longitude),
       'Permintaan lokasi dikirim.',
     );
+  }
+
+  /// "Gunakan lokasi saya": hanya GPS asli; lokasi palsu ditolak (SEL-AUTH-01).
+  Future<LatLng?> _myLocation() async {
+    final f = await ref.read(locationServiceProvider).currentFix();
+    if (f == null) {
+      if (mounted) setState(() => _error = 'Lokasi belum tersedia. Coba lagi.');
+      return null;
+    }
+    if (f.isMock) {
+      if (mounted) {
+        setState(
+          () => _error = 'Lokasi palsu terdeteksi. Matikan lokasi palsu.',
+        );
+      }
+      return null;
+    }
+    return LatLng(f.lat, f.lng);
   }
 
   String _label(String status) => switch (status) {
@@ -191,31 +209,25 @@ class _StorePageState extends ConsumerState<StorePage> {
             label: 'Simpan radius',
             onPressed: _busy ? null : _saveRadius,
           ),
-          if (!s.locationPending) ...[
-            AuthTextField(
-              id: 'store_lat_input',
-              label: 'Lintang baru',
-              controller: _lat,
-              keyboard: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
+          if (s.lat != null && s.lng != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: MapPinPicker(
+                semanticsId: 'store_map_picker',
+                label: 'Peta lokasi dan radius toko',
+                initial: LatLng(s.lat!, s.lng!),
+                radiusM: (int.tryParse(_radius.text) ?? s.radiusM).toDouble(),
+                onChanged: (p) => _picked = p,
+                onUseMyLocation: _myLocation,
+                useMyLocationId: 'store_use_my_location',
               ),
             ),
-            AuthTextField(
-              id: 'store_lng_input',
-              label: 'Bujur baru',
-              controller: _lng,
-              keyboard: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
-            ),
+          if (!s.locationPending)
             AuthLinkButton(
               id: 'store_location_submit_button',
               label: 'Ajukan lokasi baru',
               onPressed: _busy ? null : _requestLocation,
             ),
-          ],
         ],
         AuthLinkButton(
           id: 'store_back_button',

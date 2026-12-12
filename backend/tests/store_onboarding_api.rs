@@ -1067,6 +1067,11 @@ async fn status_toko_buka_efektif_dan_offline(pool: PgPool) {
     let (st, v) = call(&r, "GET", "/seller/store", &s.token, None).await;
     assert_eq!(st, StatusCode::OK, "{v}");
     assert_eq!(v["data"]["id"], json!(id));
+    // mobile-maps C08: titik toko milik sendiri tersedia untuk pin di peta
+    assert!(
+        v["data"]["location"]["lat"].is_f64() && v["data"]["location"]["lng"].is_f64(),
+        "{v}"
+    );
     assert_eq!(v["data"]["open_effective"], json!(false)); // saklar manual belum nyala
     assert_eq!(v["data"]["offline"], json!(true)); // belum pernah terlihat
     let (st, _) = call(

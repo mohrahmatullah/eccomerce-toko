@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/location/gps_gate_host.dart';
@@ -13,6 +14,7 @@ import '../../auth/presentation/widgets/auth_widgets.dart';
 import '../data/discovery_api.dart';
 import '../data/discovery_cache.dart';
 import '../domain/discovery_models.dart';
+import 'discovery_map_view.dart';
 import 'discovery_widgets.dart';
 import 'filter_sheet.dart';
 
@@ -42,6 +44,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   List<CategoryOption> _categories = const [];
   String? _error;
   var _loading = true;
+  var _mapMode = false;
   Timer? _poll;
   var _seq = 0;
 
@@ -253,7 +256,39 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
               ],
             ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                Semantics(
+                  identifier: 'discovery_view_toggle_list',
+                  child: ChoiceChip(
+                    avatar: const Icon(Icons.list, size: 18),
+                    label: const Text('Daftar'),
+                    selected: !_mapMode,
+                    onSelected: (_) => setState(() => _mapMode = false),
+                  ),
+                ),
+                Semantics(
+                  identifier: 'discovery_view_toggle_map',
+                  child: ChoiceChip(
+                    avatar: const Icon(Icons.place_outlined, size: 18),
+                    label: const Text('Peta'),
+                    selected: _mapMode,
+                    onSelected: (_) => setState(() => _mapMode = true),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 12),
+            if (_mapMode && _spot != null)
+              DiscoveryMapView(
+                me: LatLng(_spot!.lat, _spot!.lng),
+                radiusM: _radius,
+                pins: pinsFor(_stores, _products),
+                onOpenStore: (id) => context.push('/stores/$id', extra: _spot),
+                onShowList: () => setState(() => _mapMode = false),
+              ),
             if (_loading)
               const Center(
                 child: Padding(

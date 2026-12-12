@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/map/ddk_map.dart';
 import '../../../core/network/connectivity.dart';
 import '../../../core/network/error_mapper.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../cart/domain/cart_models.dart';
 import '../data/orders_api.dart';
 import '../domain/order_models.dart';
@@ -98,6 +102,40 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     if (sent == true) await _load();
   }
 
+  Widget _deliveryMap(OrderDetail d) {
+    final p = d.deliveryPoint!;
+    final at = LatLng(p.lat, p.lng);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: SizedBox(
+        height: 200,
+        child: DdkMap(
+          semanticsId: 'order_map',
+          label: 'Peta titik antar',
+          center: at,
+          initialZoom: 16,
+          showCenterDot: false,
+          markers: [
+            Marker(
+              point: at,
+              width: 120,
+              height: 76,
+              child: const Column(
+                children: [
+                  Icon(Icons.home, size: 36, color: AppTokens.accent),
+                  Text(
+                    'Titik antar',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = _d;
@@ -135,6 +173,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                   Text('${formatQty(i.qty)} ${i.unit} ${i.name}'),
                 Text('Total ${rupiah(d.summary.total)} · bayar tunai (COD)'),
                 const SizedBox(height: 16),
+                if (d.showsMap) _deliveryMap(d),
                 if (d.whatsappVisible)
                   Semantics(
                     identifier: 'order_whatsapp_btn',

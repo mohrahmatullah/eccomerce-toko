@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/location/gps_gate_host.dart';
+import '../../../core/map/map_pin_picker.dart';
 import '../../../core/network/error_mapper.dart';
 import '../../cart/data/cart_api.dart';
 import '../../cart/domain/cart_models.dart';
@@ -31,6 +33,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _text = TextEditingController();
+  LatLng? _pin;
 
   @override
   void initState() {
@@ -106,13 +109,22 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     }
     setState(() => _busy = true);
     try {
+      final pin = _pin;
       final a = await ref
           .read(cartApiProvider)
           .createAddress(
             name: _name.text.trim(),
             phone: _phone.text.trim(),
             text: _text.text.trim(),
-            at: spot,
+            // titik antar = pin di peta (bila digeser); GPS saat ini tetap dikirim terpisah saat quote
+            at: pin == null
+                ? spot
+                : Spot(
+                    pin.latitude,
+                    pin.longitude,
+                    accuracyM: spot.accuracyM,
+                    isMock: spot.isMock,
+                  ),
           );
       if (!mounted) return;
       setState(() {
@@ -249,6 +261,25 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           decoration: const InputDecoration(labelText: 'Alamat lengkap'),
         ),
       ),
+      const SizedBox(height: 8),
+      if (_spot != null)
+        MapPinPicker(
+          semanticsId: 'address_map_picker',
+          label: 'Pilih titik antar di peta',
+          initial: LatLng(_spot!.lat, _spot!.lng),
+          onChanged: (p) => _pin = p,
+          onUseMyLocation: () async {
+            final f = await _fix();
+            if (f == null || f.isMock) {
+              if (mounted) {
+                setState(() => _error = 'Lokasi belum tersedia. Coba lagi.');
+              }
+              return null;
+            }
+            return LatLng(f.lat, f.lng);
+          },
+          useMyLocationId: 'address_use_my_location',
+        ),
       const SizedBox(height: 8),
       Semantics(
         identifier: 'chk_addr_save',
