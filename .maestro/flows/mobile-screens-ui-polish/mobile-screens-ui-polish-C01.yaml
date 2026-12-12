@@ -1,0 +1,45 @@
+# mobile-screens-ui-polish-C01: Beranda pembeli: ketuk kartu toko membuka halaman toko berisi produk; ketuk produk membuka detailnya.
+appId: com.daridanke.buyer
+tags:
+  - mobile-screens-ui-polish
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+      notifications: allow
+- runFlow:
+    file: ../../subflows/login-buyer.yaml
+    env:
+      PHONE: ${BUYER_PHONE}
+      PASSWORD: ${PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: "disc_store_card_.*"
+    timeout: 20000
+- tapOn:
+    id: "disc_store_card_.*"
+- extendedWaitUntil:
+    visible:
+      id: store_detail
+    timeout: 10000
+- assertVisible:
+    id: store_open_badge
+- assertVisible:
+    id: store_product_list
+- assertVisible: ".*Tomat Pesanan.*"
+- tapOn:
+    id: "disc_product_card_.*"
+- extendedWaitUntil:
+    visible:
+      id: product_detail
+    timeout: 10000
+- assertVisible:
+    id: product_add_to_cart
+- takeScreenshot: msup-C01-product
+- back
+- assertVisible:
+    id: store_detail
+- back
+- assertVisible:
+    id: "disc_store_card_.*"

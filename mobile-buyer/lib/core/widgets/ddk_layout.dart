@@ -418,3 +418,109 @@ class DdkEmptyState extends StatelessWidget {
     );
   }
 }
+
+/// Keadaan galat dengan tombol coba lagi (pesan dari server apa adanya).
+class DdkErrorState extends StatelessWidget {
+  const DdkErrorState({super.key, required this.message, this.onRetry});
+
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 40, color: AppTokens.danger),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center, style: t.bodyLarge),
+            if (onRetry != null) ...[
+              const SizedBox(height: 16),
+              OutlinedButton(
+                onPressed: onRetry,
+                child: const Text('Coba lagi'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Kerangka memuat: blok abu berbentuk kartu agar tata letak tidak melompat.
+class DdkLoadingList extends StatelessWidget {
+  const DdkLoadingList({super.key, this.count = 4, this.height = 84});
+
+  final int count;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Memuat',
+    child: ListView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      itemCount: count,
+      itemBuilder: (_, _) => Container(
+        height: height,
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          color: AppTokens.border.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Pita informasi: ikon + teks, untuk peringatan ringan (mis. toko tutup).
+class DdkNotice extends StatelessWidget {
+  const DdkNotice(
+    this.message, {
+    super.key,
+    this.icon = Icons.info_outline,
+    this.tone = DdkTone.warning,
+  });
+
+  final String message;
+  final IconData icon;
+  final DdkTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fg, bg) = switch (tone) {
+      DdkTone.ok => (AppTokens.primary, AppTokens.primarySoft),
+      DdkTone.warning => (AppTokens.warning, AppTokens.warningSoft),
+      DdkTone.danger => (AppTokens.danger, AppTokens.dangerSoft),
+      DdkTone.neutral => (AppTokens.mutedForeground, AppTokens.border),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 20, color: fg),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: AppTokens.foreground),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
