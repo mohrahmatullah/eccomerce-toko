@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/error_mapper.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/ddk_layout.dart';
 import '../../cart/domain/cart_models.dart';
 import '../data/disputes_api.dart';
 import '../domain/dispute_models.dart';
@@ -39,31 +41,61 @@ class _DisputesPageState extends ConsumerState<DisputesPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Sengketa saya')),
       body: _error != null && rows == null
-          ? Center(child: Text(_error!))
+          ? DdkErrorState(message: _error!, onRetry: _load)
           : rows == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const DdkLoadingList()
           : rows.isEmpty
-          ? Center(
-              child: Semantics(
-                identifier: 'dispute_list_empty',
-                child: const Text('Belum ada sengketa'),
+          ? Semantics(
+              identifier: 'dispute_list_empty',
+              container: true,
+              child: const DdkEmptyState(
+                icon: Icons.gavel_outlined,
+                title: 'Belum ada sengketa',
+                message:
+                    'Komplain pesanan yang Anda ajukan akan tampil di sini.',
               ),
             )
-          : ListView(
-              children: [
-                for (final d in rows)
-                  Semantics(
+          : DdkViewport(
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: rows.length,
+                itemBuilder: (context, i) {
+                  final d = rows[i];
+                  final t = Theme.of(context).textTheme;
+                  return Semantics(
                     identifier: 'dispute_list_item_${d.id}',
-                    child: ListTile(
-                      title: Text(d.orderCode),
-                      subtitle: Text(
-                        '${disputeReasons[d.reason] ?? d.reason} · ${rupiah(d.requestedAmount)}\n${disputeStatusLabel(d.status)}',
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => context.push('/disputes/${d.id}'),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                d.orderCode,
+                                style: t.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${disputeReasons[d.reason] ?? d.reason} · ${rupiah(d.requestedAmount)}',
+                                style: t.bodySmall?.copyWith(
+                                  color: AppTokens.mutedForeground,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              DdkStatusPill(disputeStatusLabel(d.status)),
+                            ],
+                          ),
+                        ),
                       ),
-                      isThreeLine: true,
-                      onTap: () => context.push('/disputes/${d.id}'),
                     ),
-                  ),
-              ],
+                  );
+                },
+              ),
             ),
     );
   }

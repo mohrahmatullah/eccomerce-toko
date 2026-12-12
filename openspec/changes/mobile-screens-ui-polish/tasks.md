@@ -10,7 +10,13 @@
 - [x] 1.3 Maestro mobile-screens-ui-polish-C01 (kartu toko, produk, detail, Back)
   - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish (commit hash in PR): scripts/e2e-screens-ui-polish.sh all lulus 2x berturut-turut (APK dev baru)
 
-## 2. Sisa (belum dikerjakan di change ini)
-- [ ] 2.1 Mockup mockups.html: figur halaman toko, detail produk, keranjang
-- [ ] 2.2 Layar pembeli lain: checkout, status dan detail pesanan, PIN, sengketa, ulasan, bantuan, profil, filter, peta
-- [ ] 2.3 Layar penjual: dashboard, notifikasi, detail pesanan, serah-terima, form produk, stok, sengketa, strike, sesi, wizard toko, pengaturan toko
+## 2. Mockup dan layar pembeli lain
+- [x] 2.1 Mockup mockups.html: figur S1, S1b, S1c, S1d (halaman toko), S2 (detail produk), S3 (keranjang)
+  - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-buyer (commit hash in PR): dirender dengan Playwright dan diperiksa visual (6 figur tampil tanpa overflow)
+- [x] 2.2 TEST lalu implementasi: checkout, status pesanan menunggu, detail pesanan, PIN serah-terima, daftar dan detail sengketa (C04, N03, E04)
+  - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-buyer (commit hash in PR): buyer_screens_polish_test 6 tes lulus (320x568 skala 1,3 dan tablet; menemukan overflow nyata di status pesanan yang diperbaiki dengan ListView); test/features/cart, orders, disputes lulus; flutter analyze lib dan test bersih
+  - Verified 2026-12-12 on working tree of feature/mobile-screens-ui-polish-buyer (commit hash in PR): Maestro lama yang menyentuh layar ini lulus: cart-checkout-cod C01 dan C02, orders (seluruh runner), disputes-refunds C02 C03 N06 E07; flow checkout C02 dan disputes C02 dan N06 disesuaikan (pressKey Enter dan scrollUntilVisible karena keyboard menutup tombol)
+
+## 3. Sisa (belum dikerjakan)
+- [ ] 3.1 Layar pembeli: form sengketa, ulasan, bantuan, profil, filter, peta
+- [ ] 3.2 Layar penjual: dashboard, notifikasi, detail pesanan, serah-terima, form produk, stok, sengketa, strike, sesi, wizard toko, pengaturan toko

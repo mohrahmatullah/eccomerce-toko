@@ -23,6 +23,9 @@ tags:
 - tapOn:
     id: dispute_description
 - inputText: "Barang tidak pernah sampai ke rumah"
+- scrollUntilVisible:
+    element:
+      id: dispute_submit_btn
 - tapOn:
     id: dispute_submit_btn
 - extendedWaitUntil:

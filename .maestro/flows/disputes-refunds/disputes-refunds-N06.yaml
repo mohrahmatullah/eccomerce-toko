@@ -22,6 +22,9 @@ tags:
 - tapOn:
     id: dispute_description
 - inputText: "pendek"
+- scrollUntilVisible:
+    element:
+      id: dispute_submit_btn
 - tapOn:
     id: dispute_submit_btn
 - assertVisible:
