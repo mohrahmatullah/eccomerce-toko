@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # gitleaks memindai rentang commit PR; checkout dangkal membuatnya gagal
       - name: pemindai rahasia dan berkas kunci (SEC-39, N05)
         run: python3 scripts/scan_secrets.py
       - name: pemindai rahasia riwayat git (gitleaks)
