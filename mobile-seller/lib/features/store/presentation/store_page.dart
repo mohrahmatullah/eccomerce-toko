@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/ddk_layout.dart';
 import '../../../core/location/gps_gate_host.dart';
 import '../../../core/map/map_pin_picker.dart';
 import '../../../core/network/error_mapper.dart';
@@ -140,12 +141,27 @@ class _StorePageState extends ConsumerState<StorePage> {
         if (s != null) ...[
           Semantics(
             identifier: 'store_name',
-            child: Text(s.name, style: Theme.of(context).textTheme.titleMedium),
+            child: Text(
+              s.name,
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
           ),
           const SizedBox(height: 8),
           Semantics(
             identifier: _statusId(s.status),
-            child: Text('● ${_label(s.status)}'),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: DdkStatusPill(
+                _label(s.status),
+                tone: switch (s.status) {
+                  'ACTIVE' => DdkTone.ok,
+                  'PENDING_REVIEW' => DdkTone.warning,
+                  'REJECTED' || 'SUSPENDED' => DdkTone.danger,
+                  _ => DdkTone.neutral,
+                },
+              ),
+            ),
           ),
           if (s.statusReason != null)
             Semantics(
