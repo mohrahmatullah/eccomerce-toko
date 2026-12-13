@@ -63,6 +63,8 @@ impl VapidKeys {
 pub struct WebPushClient {
     http: reqwest::Client,
     keys: VapidKeys,
+    /// Hanya untuk uji: melewati allowlist agar stub HTTP lokal bisa dipakai.
+    allow_any_endpoint: bool,
 }
 
 const PUSH_HOSTS: [&str; 2] = ["fcm.googleapis.com", "web.push.apple.com"];
@@ -102,11 +104,21 @@ impl WebPushClient {
         Self {
             http: crate::http_client_no_redirect(),
             keys,
+            allow_any_endpoint: false,
+        }
+    }
+
+    /// Hanya untuk uji dengan stub lokal; jangan dipakai di kode produksi (mematikan perlindungan SSRF).
+    #[doc(hidden)]
+    pub fn new_allowing_any_endpoint_for_tests(keys: VapidKeys) -> Self {
+        Self {
+            allow_any_endpoint: true,
+            ..Self::new(keys)
         }
     }
 
     pub async fn send(&self, endpoint: &str) -> Result<(), SendError> {
-        if !is_allowed_endpoint(endpoint) {
+        if !self.allow_any_endpoint && !is_allowed_endpoint(endpoint) {
             return Err(SendError::Provider {
                 code: "BAD_ENDPOINT".into(),
                 detail: "endpoint langganan tidak diizinkan".into(),
