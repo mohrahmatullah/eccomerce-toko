@@ -398,6 +398,18 @@ async fn web_push_subscription_is_stored_and_https_only(pool: PgPool) {
     )
     .await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
+    // host HTTPS di luar push service resmi ditolak (anti-SSRF)
+    let (s, _, _) = send(
+        &app,
+        seller_req(
+            "POST",
+            "/seller/web-push/subscribe",
+            &t,
+            Some(sub("https://push.example.test/sub/new")),
+        ),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
     for _ in 0..2 {
         let (s, _, _) = send(
             &app,
@@ -405,13 +417,13 @@ async fn web_push_subscription_is_stored_and_https_only(pool: PgPool) {
                 "POST",
                 "/seller/web-push/subscribe",
                 &t,
-                Some(sub("https://push.example.test/sub/new")),
+                Some(sub("https://fcm.googleapis.com/fcm/send/new")),
             ),
         )
         .await;
         assert_eq!(s, StatusCode::NO_CONTENT);
     }
-    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM web_push_subscriptions WHERE endpoint='https://push.example.test/sub/new'")
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM web_push_subscriptions WHERE endpoint='https://fcm.googleapis.com/fcm/send/new'")
         .fetch_one(&pool).await.unwrap();
     assert_eq!(n, 1, "upsert, bukan duplikat");
 }
