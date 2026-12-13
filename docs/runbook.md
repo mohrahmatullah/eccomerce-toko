@@ -17,6 +17,8 @@ Konfigurasi 12-factor dari lingkungan (`backend/.env.example`). Rahasia tidak pu
 | `METRICS_BASIC_AUTH` | tidak | `user:password`; kosong = `/metrics` selalu 401 |
 | `ENABLE_TEST_ROUTES` | tidak | **Jangan pernah `true` di produksi** (rute `/api/v1/_test/*`) |
 
+Web (adapter-node, `infra/prod/docker-compose.yml`): `ADDRESS_HEADER=x-forwarded-for` dan `XFF_DEPTH=1` (jumlah proxy tepercaya di depan web; Caddy menimpa XFF masuk dengan IP klien). Proxy web `/api/*` TIDAK meneruskan `X-Forwarded-For` kiriman klien; IP selalu dari `getClientAddress()`, jadi tanpa `ADDRESS_HEADER` semua klien terlihat sebagai IP proxy (limit per-IP berbagi satu bucket), dan bila `ADDRESS_HEADER` diset tetapi header tidak ada (akses langsung tanpa proxy) permintaan `/api/*` gagal 500 (fail-closed, log menyebut sebabnya). Jangan membuka port web langsung ke internet.
+
 Mode proses: `api --mode api` (HTTP), `--mode worker` (runner job tiap 5 dtk), `--mode all` (keduanya). Henti bersih dengan SIGTERM/Ctrl-C.
 
 Stack lokal: `docker compose -f infra/docker-compose.yml up -d`, lalu `sqlx migrate run --source backend/migrations`, lalu `cargo run -p api -- --mode all`. `/readyz` harus 200.
