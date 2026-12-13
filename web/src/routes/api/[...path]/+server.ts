@@ -31,7 +31,9 @@ const handler: RequestHandler = async ({ request, params, url, getClientAddress 
 		const v = request.headers.get(name);
 		if (v) headers.set(name, v);
 	}
-	headers.set('x-forwarded-for', request.headers.get('x-forwarded-for') ?? getClientAddress());
+	// Jangan percaya XFF kiriman klien: API mengambil elemen terakhirnya sebagai IP (limit per-IP, fraud),
+	// jadi penyerang bisa memilih IP sendiri. Alamat berasal dari adapter-node (ADDRESS_HEADER/XFF_DEPTH).
+	headers.set('x-forwarded-for', getClientAddress());
 	const hasBody = !['GET', 'HEAD'].includes(request.method);
 	const upstream = await fetch(target, {
 		method: request.method,
