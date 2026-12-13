@@ -25,7 +25,7 @@ async fn push_sends_vapid_authorization_and_ttl_without_body() {
     let stub = support::spawn(|_| (201, String::new())).await;
     let keys = VapidKeys::generate_for_tests();
     let endpoint = format!("{}/push/abc", stub.base);
-    WebPushClient::new(keys.clone())
+    WebPushClient::new_allowing_any_endpoint_for_tests(keys.clone())
         .send(&endpoint)
         .await
         .unwrap();
@@ -53,11 +53,25 @@ async fn push_sends_vapid_authorization_and_ttl_without_body() {
 #[tokio::test]
 async fn gone_subscription_is_reported_for_cleanup() {
     let stub = support::spawn(|_| (410, String::new())).await;
-    let err = WebPushClient::new(VapidKeys::generate_for_tests())
+    let err = WebPushClient::new_allowing_any_endpoint_for_tests(VapidKeys::generate_for_tests())
         .send(&format!("{}/push/x", stub.base))
         .await
         .unwrap_err();
     assert_eq!(err.code(), "HTTP_410");
     assert!(err.is_subscription_gone());
     assert!(!err.is_platform_cause());
+}
+
+#[tokio::test]
+async fn production_client_refuses_non_push_service_endpoint() {
+    let stub = support::spawn(|_| (201, String::new())).await;
+    let err = WebPushClient::new(VapidKeys::generate_for_tests())
+        .send(&format!("{}/push/x", stub.base))
+        .await
+        .unwrap_err();
+    assert_eq!(err.code(), "BAD_ENDPOINT");
+    assert!(
+        stub.requests.lock().unwrap().is_empty(),
+        "tidak boleh ada request keluar"
+    );
 }
