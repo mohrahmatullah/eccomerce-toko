@@ -27,3 +27,9 @@ playwright-report/
 playwright-report/
 test-results/
 backend/target-old/
+
+# demo-video-recorder: config pribadi dan hasil rekaman
+.claude/skills/demo-video-recorder/config.yaml
+videos/
+*.mp4
+*.webm
