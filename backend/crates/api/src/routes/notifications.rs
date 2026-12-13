@@ -117,7 +117,8 @@ pub struct PushSubscribeBody {
 impl Validate for PushSubscribeBody {
     fn validate(&mut self) -> Vec<(&'static str, &'static str)> {
         let mut bad = vec![];
-        if !self.endpoint.starts_with("https://") || self.endpoint.len() > 2048 {
+        if !integrations::webpush::is_allowed_endpoint(&self.endpoint) || self.endpoint.len() > 2048
+        {
             bad.push(("endpoint", "INVALID_URL"));
         }
         if self.keys.p256dh.is_empty() || self.keys.p256dh.len() > 256 {
