@@ -67,6 +67,16 @@ pub(crate) fn http_client() -> reqwest::Client {
         .expect("klien HTTP")
 }
 
+/// Klien tanpa redirect untuk tujuan yang dikendalikan pengguna (Web Push): redirect bisa mengarah ke host internal.
+pub(crate) fn http_client_no_redirect() -> reqwest::Client {
+    let _ = http_client();
+    reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .expect("klien HTTP")
+}
+
 pub(crate) fn network_err(e: &reqwest::Error) -> SendError {
     SendError::Network(
         e.to_string()

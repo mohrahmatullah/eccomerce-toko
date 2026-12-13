@@ -65,7 +65,9 @@ async fn setup(pool: &PgPool, wa_status: u16, fcm: (u16, &'static str)) -> Fx {
                 project_id: "p".into(),
                 access_token: "t".into(),
             })),
-            push: Some(WebPushClient::new(VapidKeys::generate_for_tests())),
+            push: Some(WebPushClient::new_allowing_any_endpoint_for_tests(
+                VapidKeys::generate_for_tests(),
+            )),
         },
     };
     Fx {

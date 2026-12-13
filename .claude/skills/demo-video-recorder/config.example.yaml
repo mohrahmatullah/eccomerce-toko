@@ -1,0 +1,88 @@
+# Settings for the recorder scripts (--config config.yaml, or env DEMO_VIDEO_CONFIG). Every key is optional.
+# Copy to config.yaml (git-ignored). Values below are for DariDanKe on the local dev stack.
+app:
+  base_url: "http://127.0.0.1:5173"       # the LOCAL web dev server (SvelteKit), never production (env DEMO_BASE_URL overrides)
+  locale: "id-ID"                          # browser locale
+  local_storage: {}                        # the web dashboards use HttpOnly cookies: log in through the UI in flow.py instead
+browser:
+  executable_path: null                    # e.g. "~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome" (already on this host), or null
+  channel: null                            # or a Playwright channel such as "chrome"
+  width: 1440
+  height: 900
+  headless: true
+style:
+  title_bg: "#F4F6F8"                      # title card: background, left bar, title and subtitle colours
+  title_bar: "#0F7B74"                     # TODO(verify): take brand colours from design-system/daridanke/tokens.json
+  title_ink: "#1D1D1F"
+  title_sub: "#6E6E73"
+  title_font_stack: "'Inter','Helvetica Neue',Arial,sans-serif"
+  ring: "#1A73E8"                          # click ring and pulse colour, blue (the outline is drawn in ring_outline)
+  ring_outline: "#FFFFFF"
+  caption_font: "Inter"                    # font name used by ffmpeg's subtitle filter (Inter is bundled in mobile-*/assets/fonts)
+  caption_size: 34
+  caption_sub_size: 24                     # the optional second caption line
+  caption_box: "#1E1E1E"                   # dark box behind the caption
+  caption_text: "#FFFFFF"
+  fonts_dir: "mobile-buyer/assets/fonts"   # folder with the caption font, relative to the repo root (ignored when missing), or null
+  step_card:                               # small per-step card (steps.json "card"): off by default
+    enabled: false
+    bg: "#1F2433"
+    bar: "#F59E0B"
+    label: "#FBBF24"
+    text: "#FFFFFF"
+click:
+  pulse: true                              # rings that spread out from the click ring on every h.click
+  pulse_count: 2
+  pulse_ms: 650
+  pulse_gap_ms: 160
+  pulse_scale: 2.6                         # how far each ring grows
+  press_ms: 140                            # the ring presses in this long before the click lands
+captions:
+  enabled: true
+  auto_number: true                        # add step_prefix when the caption has no step number
+  step_prefix: "Langkah {n}: "              # {n} = 1, 2, 3. English: "Step {n}: "
+  mode: "id"                               # "id" (cap only, Indonesian), "bilingual" (cap, then cap_en smaller) or "en" (cap_en only)
+  step_prefix_en: "Step {n}: "
+nav:                                       # mini nav bar ADDED above the video: the frame grows, nothing is covered
+  enabled: true
+  height: 64
+  bg: "#111827"
+  title: "#FFFFFF"                         # video title (intro "title") on the left
+  step: "#9CA3AF"                          # other steps on the right (steps.json "nav" names a step)
+  active: "#FFFFFF"                        # current step text, on a chip in active_bg
+  active_bg: "#1A73E8"
+  size: 24
+  margin: 28
+highlight:                                 # defaults for steps.json "highlight" and h.highlight(...)
+  color: "#1A73E8"                         # blue, like the click ring
+  width: 4
+  padding: 8                               # gap between element and box
+  radius: 10
+  shape: "both"                            # "box", "circle" or "both"
+  circle_scale: 1.25                       # circle diameter = longest side of the box x this
+  hold_ms: 2200
+  fade_ms: 250
+  dim: 0.0                                 # 0 = no dimming; 0.35 = spotlight (rest of the page darker)
+  when: "start"                            # steps.json highlight: before ("start") or after ("end") the step's clicks
+timing:
+  pad_seconds: 0.9                         # quiet time after each narration line
+  voice_lead_seconds: 0.3                  # voice starts this long after the step starts
+  silent_cjk_chars_per_second: 4.5         # (CJK only, unused for Indonesian) no voice: a step lasts the reading time of its caption
+  silent_latin_chars_per_second: 14       # Indonesian/Latin captions: reading speed used when there is no voice
+  silent_min_seconds: 3.0
+tts:
+  engine: "auto"                           # "auto" = gemini when the key is found, else no voice (silent video, no error);
+                                           # "gemini", "macos-say" (offline) or "none"
+  api_key_env: "GEMINI_API_KEY"            # NAME of the environment variable holding the key; never stored here or printed
+  env_file: null                           # optional private KEY=value file to read that variable from, e.g. "~/.env"
+  model: "gemini-2.5-pro-preview-tts"
+  voice: "Aoede"
+  style_prefix: "Say in a warm, clear voice, like a friendly product demo narrator: "
+  language: "id"                           # language code for the voice check (Indonesian)
+  macos_voice: "Damayanti"                 # macOS only; this host is Linux, so use gemini or no voice
+check:
+  whisper_model: "small"
+  max_length_ratio: 1.4                    # a transcript longer than the line by this factor is flagged
+output:
+  crf: 18
+# Hooks are your own scripts, run by you before each take (see templates/): reset the data and start the app (templates/start-local.example.sh).

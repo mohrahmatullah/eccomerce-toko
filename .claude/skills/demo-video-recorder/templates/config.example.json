@@ -1,0 +1,6 @@
+{"app": {"base_url": "http://127.0.0.1:5173", "locale": "id-ID"},
+ "browser": {"executable_path": null},
+ "style": {"caption_font": "Inter", "fonts_dir": "mobile-buyer/assets/fonts"},
+ "tts": {"engine": "auto", "api_key_env": "GEMINI_API_KEY", "env_file": null, "language": "id"},
+ "captions": {"mode": "id", "step_prefix": "Langkah {n}: ", "step_prefix_en": "Step {n}: "},
+ "highlight": {"color": "#1A73E8", "shape": "both", "hold_ms": 2200}}

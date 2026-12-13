@@ -1,0 +1,38 @@
+[
+  {
+    "id": "intro",
+    "title": "Penjual: masuk ke dashboard",
+    "sub": "DariDanKe, dashboard penjual",
+    "say": "Video ini menunjukkan cara penjual masuk ke dashboard DariDanKe."
+  },
+  {
+    "id": "s1",
+    "cap": "Buka halaman masuk penjual.",
+    "cap_en": "Open the seller login page.",
+    "nav": "Buka login",
+    "say": "Langkah pertama. Buka halaman masuk penjual.",
+    "highlight": true
+  },
+  {
+    "id": "s2",
+    "cap": "Isi nomor WhatsApp dan kata sandi, lalu tekan Masuk.",
+    "cap_en": "Enter the WhatsApp number and password, then press Sign in.",
+    "nav": "Isi data",
+    "say": "Langkah kedua. Isi nomor WhatsApp dan kata sandi, lalu tekan masuk."
+  },
+  {
+    "id": "s3",
+    "cap": "Perangkat baru meminta kode OTP. Masukkan kodenya.",
+    "cap_en": "A new device asks for an OTP. Enter the code.",
+    "nav": "Kode OTP",
+    "say": "Langkah ketiga. Perangkat baru meminta kode OTP. Masukkan kodenya."
+  },
+  {
+    "id": "s4",
+    "cap": "Dashboard penjual terbuka.",
+    "cap_en": "The seller dashboard opens.",
+    "nav": "Dashboard",
+    "say": "Langkah keempat. Dashboard penjual terbuka.",
+    "hold_seconds": 4
+  }
+]
