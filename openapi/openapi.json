@@ -2560,7 +2560,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Detail toko; KTP hanya 4 digit terakhir"
+            "description": "Detail toko; KTP hanya 4 digit terakhir. `ktp_last4` dan `documents` hanya untuk peran ManageStores (OPS, SUPER); peran lain mendapat null dan daftar kosong"
           },
           "404": {
             "content": {

@@ -83,12 +83,12 @@ pub async fn list(
 #[utoipa::path(
     get, path = "/api/v1/admin/stores/{id}", tag = "store",
     params(("id" = Uuid, Path, description = "ID toko")),
-    responses((status = 200, description = "Detail toko; KTP hanya 4 digit terakhir"), (status = 404, body = dto::ApiError)),
+    responses((status = 200, description = "Detail toko; KTP hanya 4 digit terakhir. `ktp_last4` dan `documents` hanya untuk peran ManageStores (OPS, SUPER); peran lain mendapat null dan daftar kosong"), (status = 404, body = dto::ApiError)),
     security(("cookie" = []))
 )]
 pub async fn detail(
     State(state): State<AppState>,
-    _auth: AuthAdmin,
+    auth: AuthAdmin,
     Path(id): Path<Uuid>,
 ) -> Result<impl IntoResponse, AppError> {
     use sqlx::Row;
@@ -106,13 +106,21 @@ pub async fn detail(
     let reason: Option<String> = row.get("status_reason");
     let last4: Option<String> = row.get("ktp_last4");
     let radius: i32 = row.get("delivery_radius_m");
-    let docs: Vec<(String, Uuid)> = sqlx::query_as(
-        "SELECT doc_type, media_id FROM store_documents WHERE store_id = $1 ORDER BY doc_type",
-    )
-    .bind(id)
-    .fetch_all(&state.pool)
-    .await
-    .map_err(db_err)?;
+    // Data KYC (4 digit NIK, daftar dokumen) hanya untuk yang boleh memutuskan toko (FRD §6.7 OPS+);
+    // SUPPORT_VIEWER dan DISPUTE_MEDIATOR tetap melihat nama/status/radius.
+    let kyc_visible = auth.0.can(Permission::ManageStores);
+    let docs: Vec<(String, Uuid)> = if kyc_visible {
+        sqlx::query_as(
+            "SELECT doc_type, media_id FROM store_documents WHERE store_id = $1 ORDER BY doc_type",
+        )
+        .bind(id)
+        .fetch_all(&state.pool)
+        .await
+        .map_err(db_err)?
+    } else {
+        Vec::new()
+    };
+    let last4 = if kyc_visible { last4 } else { None };
     Ok(ok(json!({
         "id": sid, "name": name, "status": status, "status_reason": reason,
         "ktp_last4": last4, "delivery_radius_m": radius,

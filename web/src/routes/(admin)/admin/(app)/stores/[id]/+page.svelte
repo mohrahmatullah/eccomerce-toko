@@ -138,8 +138,10 @@
 	</div>
 
 	<dl class="grid grid-cols-2 gap-2 rounded-card border border-border bg-surface p-4 text-sm">
-		<dt>KTP</dt>
-		<dd data-testid="ktp-last4">•••• •••• •••• {store.ktp_last4 ?? '----'}</dd>
+		{#if mayDecide}
+			<dt>KTP</dt>
+			<dd data-testid="ktp-last4">•••• •••• •••• {store.ktp_last4 ?? '----'}</dd>
+		{/if}
 		<dt>Radius antar</dt>
 		<dd>{store.delivery_radius_m} m</dd>
 		{#if store.status_reason}
@@ -148,25 +150,27 @@
 		{/if}
 	</dl>
 
-	<section class="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
-		<h2 class="font-semibold">Dokumen KYC</h2>
-		<p class="text-sm">Tautan berlaku 60 detik dan setiap pembukaan tercatat.</p>
-		<ul class="flex flex-wrap gap-2">
-			{#each store.documents as d (d.doc_type)}
-				<li>
-					<Button
-						type="button"
-						variant="secondary"
-						disabled={!mayDecide}
-						onclick={() => openDoc(d.doc_type)}
-						data-testid="doc-{d.doc_type}"
-					>
-						Lihat {docLabel[d.doc_type]}
-					</Button>
-				</li>
-			{/each}
-		</ul>
-	</section>
+	{#if mayDecide}
+		<section class="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
+			<h2 class="font-semibold">Dokumen KYC</h2>
+			<p class="text-sm">Tautan berlaku 60 detik dan setiap pembukaan tercatat.</p>
+			<ul class="flex flex-wrap gap-2">
+				{#each store.documents as d (d.doc_type)}
+					<li>
+						<Button
+							type="button"
+							variant="secondary"
+							disabled={!mayDecide}
+							onclick={() => openDoc(d.doc_type)}
+							data-testid="doc-{d.doc_type}"
+						>
+							Lihat {docLabel[d.doc_type]}
+						</Button>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
 	{#if mayDecide}
 		<section class="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
