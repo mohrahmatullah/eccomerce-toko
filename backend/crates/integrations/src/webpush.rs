@@ -65,6 +65,32 @@ pub struct WebPushClient {
     keys: VapidKeys,
 }
 
+const PUSH_HOSTS: [&str; 2] = ["fcm.googleapis.com", "web.push.apple.com"];
+const PUSH_HOST_SUFFIXES: [&str; 3] = [
+    ".push.services.mozilla.com",
+    ".notify.windows.com",
+    ".push.apple.com",
+];
+
+/// Endpoint langganan hanya boleh milik push service resmi (FCM, Mozilla, Apple, WNS), HTTPS port 443, tanpa
+/// userinfo. Mencegah SSRF: endpoint dikirim pengguna dan server melakukan POST ke sana.
+pub fn is_allowed_endpoint(endpoint: &str) -> bool {
+    let Ok(url) = reqwest::Url::parse(endpoint) else {
+        return false;
+    };
+    if url.scheme() != "https"
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.port().is_some()
+    {
+        return false;
+    }
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    PUSH_HOSTS.contains(&host) || PUSH_HOST_SUFFIXES.iter().any(|s| host.ends_with(s))
+}
+
 fn origin(endpoint: &str) -> Option<String> {
     let (scheme, rest) = endpoint.split_once("://")?;
     let host = rest.split('/').next()?;
@@ -74,12 +100,18 @@ fn origin(endpoint: &str) -> Option<String> {
 impl WebPushClient {
     pub fn new(keys: VapidKeys) -> Self {
         Self {
-            http: crate::http_client(),
+            http: crate::http_client_no_redirect(),
             keys,
         }
     }
 
     pub async fn send(&self, endpoint: &str) -> Result<(), SendError> {
+        if !is_allowed_endpoint(endpoint) {
+            return Err(SendError::Provider {
+                code: "BAD_ENDPOINT".into(),
+                detail: "endpoint langganan tidak diizinkan".into(),
+            });
+        }
         let aud = origin(endpoint).ok_or_else(|| SendError::Provider {
             code: "BAD_ENDPOINT".into(),
             detail: "endpoint langganan tidak valid".into(),
@@ -110,5 +142,41 @@ impl WebPushClient {
             code: format!("HTTP_{}", status.as_u16()),
             detail: String::new(),
         })
+    }
+}
+
+#[cfg(test)]
+mod endpoint_tests {
+    use super::is_allowed_endpoint;
+
+    #[test]
+    fn accepts_known_push_services() {
+        for ok in [
+            "https://fcm.googleapis.com/fcm/send/abc",
+            "https://updates.push.services.mozilla.com/wpush/v2/abc",
+            "https://web.push.apple.com/QAbc",
+            "https://wns2-par02p.notify.windows.com/w/?token=x",
+        ] {
+            assert!(is_allowed_endpoint(ok), "{ok}");
+        }
+    }
+
+    #[test]
+    fn rejects_internal_and_lookalike_hosts() {
+        for bad in [
+            "http://fcm.googleapis.com/x",
+            "https://169.254.169.254/latest",
+            "https://localhost/x",
+            "https://api:8080/x",
+            "https://fcm.googleapis.com.evil.test/x",
+            "https://evil.test/fcm.googleapis.com",
+            "https://user@fcm.googleapis.com@evil.test/x",
+            "https://fcm.googleapis.com:8443/x",
+            "https://notify.windows.com.evil.test/x",
+            "https://[::1]/x",
+            "",
+        ] {
+            assert!(!is_allowed_endpoint(bad), "{bad}");
+        }
     }
 }
