@@ -160,7 +160,12 @@ impl AuthService {
         .fetch_optional(&self.pool)
         .await?;
         let Some((id, hash, _name, status, _role, locked_until, totp_enabled, _enc)) = row else {
+            let subject = format!("ADMIN|{}", email.to_lowercase());
+            if let Some(retry_after_secs) = self.ghost_lock_remaining(&subject, now).await {
+                return Err(AuthError::Locked { retry_after_secs });
+            }
             self.verify_pw(self.dummy_hash.clone(), password).await?;
+            self.ghost_record_failure(&subject, now).await?;
             return Err(AuthError::InvalidCredentials);
         };
         if let Some(l) = locked_until.filter(|l| *l > now) {

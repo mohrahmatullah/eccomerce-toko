@@ -11,7 +11,7 @@ use crate::tokens::{
     generate_refresh_token, hash_refresh_token, Audience, Claims, TokenError, TokenService,
     ACCESS_TTL_SECS,
 };
-use cache::keys;
+use cache::keys::{self, Digest as KeyDigest};
 use cache::redis::RedisCache;
 use chrono::{DateTime, Duration, Utc};
 use domain::clock::Clock;
@@ -321,10 +321,7 @@ impl AuthService {
 
     /// Catat gagal login (terkunci untuk baris `FOR UPDATE`): jendela, ambang, dan kunci progresif x2.
     async fn record_failure(&self, user_id: Uuid, now: DateTime<Utc>) -> Result<(), AuthError> {
-        let max = self.setting_i64("login_max_failures").await?.max(1);
-        let window = self.setting_i64("login_fail_window_sec").await?;
-        let base = self.setting_i64("login_lock_base_sec").await?;
-        let cap = self.setting_i64("login_lock_max_sec").await?;
+        let rule = self.lock_rule().await?;
         let mut tx = self.pool.begin().await?;
         let (count, last, locked): (i32, Option<DateTime<Utc>>, Option<DateTime<Utc>>) = sqlx::query_as(
             "SELECT failed_login_count, last_failed_login_at, locked_until FROM users WHERE id=$1 FOR UPDATE",
@@ -332,16 +329,7 @@ impl AuthService {
         .bind(user_id)
         .fetch_one(&mut *tx)
         .await?;
-        let reference = last.into_iter().chain(locked).max();
-        let stale = reference.is_some_and(|r| (now - r).num_seconds() > window);
-        let count = i64::from(if stale { 0 } else { count }) + 1;
-        let locked_until = if count % max == 0 {
-            let level = u32::try_from(count / max - 1).unwrap_or(30).min(30);
-            let secs = base.saturating_mul(1i64 << level).min(cap);
-            Some(now + Duration::seconds(secs))
-        } else {
-            locked
-        };
+        let (count, locked_until) = next_failure_state(&rule, i64::from(count), last, locked, now);
         sqlx::query(
             "UPDATE users SET failed_login_count=$2, last_failed_login_at=$3, locked_until=$4 WHERE id=$1",
         )
@@ -352,6 +340,65 @@ impl AuthService {
         .execute(&mut *tx)
         .await?;
         tx.commit().await?;
+        Ok(())
+    }
+
+    async fn lock_rule(&self) -> Result<LockRule, AuthError> {
+        Ok(LockRule {
+            max: self.setting_i64("login_max_failures").await?.max(1),
+            window: self.setting_i64("login_fail_window_sec").await?,
+            base: self.setting_i64("login_lock_base_sec").await?,
+            cap: self.setting_i64("login_lock_max_sec").await?,
+        })
+    }
+
+    fn ghost_key(subject: &str, ttl_secs: u64) -> keys::Key {
+        keys::login_fail(&KeyDigest::of(subject), ttl_secs)
+    }
+
+    /// Sisa detik kunci untuk identitas yang TIDAK ada di database (nomor/email tak terdaftar). Meniru kunci
+    /// akun nyata agar respons `ACCOUNT_LOCKED` tidak menjadi oracle keberadaan akun (VULN-004).
+    /// Redis tidak tersedia: tidak ada kunci bayangan (degradasi; akun nyata tetap terkunci lewat database).
+    async fn ghost_lock_remaining(&self, subject: &str, now: DateTime<Utc>) -> Option<u64> {
+        let raw = self
+            .redis
+            .as_ref()?
+            .get(&Self::ghost_key(subject, 900))
+            .await
+            .ok()??;
+        let (_, _, locked) = decode_ghost(&raw)?;
+        let secs = (locked? - now).num_seconds();
+        (secs > 0).then(|| u64::try_from(secs).unwrap_or(1))
+    }
+
+    /// Catat gagal login untuk identitas yang tidak ada, dengan aturan yang sama seperti `record_failure`.
+    async fn ghost_record_failure(
+        &self,
+        subject: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(), AuthError> {
+        let Some(redis) = &self.redis else {
+            return Ok(());
+        };
+        let rule = self.lock_rule().await?;
+        let (count, last, locked) = redis
+            .get(&Self::ghost_key(subject, 900))
+            .await
+            .ok()
+            .flatten()
+            .and_then(|raw| decode_ghost(&raw))
+            .unwrap_or((0, None, None));
+        let (count, locked_until) = next_failure_state(&rule, count, last, locked, now);
+        let keep = locked_until
+            .map_or(0, |l| (l - now).num_seconds().max(0))
+            .max(rule.window);
+        let ttl = u64::try_from(keep).unwrap_or(900);
+        let value = format!(
+            "{count},{},{}",
+            now.timestamp_millis(),
+            locked_until.map_or(0, |l| l.timestamp_millis())
+        );
+        let _ = redis.set(&Self::ghost_key(subject, ttl), &value).await;
         Ok(())
     }
 
@@ -381,15 +428,20 @@ impl AuthService {
         else {
             // Akun role lain dengan kredensial benar -> ROLE_MISMATCH; selain itu galat seragam.
             let other = find(role.other()).await?;
+            let subject = format!("{}|{}", role.as_str(), input.phone);
+            // Identitas tak dikenal dikunci persis seperti akun nyata (VULN-004: tanpa oracle keberadaan akun).
+            if let Some(retry_after_secs) = self.ghost_lock_remaining(&subject, now).await {
+                return Err(AuthError::Locked { retry_after_secs });
+            }
             let hash = other
                 .as_ref()
                 .map_or_else(|| self.dummy_hash.clone(), |r| r.1.clone());
             let ok = self.verify_pw(hash, input.password).await?;
-            return Err(if ok && other.is_some() {
-                AuthError::RoleMismatch { expected: role }
-            } else {
-                AuthError::InvalidCredentials
-            });
+            if ok && other.is_some() {
+                return Err(AuthError::RoleMismatch { expected: role });
+            }
+            self.ghost_record_failure(&subject, now).await?;
+            return Err(AuthError::InvalidCredentials);
         };
         if let Some(l) = locked_until.filter(|l| *l > now) {
             return Err(AuthError::Locked {
@@ -1272,6 +1324,52 @@ impl AuthService {
 }
 
 /// Pembulatan ke atas ke detik penuh (resolusi `iat` JWT adalah detik).
+/// Aturan kunci login dari `system_settings`.
+struct LockRule {
+    max: i64,
+    window: i64,
+    base: i64,
+    cap: i64,
+}
+
+/// Hitungan gagal berikutnya dan `locked_until`: jendela, ambang, dan kunci progresif x2 sampai `cap`.
+fn next_failure_state(
+    rule: &LockRule,
+    count: i64,
+    last: Option<DateTime<Utc>>,
+    locked: Option<DateTime<Utc>>,
+    now: DateTime<Utc>,
+) -> (i64, Option<DateTime<Utc>>) {
+    let reference = last.into_iter().chain(locked).max();
+    let stale = reference.is_some_and(|r| (now - r).num_seconds() > rule.window);
+    let count = if stale { 0 } else { count } + 1;
+    let locked_until = if count % rule.max == 0 {
+        let level = u32::try_from(count / rule.max - 1).unwrap_or(30).min(30);
+        let secs = rule.base.saturating_mul(1i64 << level).min(rule.cap);
+        Some(now + Duration::seconds(secs))
+    } else {
+        locked
+    };
+    (count, locked_until)
+}
+
+type GhostState = (i64, Option<DateTime<Utc>>, Option<DateTime<Utc>>);
+
+/// `jumlah,last_ms,locked_ms` (0 = tidak ada).
+fn decode_ghost(raw: &str) -> Option<GhostState> {
+    let mut it = raw.split(',');
+    let count: i64 = it.next()?.parse().ok()?;
+    let ts = |v: &str| -> Option<Option<DateTime<Utc>>> {
+        let ms: i64 = v.parse().ok()?;
+        Some(
+            (ms != 0)
+                .then(|| DateTime::from_timestamp_millis(ms))
+                .flatten(),
+        )
+    };
+    Some((count, ts(it.next()?)?, ts(it.next()?)?))
+}
+
 fn ceil_secs(t: DateTime<Utc>) -> DateTime<Utc> {
     let s = t.timestamp() + i64::from(t.timestamp_subsec_nanos() > 0);
     DateTime::from_timestamp(s, 0).unwrap_or(t)
@@ -1294,6 +1392,55 @@ fn hex(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn rule() -> LockRule {
+        LockRule {
+            max: 5,
+            window: 900,
+            base: 900,
+            cap: 86_400,
+        }
+    }
+
+    /// VULN-004: aturan kunci yang dipakai akun nyata dan akun bayangan identik (ambang, progresif x2, jendela).
+    #[test]
+    fn lock_state_locks_on_threshold_and_doubles() {
+        let t0 = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+        let (mut count, mut locked) = (0, None);
+        for i in 1..=4 {
+            (count, locked) = next_failure_state(&rule(), count, Some(t0), locked, t0);
+            assert_eq!((count, locked), (i, None), "gagal ke-{i} belum mengunci");
+        }
+        (count, locked) = next_failure_state(&rule(), count, Some(t0), locked, t0);
+        assert_eq!(locked, Some(t0 + Duration::seconds(900)));
+        for _ in 0..4 {
+            (count, locked) = next_failure_state(&rule(), count, Some(t0), locked, t0);
+        }
+        assert_eq!(count, 9);
+        (count, locked) = next_failure_state(&rule(), count, Some(t0), locked, t0);
+        assert_eq!((count, locked), (10, Some(t0 + Duration::seconds(1800))));
+    }
+
+    #[test]
+    fn lock_state_resets_after_the_window_and_caps() {
+        let t0 = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+        let later = t0 + Duration::seconds(901);
+        assert_eq!(
+            next_failure_state(&rule(), 4, Some(t0), None, later),
+            (1, None)
+        );
+        let (_, locked) = next_failure_state(&rule(), 5 * 40 - 1, Some(t0), None, t0);
+        assert_eq!(locked, Some(t0 + Duration::seconds(86_400)));
+    }
+
+    #[test]
+    fn ghost_state_round_trips() {
+        let t = DateTime::from_timestamp_millis(1_800_000_000_123).unwrap();
+        assert_eq!(decode_ghost("3,1800000000123,0"), Some((3, Some(t), None)));
+        assert_eq!(decode_ghost("5,0,1800000000123"), Some((5, None, Some(t))));
+        assert_eq!(decode_ghost("rusak"), None);
+        assert_eq!(decode_ghost("1,2"), None);
+    }
 
     #[test]
     fn normalizes_indonesian_numbers() {
