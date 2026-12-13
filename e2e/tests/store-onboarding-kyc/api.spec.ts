@@ -174,6 +174,26 @@ test('M03 SUPPORT_VIEWER tidak bisa menyetujui; status tetap', async ({ request 
   expect(sql(`SELECT status FROM stores WHERE id='${s.storeId}'`)).toBe('PENDING_REVIEW');
 });
 
+// store-onboarding-kyc-M04 (sisi API): peran tanpa izin kelola toko melihat toko tanpa data KYC
+test('M04 SUPPORT_VIEWER dan MEDIATOR melihat detail toko tanpa ktp_last4 dan dokumen; OPS melihatnya', async ({ request }) => {
+  const s = await createStore(request);
+  const detail = async (role: 'SUPPORT_VIEWER' | 'DISPUTE_MEDIATOR' | 'OPS_ADMIN') => {
+    const a = await makeAdmin(request, role);
+    const res = await request.get(`${API}/admin/stores/${s.storeId}`, { headers: a.session });
+    expect(res.status(), await res.text()).toBe(200);
+    return (await res.json()).data;
+  };
+  for (const role of ['SUPPORT_VIEWER', 'DISPUTE_MEDIATOR'] as const) {
+    const d = await detail(role);
+    expect(d.name, role).toBeTruthy();
+    expect(d.ktp_last4, role).toBeNull();
+    expect(d.documents, role).toEqual([]);
+  }
+  const ops = await detail('OPS_ADMIN');
+  expect(ops.ktp_last4).toMatch(/^\d{4}$/);
+  expect(ops.documents.length).toBeGreaterThan(0);
+});
+
 // store-onboarding-kyc-N08 (sisi API)
 test('N08 tolak tanpa alasan: 400, status tetap', async ({ request }) => {
   const admin = await makeAdmin(request, 'OPS_ADMIN');

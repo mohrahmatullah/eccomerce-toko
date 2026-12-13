@@ -62,6 +62,15 @@ describe('detail toko admin', () => {
 		expect(screen.queryByTestId('decide-approve')).toBeNull();
 	});
 
+	it('peran hanya-lihat tidak melihat baris KTP maupun bagian dokumen KYC', async () => {
+		localStorage.setItem('ddk_admin_role', 'SUPPORT_VIEWER');
+		vi.mocked(api.getStore).mockResolvedValue({ ...store, ktp_last4: null, documents: [] });
+		render(Page);
+		expect(await screen.findByTestId('read-only')).toBeTruthy();
+		expect(screen.queryByTestId('ktp-last4')).toBeNull();
+		expect(screen.queryByText('Dokumen KYC')).toBeNull();
+	});
+
 	it('dokumen KYC dibuka lewat URL bertanda tangan saat diklik', async () => {
 		vi.mocked(api.kycDocumentUrl).mockResolvedValue({ url: 'https://s3.test/x', expires_in: 60 });
 		const open = vi.spyOn(window, 'open').mockReturnValue(null);

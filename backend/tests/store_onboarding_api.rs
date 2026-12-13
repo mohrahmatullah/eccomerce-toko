@@ -1228,3 +1228,33 @@ async fn auto_tutup_tampil_sebagai_peringatan_sampai_dibuka_lagi(pool: PgPool) {
         .unwrap();
     assert_eq!(n, 0);
 }
+
+/// VERIFY-002: peran tanpa `ManageStores` (SUPPORT_VIEWER, DISPUTE_MEDIATOR) melihat toko, tetapi tanpa
+/// data KYC (`ktp_last4`, daftar dokumen); OPS dan SUPER tetap melihatnya.
+#[sqlx::test(migrations = "../../migrations")]
+async fn detail_toko_menyembunyikan_data_kyc_dari_peran_tanpa_izin(pool: PgPool) {
+    let r = rig(&pool).await;
+    let (_s, id) = registered(&r, &pool, NIK).await;
+    let path = format!("/admin/stores/{id}");
+    for role in ["OPS_ADMIN", "SUPER_ADMIN"] {
+        let a = admin(&r, &pool, role).await;
+        let (st, v) = send(&r, admin_req("GET", &path, &a, None)).await;
+        assert_eq!(st, StatusCode::OK, "{role}: {v}");
+        assert!(v["data"]["ktp_last4"].is_string(), "{role} melihat 4 digit");
+        assert!(
+            !v["data"]["documents"].as_array().unwrap().is_empty(),
+            "{role}"
+        );
+    }
+    for role in ["SUPPORT_VIEWER", "DISPUTE_MEDIATOR"] {
+        let a = admin(&r, &pool, role).await;
+        let (st, v) = send(&r, admin_req("GET", &path, &a, None)).await;
+        assert_eq!(st, StatusCode::OK, "{role} tetap bisa melihat toko: {v}");
+        assert!(v["data"]["name"].is_string());
+        assert!(v["data"]["ktp_last4"].is_null(), "{role}: {v}");
+        assert!(
+            v["data"]["documents"].as_array().unwrap().is_empty(),
+            "{role}: {v}"
+        );
+    }
+}
